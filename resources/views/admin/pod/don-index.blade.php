@@ -24,6 +24,7 @@
   </form>
   <div class="acts">
     @foreach($tabs as $k => $ten)<a class="btn-sm {{ $tt === $k ? 'btn-warn' : '' }}" href="{{ route('admin.pod.don.index', ['tt' => $k] + $giu) }}">{{ $ten }}</a>@endforeach
+    <a class="btn" href="{{ route('admin.pod.don.sanpham', $seller ? ['seller' => $seller->id] : []) }}" style="margin-left:auto">Sản phẩm chờ in{{ $seller ? ' · ' . $seller->ten : '' }}</a>
   </div>
 </div></div>
 

@@ -697,6 +697,44 @@ class PodTest extends TestCase
         $this->assertSame('da_giao', $d2->fresh()->trang_thai);
     }
 
+    public function test_admin_san_pham_cho_in_gom_theo_phan_loai_bo_don_da_xong(): void
+    {
+        $admin = $this->withSession(['admin_logged_in' => true]);
+        $to = PodBienThe::create(['mau_id' => $this->chung->id, 'ten' => 'Cỡ to', 'gram' => 30, 'chat_lieu' => 'PLA', 'file_in' => 'banh_to']);
+        Storage::disk('local')->put($this->chung->thuMucFileIn() . '/banh_to.3mf', 'x');
+        $goc = $this->bt($this->chung);
+        $dat = fn (PodSeller $s, int $bt, int $sl, ?string $chu = null) => PodSo::datDon($s, [['bien_the_id' => $bt, 'so_luong' => $sl] + ($chu ? ['chu' => $chu] : [])], null, null, null, null);
+        PodSo::napTien($this->a, 900000, 'nap', null);
+        $d1 = $dat($this->a, $goc, 2, 'EMMA');
+        $d2 = $dat($this->a, $goc, 3);
+        $d3 = $dat($this->a, $to->id, 1);
+        $d4 = $dat($this->a, $goc, 5);
+        $d5 = $dat($this->a, $goc, 7);
+        PodSo::napTien($this->b, 30000, 'nap', null);
+        $d6 = $dat($this->b, $goc, 1);
+        $d7 = $dat($this->b, $goc, 9);                       // ví B không đủ: Chờ nạp tiền
+        PodSo::chuyenTrangThai($d2, 'dang_in', null, 'Admin');
+        PodSo::chuyenTrangThai($d4, 'dang_in', null, 'Admin');
+        PodSo::chuyenTrangThai($d4->fresh(), 'da_giao', 'VN1', 'Admin');
+        PodSo::huyDon($d5, 'admin');
+        $this->assertSame(['cho_in', 'dang_in', 'cho_in', 'da_giao', 'da_huy', 'cho_in', 'cho_nap'],
+            array_map(fn ($d) => $d->fresh()->trang_thai, [$d1, $d2, $d3, $d4, $d5, $d6, $d7]));
+
+        $admin->get('/admin/3d/pod/don')->assertOk()->assertSee('Sản phẩm chờ in');
+        $admin->get('/admin/3d/pod/don/san-pham')->assertOk()
+            ->assertSee('7 chiếc cần in · 2 phân loại · 4 đơn')
+            ->assertSeeInOrder(['Khuôn bánh Eid', 'Cỡ gốc', $d1->ma, 'EMMA', $d2->ma, 'Đang in', $d6->ma, 'Cỡ to', $d3->ma, 'banh_to.3mf'])
+            ->assertSee('Bắt đầu in (2 đơn)')
+            ->assertDontSee($d4->ma)->assertDontSee($d5->ma)->assertDontSee($d7->ma);
+        $admin->get('/admin/3d/pod/don/san-pham?seller=' . $this->a->id)->assertOk()
+            ->assertSee('6 chiếc cần in · 2 phân loại · 3 đơn')->assertDontSee($d6->ma);
+        $admin->get('/admin/3d/pod/don/san-pham?tt=dang_in')->assertOk()
+            ->assertSee('3 chiếc cần in · 1 phân loại · 1 đơn')->assertDontSee($d1->ma)->assertDontSee('Bắt đầu in');
+
+        $this->flushSession();
+        $this->get('/admin/3d/pod/don/san-pham')->assertRedirect();
+    }
+
     public function test_admin_lich_su_don_theo_seller_loc_thang_tim_va_tong_hop(): void
     {
         $admin = $this->withSession(['admin_logged_in' => true]);

@@ -311,6 +311,32 @@ class PodDonController extends Controller
         return view('admin.pod.don-index', compact('items', 'tt', 'dem', 'seller', 'thang', 'tim', 'cacThang', 'sellers', 'tong'));
     }
 
+    /**
+     * GET don/san-pham — sản phẩm cần in: gom mọi dòng của đơn CHƯA XONG (Chờ in, Đang in) theo mẫu → phân loại · nhựa · màu,
+     * tổng số chiếc + các đơn (chữ khắc, trạng thái) + file in. Đơn đã giao / đã huỷ / chờ nạp tiền không hiện.
+     */
+    public function sanPham(Request $request)
+    {
+        $seller = $request->filled('seller') ? PodSeller::find((int) $request->query('seller')) : null;
+        $tt = in_array($request->query('tt'), ['cho_in', 'dang_in'], true) ? (string) $request->query('tt') : 'chua_xong';
+        $trangThai = $tt === 'chua_xong' ? ['cho_in', 'dang_in'] : [$tt];
+        $dong = \App\Models\PodDonDong::with('don.seller')
+            ->whereHas('don', fn ($q) => $q->whereIn('trang_thai', $trangThai)->when($seller, fn ($w) => $w->where('seller_id', $seller->id)))
+            ->orderBy('don_id')->get();
+        $mau = PodMau::with('bienThe')->whereIn('id', $dong->pluck('mau_id')->unique())->get()->keyBy('id');
+        $fileIn = PodBienThe::whereIn('id', $dong->pluck('bien_the_id')->filter()->unique())->pluck('file_in', 'id');
+        // mẫu (theo tên) -> phân loại · nhựa · màu (theo tên phân loại)
+        $nhom = $dong->groupBy('mau_id')
+            ->sortBy(fn ($ds) => mb_strtolower($ds->first()->ten_mau))
+            ->map(fn ($ds) => $ds->groupBy(fn ($x) => $x->bien_the_id . '|' . $x->chat_lieu . '|' . $x->mau_sac)
+                ->sortBy(fn ($g) => mb_strtolower($g->first()->ten_bien_the . ' ' . $g->first()->chat_lieu . ' ' . $g->first()->mau_sac)));
+        $tong = ['chiec' => (int) $dong->sum('so_luong'), 'don' => $dong->pluck('don_id')->unique()->count(), 'phan_loai' => $nhom->sum(fn ($g) => $g->count())];
+        $dem = PodDon::whereIn('trang_thai', ['cho_in', 'dang_in'])->when($seller, fn ($w) => $w->where('seller_id', $seller->id))
+            ->selectRaw('trang_thai, count(*) n')->groupBy('trang_thai')->pluck('n', 'trang_thai');
+        $sellers = PodSeller::where('cho_duyet', false)->orderBy('ten')->get(['id', 'ten', 'ma']);
+        return view('admin.pod.don-san-pham', compact('nhom', 'mau', 'fileIn', 'tong', 'dem', 'tt', 'seller', 'sellers'));
+    }
+
     public function show(PodDon $don)
     {
         $don->load(['dong', 'seller']);
