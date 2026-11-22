@@ -95,6 +95,7 @@ Route::prefix('tho-in')->name('tho-in.')->group(function () {
     Route::middleware('tho.in')->group(function () {
         Route::post('dang-xuat',            [\App\Http\Controllers\ThoInController::class, 'dangXuat'])->name('dang-xuat');
         Route::get('/',                     [\App\Http\Controllers\ThoInController::class, 'hangDoi'])->name('hang-doi');
+        Route::get('tem',                   [\App\Http\Controllers\ThoInController::class, 'tem'])->name('tem');    // in tem mã vạch 72×22
         Route::get('don/{don}',             [\App\Http\Controllers\ThoInController::class, 'don'])->name('don');
         Route::post('don/{don}/trang-thai', [\App\Http\Controllers\ThoInController::class, 'trangThai'])->name('trang-thai');
         Route::get('don/{don}/nhan',        [\App\Http\Controllers\ThoInController::class, 'nhan'])->name('nhan');
@@ -183,6 +184,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
         Route::post('don/nhap/tao',          [\App\Http\Controllers\Admin\PodDonController::class, 'nhapTao'])->name('don.nhaptao');
         Route::post('don/hang-loat',         [\App\Http\Controllers\Admin\PodDonController::class, 'hangLoat'])->name('don.hangloat');  // đổi trạng thái nhiều đơn
         Route::get('don/san-pham',           [\App\Http\Controllers\Admin\PodDonController::class, 'sanPham'])->name('don.sanpham');    // sản phẩm chờ in gom theo phân loại
+        Route::get('don/tem',                [\App\Http\Controllers\Admin\PodDonController::class, 'tem'])->name('don.tem');            // in tem mã vạch 72×22
         Route::get('don/{don}',              [\App\Http\Controllers\Admin\PodDonController::class, 'show'])->name('don.show');
         Route::post('don/{don}/thong-tin',   [\App\Http\Controllers\Admin\PodDonController::class, 'thongTin'])->name('don.thongtin');
         Route::post('don/{don}/trang-thai',  [\App\Http\Controllers\Admin\PodDonController::class, 'trangThai'])->name('don.status');

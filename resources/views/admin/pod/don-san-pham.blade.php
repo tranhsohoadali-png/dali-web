@@ -26,6 +26,8 @@
   </form>
   @foreach($tabs as $k => $ten)<a class="btn-sm {{ $tt === $k ? 'btn-warn' : '' }}" href="{{ route('admin.pod.don.sanpham', ['tt' => $k] + $giu) }}">{{ $ten }}</a>@endforeach
   <button type="button" class="btn-sm" onclick="window.print()" style="margin-left:auto">In danh sách</button>
+  @php $moiDon = $nhom->flatten(2)->pluck('don_id')->unique()->values(); @endphp
+  @if($moiDon->isNotEmpty())<a class="btn-sm" href="{{ route('admin.pod.don.tem', ['ids' => $moiDon->all()]) }}" target="_blank">In tem {{ $moiDon->count() }} đơn</a>@endif
   <a class="btn-sm" href="{{ route('admin.pod.don.index', $giu) }}">Về danh sách đơn</a>
 </div></div>
 
@@ -71,6 +73,7 @@
         @if(!$tepNhom)<span class="muted">—</span>@endif
       </td>
       <td class="khong-in">
+        <a class="btn-sm" href="{{ route('admin.pod.don.tem', ['ids' => $g->pluck('don_id')->unique()->values()->all()]) }}" target="_blank" style="margin-bottom:4px">In tem ({{ $g->pluck('don_id')->unique()->count() }})</a>
         @if($choIn->isNotEmpty())
         <form method="POST" action="{{ route('admin.pod.don.hangloat') }}">
           @csrf<input type="hidden" name="hanh_dong" value="dang_in">

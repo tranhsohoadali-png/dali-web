@@ -268,6 +268,11 @@ class PodDonController extends Controller
         $seller = $request->filled('seller') ? PodSeller::find((int) $request->query('seller')) : null;
         $thang = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('thang')) ? (string) $request->query('thang') : '';
         $tim = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        // quét mã vạch trên tem (mã quét 8 số) hoặc gõ đúng mã đơn → mở thẳng đơn
+        $idQuet = \App\Services\TemPod::idTuMaQuet($tim);
+        if ($tim !== '' && ($trung = $idQuet ? PodDon::find($idQuet) : PodDon::whereIn('ma', array_unique([$tim, mb_strtoupper($tim)]))->first())) {
+            return redirect()->route('admin.pod.don.show', $trung);
+        }
         // có lọc (seller / tháng / tìm) thì mặc định xem Tất cả, không thì hàng đợi Cần làm
         $tt = (string) $request->query('tt', $seller || $thang !== '' || $tim !== '' ? 'tat_ca' : 'can_lam');
         $loc = function ($q) use ($seller, $thang, $tim) {
@@ -335,6 +340,16 @@ class PodDonController extends Controller
             ->selectRaw('trang_thai, count(*) n')->groupBy('trang_thai')->pluck('n', 'trang_thai');
         $sellers = PodSeller::where('cho_duyet', false)->orderBy('ten')->get(['id', 'ten', 'ma']);
         return view('admin.pod.don-san-pham', compact('nhom', 'mau', 'fileIn', 'tong', 'dem', 'tt', 'seller', 'sellers'));
+    }
+
+    /** In tem mã vạch 72×22 mm: mỗi đơn 1 tem (mã vạch = mã đơn, kèm sản phẩm + chữ khắc). ?ids[]=…&ids[]=… */
+    public function tem(Request $request)
+    {
+        $v = $request->validate(['ids' => 'required|array|min:1|max:500', 'ids.*' => 'integer'], ['ids.required' => 'Chưa chọn đơn nào để in tem.']);
+        $ids = array_values(array_unique(array_map('intval', $v['ids'])));
+        $don = PodDon::with(['dong', 'seller'])->whereIn('id', $ids)->get()->sortBy(fn ($d) => array_search($d->id, $ids))->values();
+        abort_if($don->isEmpty(), 404);
+        return view('admin.pod.don-tem', ['don' => $don, 'quayLai' => url()->previous(route('admin.pod.don.index'))]);
     }
 
     public function show(PodDon $don)

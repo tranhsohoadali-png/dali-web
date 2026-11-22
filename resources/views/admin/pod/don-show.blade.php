@@ -7,6 +7,7 @@
     <div><div class="muted">Giao tới</div>@if($don->noi_giao)<b>{{ $don->noi_giao['ten'] ?? '' }}</b><div>{{ $don->noi_giao['dia_chi'] ?? '' }}</div><div class="muted">{{ $don->noi_giao['sdt'] ?? '' }} {{ $don->noi_giao['ghi_chu'] ?? '' }}</div>@else<span class="badge b-cho_nap">Chưa có địa chỉ</span><div class="muted">Seller bổ sung ở Đơn của tôi, hoặc sửa ở mục bên dưới.</div>@endif</div>
     <div><div class="muted">Mã đơn sàn</div><b>{{ $don->ma_don_san ?: '—' }}</b>@if($don->ma_van_don)<div class="muted" style="margin-top:6px">Mã vận đơn</div><b>{{ $don->ma_van_don }}</b>@endif</div>
     <div><div class="muted">Nhãn line bay</div>@if($coNhan)<a class="btn-sm" href="{{ route('admin.pod.don.nhan', $don) }}">Tải nhãn</a>@else<span class="muted">Không có</span>@endif</div>
+    <div><div class="muted">Tem mã vạch 72×22</div><a class="btn-sm" href="{{ route('admin.pod.don.tem', ['ids' => [$don->id]]) }}" target="_blank">In tem</a></div>
     @if($don->ghi_chu)<div class="f rong"><div class="muted">Ghi chú của seller</div>{{ $don->ghi_chu }}</div>@endif
   </div>
 </div>

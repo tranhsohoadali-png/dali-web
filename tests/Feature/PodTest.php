@@ -735,6 +735,64 @@ class PodTest extends TestCase
         $this->get('/admin/3d/pod/don/san-pham')->assertRedirect();
     }
 
+    public function test_ma_vach_code128_bo_b_c_nhu_in_tem_dali(): void
+    {
+        // Bắt đầu B + 'P'(48) + 'D'(36) + kiểm tra (104 + 1·48 + 2·36) mod 103 = 18 + kết thúc
+        $mo = fn (string $w) => implode('', array_map(fn ($i) => str_repeat($i % 2 ? '0' : '1', (int) $w[$i]), array_keys(str_split($w))));
+        $this->assertSame($mo('211214') . $mo('313121') . $mo('112313') . $mo('223211') . $mo('2331112'), \App\Services\MaVach::module('PD'));
+        // Chuỗi ≥ 4 chữ số chuyển bộ C như phần mềm IN TEM DALI: mã quét 8 số = bắt đầu C + 4 cặp + kiểm tra + kết thúc
+        $c = \App\Services\MaVach::module('90000123');
+        $this->assertSame(6 * 11 + 13, strlen($c));
+        $this->assertStringStartsWith($mo('211232'), $c);
+        $this->assertStringEndsWith($mo('2331112'), $c);
+        $this->assertSame(112, strlen(\App\Services\MaVach::module('FT00053186')));   // B,B + sang C + 4 cặp
+        $this->assertSame(178, strlen(\App\Services\MaVach::module('PD261121-5CACF')));
+        [$d, $rong] = \App\Services\MaVach::duong('90000123', 0, 0, 0.25, 5.6);
+        $this->assertSame(19.75, $rong);
+        $this->assertStringStartsWith('M0 0h0.5v5.6', $d);
+        $this->assertSame('90000042', \App\Services\TemPod::maQuet((new PodDon())->forceFill(['id' => 42])));
+        $this->assertSame(42, \App\Services\TemPod::idTuMaQuet(' 90000042 '));
+        $this->assertNull(\App\Services\TemPod::idTuMaQuet('80000042'));
+    }
+
+    public function test_in_tem_ma_vach_moi_don_mot_tem_va_quet_ma_mo_don(): void
+    {
+        $admin = $this->withSession(['admin_logged_in' => true]);
+        PodSo::napTien($this->a, 300000, 'nap', null);
+        $d1 = PodSo::datDon($this->a, [['bien_the_id' => $this->bt($this->chung), 'so_luong' => 2, 'chu' => 'EMMA']], null, 'ETSY-777', null, null);
+        $d2 = PodSo::datDon($this->a, [['bien_the_id' => $this->bt($this->chung), 'so_luong' => 1], ['bien_the_id' => $this->bt($this->riengA), 'so_luong' => 3]], null, null, null, null);
+
+        $d3 = PodSo::datDon($this->a, [['bien_the_id' => $this->bt($this->chung), 'so_luong' => 1]], null, null, null, null);
+
+        // Khổ IN TEM DALI: tem 35×22, 2 tem/hàng → trang 72×22; 3 đơn = 2 hàng; in thẳng qua localhost:8080
+        $r = $admin->get('/admin/3d/pod/don/tem?' . http_build_query(['ids' => [$d2->id, $d1->id, $d3->id]]))->assertOk()
+            ->assertSee('size:72mm 22mm', false)->assertSee('3 tem · 2 hàng')->assertSee('In thẳng ra máy (3 tem)')
+            ->assertSee("'http://localhost:8080'", false)
+            ->assertSeeInOrder([$d2->ma, '2 SP · 4 chiếc', $d1->ma, 'Cỡ gốc · PLA ×2', '"EMMA"', $this->a->ma . ' · ETSY-777', $d3->ma]);
+        $this->assertSame(2, substr_count($r->getContent(), 'class="trang"'));
+        $this->assertSame(2, substr_count($r->getContent(), '<svg'));
+        $this->assertSame(3, substr_count($r->getContent(), 'rx="1.6"'));      // 3 tem viền bo góc
+        $admin->get('/admin/3d/pod/don/tem')->assertSessionHasErrors('ids');
+
+        // Máy quét đọc mã quét 8 số (hoặc gõ đúng mã đơn, cả chữ thường) vào ô tìm → mở thẳng đơn; tìm một phần thì vẫn là danh sách
+        $admin->get('/admin/3d/pod/don?q=' . \App\Services\TemPod::maQuet($d1))->assertRedirect(route('admin.pod.don.show', $d1));
+        $admin->get('/admin/3d/pod/don?q=' . $d1->ma)->assertRedirect(route('admin.pod.don.show', $d1));
+        $admin->get('/admin/3d/pod/don?q=' . strtolower($d1->ma))->assertRedirect(route('admin.pod.don.show', $d1));
+        $admin->get('/admin/3d/pod/don?q=ETSY-777')->assertOk()->assertSee($d1->ma);
+        $admin->get('/admin/3d/pod/don/' . $d1->id)->assertOk()->assertSee('In tem');
+        $admin->get('/admin/3d/pod/don?tt=tat_ca')->assertOk()->assertSee('id="hlTem"', false);
+
+        // Thợ in: in được tem đơn mình thấy, không lộ mã seller; đơn Chờ nạp tiền coi như không có
+        $choNap = PodSo::datDon($this->b, [['bien_the_id' => $this->bt($this->chung), 'so_luong' => 1]], null, null, null, null);
+        $this->flushSession();
+        $this->get('/admin/3d/pod/don/tem?ids[]=' . $d1->id)->assertRedirect();
+        $tho = $this->withSession(['tho_in_id' => $this->taoTho()->id]);
+        $tho->get('/tho-in')->assertOk()->assertSee('In tem mã vạch 3 đơn');
+        $tho->get('/tho-in/tem?' . http_build_query(['ids' => [$d1->id, $choNap->id]]))->assertOk()
+            ->assertSee($d1->ma)->assertSee('ETSY-777')->assertDontSee($choNap->ma)->assertDontSee($this->a->ma);
+        $tho->get('/tho-in/tem?ids[]=' . $choNap->id)->assertNotFound();
+    }
+
     public function test_admin_lich_su_don_theo_seller_loc_thang_tim_va_tong_hop(): void
     {
         $admin = $this->withSession(['admin_logged_in' => true]);

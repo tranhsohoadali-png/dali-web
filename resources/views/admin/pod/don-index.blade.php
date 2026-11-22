@@ -17,7 +17,7 @@
       <option value="">Mọi tháng</option>
       @foreach($cacThang as $t)<option value="{{ $t }}" @selected($thang === $t)>Tháng {{ substr($t, 5, 2) }}/{{ substr($t, 0, 4) }}</option>@endforeach
     </select>
-    <input name="q" value="{{ $tim }}" maxlength="60" placeholder="Tìm mã đơn, mã sàn, tên mẫu, chữ khắc" style="min-width:240px;border:1.5px solid var(--bd);border-radius:9px;padding:7px 10px;font-size:13px;background:var(--gll)">
+    <input name="q" value="{{ $tim }}" maxlength="60" placeholder="Quét tem / tìm mã đơn, mã sàn, tên mẫu, chữ khắc" @if($tim === '') autofocus @endif style="min-width:240px;border:1.5px solid var(--bd);border-radius:9px;padding:7px 10px;font-size:13px;background:var(--gll)">
     <button class="btn-sm">Lọc</button>
     @if($giu)<a class="btn-sm" href="{{ route('admin.pod.don.index') }}">Bỏ lọc</a>@endif
     <a class="btn" href="{{ route('admin.pod.don.tao', $seller ? ['seller' => $seller->id] : []) }}" style="margin-left:auto">+ Tạo đơn hộ{{ $seller ? ' ' . $seller->ten : ' seller' }}</a>
@@ -71,6 +71,7 @@
     <input name="ma_van_don" id="hlVd" maxlength="60" placeholder="Mã vận đơn chung (không bắt buộc)" style="display:none;border:1.5px solid var(--bd);border-radius:9px;padding:7px 10px;font-size:13px;background:var(--gll)">
     <label id="hlChac" style="display:none;gap:6px;align-items:center;font-size:12px;color:#B91C1C"><input type="checkbox" name="chac" value="1" style="width:auto"> Chắc chắn huỷ các đơn đã chọn</label>
     <button class="btn-sm" id="hlNut" disabled>Áp dụng</button>
+    <button type="button" class="btn-sm" id="hlTem" disabled data-url="{{ route('admin.pod.don.tem') }}" style="margin-left:auto">In tem</button>
   </div>
   @endif
   <div class="pl-cuon"><table>
@@ -112,7 +113,14 @@
     nut.disabled = !n || !viec.value || (viec.value === 'huy' && !chac.querySelector('input').checked);
     nut.textContent = n && viec.value ? 'Áp dụng cho ' + n + ' đơn' : 'Áp dụng';
     tat.checked = n > 0 && n === o().length;
+    tem.disabled = !n;
+    tem.textContent = n ? 'In tem ' + n + ' đơn' : 'In tem';
   }
+  var tem = document.getElementById('hlTem');
+  tem.addEventListener('click', function () {
+    var q = Array.prototype.filter.call(o(), function (x) { return x.checked; }).map(function (x) { return 'ids[]=' + encodeURIComponent(x.value); });
+    if (q.length) window.open(tem.dataset.url + '?' + q.join('&'), '_blank');
+  });
   tat.addEventListener('change', function () { o().forEach(function (x) { x.checked = tat.checked; }); cap(); });
   f.addEventListener('change', cap);
   cap();

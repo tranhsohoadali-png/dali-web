@@ -69,6 +69,18 @@ class ThoInController extends Controller
         return response()->view('tho-in.don', compact('don', 'fileIn', 'coNhan', 'tho'))->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
+    /** In tem mã vạch 72×22 mm (chung trang với admin, không hiện mã seller); chỉ đơn thợ in được thấy. */
+    public function tem(Request $request)
+    {
+        $v = $request->validate(['ids' => 'required|array|min:1|max:500', 'ids.*' => 'integer']);
+        $ids = array_values(array_unique(array_map('intval', $v['ids'])));
+        $don = PodDon::with('dong')->whereIn('id', $ids)->whereIn('trang_thai', self::THAY_DUOC)->get()
+            ->sortBy(fn ($d) => array_search($d->id, $ids))->values();
+        abort_if($don->isEmpty(), 404);
+        return response()->view('admin.pod.don-tem', ['don' => $don, 'quayLai' => url()->previous(route('tho-in.hang-doi')), 'anSeller' => true])
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
     public function trangThai(Request $request, PodDon $don)
     {
         $this->chiDonThayDuoc($don);

@@ -1,5 +1,6 @@
 @include('tho-in._khung', ['tieuDe' => 'Hàng đợi in'])
 <h2>Cần in ({{ $canLam->count() }})</h2>
+@if($canLam->isNotEmpty())<p style="margin:0 0 8px"><a class="btn2" href="{{ route('tho-in.tem', ['ids' => $canLam->pluck('id')->all()]) }}" target="_blank">In tem mã vạch {{ $canLam->count() }} đơn</a></p>@endif
 <p class="mu" style="margin-bottom:10px">Đơn cũ nhất ở trên cùng. Bấm vào đơn để xem file in, nhãn và cập nhật.</p>
 @forelse($canLam as $d)
   <a href="{{ route('tho-in.don', $d) }}" class="box" style="display:block;text-decoration:none;color:inherit">
