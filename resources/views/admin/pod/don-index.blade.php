@@ -40,13 +40,18 @@
     <div><div class="muted">Ví hiện tại</div><b style="font-size:20px;{{ $tong['so_du'] < 0 ? 'color:#B91C1C' : '' }}">{{ $tien($tong['so_du']) }}</b>
       <div class="muted">{{ $tong['so_du'] < 0 ? 'đang nợ' : '' }}{{ $seller->traSau() ? ($tong['so_du'] < 0 ? ' · ' : '') . 'trả sau' : '' }}</div></div>
   </div>
-  @if($tong['mau']->isNotEmpty())
   <div class="pad" style="padding-top:0">
-    <table class="pl-bang"><tr><th>Mẫu đặt nhiều</th><th class="num">Chiếc</th><th class="num">Tiền</th></tr>
-      @foreach($tong['mau'] as $r)<tr><td>{{ $r->ten_mau }}</td><td class="num">{{ number_format($r->sl, 0, ',', '.') }}</td><td class="num">{{ $tien($r->tien) }}</td></tr>@endforeach
+    @if($tong['mau']->isNotEmpty())
+    <table class="pl-bang"><tr><th>Hàng cần giao ({{ $tong['can_giao'] }} đơn)</th><th class="num">Đơn</th><th class="num">Chiếc</th><th class="num">Tiền</th></tr>
+      @foreach($tong['mau'] as $r)<tr><td>{{ $r->ten_mau }}</td><td class="num">{{ $r->so_don }}</td><td class="num">{{ number_format($r->sl, 0, ',', '.') }}</td><td class="num">{{ $tien($r->tien) }}</td></tr>@endforeach
+      <tr><td><b>Tổng cần giao</b></td><td class="num"><b>{{ $tong['can_giao'] }}</b></td><td class="num"><b>{{ number_format($tong['mau']->sum('sl'), 0, ',', '.') }}</b></td><td class="num"><b>{{ $tien($tong['mau']->sum('tien')) }}</b></td></tr>
     </table>
+    <div class="muted" style="margin-top:6px">Chỉ đơn Chờ in + Đang in; đơn đã giao, đã huỷ không tính.@if($tong['cho_nap']) {{ $tong['cho_nap'] }} đơn chờ nạp tiền chưa tính.@endif
+      <a href="{{ route('admin.pod.don.sanpham', ['seller' => $seller->id]) }}" style="color:var(--gd);font-weight:700">Xem theo phân loại</a></div>
+    @else
+    <div class="muted"><b>Không còn hàng cần giao</b> — mọi đơn đã giao{{ $tong['cho_nap'] ? ' (còn ' . $tong['cho_nap'] . ' đơn chờ nạp tiền)' : '' }}.</div>
+    @endif
   </div>
-  @endif
 </div>
 @endif
 

@@ -822,6 +822,32 @@ class PodTest extends TestCase
         $admin->get('/admin/3d/pod/don')->assertOk()->assertSee('Hàng đợi in');
     }
 
+    public function test_the_seller_chi_dem_hang_can_giao_bo_don_da_giao(): void
+    {
+        $admin = $this->withSession(['admin_logged_in' => true]);
+        PodSo::napTien($this->a, 200000, 'nap', null);
+        $dat = fn (PodMau $m, int $sl) => PodSo::datDon($this->a, [['bien_the_id' => $this->bt($m), 'so_luong' => $sl]], null, null, null, null);
+        $giao = $dat($this->chung, 3);                 // 3 × 24.440 — sẽ giao
+        $con1 = $dat($this->riengA, 2);                // 2 × 15.600 = 31.200 — Chờ in
+        $con2 = $dat($this->riengA, 1);                // 15.600 — Đang in
+        PodSo::chuyenTrangThai($con2, 'dang_in', null, 'Admin');
+        PodSo::chuyenTrangThai($giao, 'da_giao', 'VN9', 'Admin');
+        $bang = function () use ($admin) {
+            $h = $admin->get('/admin/3d/pod/don?seller=' . $this->a->id)->assertOk()->getContent();
+            $i = mb_strpos($h, 'Hàng cần giao');
+            return $i === false ? '' : mb_substr($h, $i, mb_strpos($h, 'Xem theo phân loại', $i) - $i);
+        };
+        $b = $bang();
+        $this->assertStringContainsString('Hàng cần giao (2 đơn)', $b);
+        $this->assertStringContainsString('Mẫu độc quyền của A', $b);
+        $this->assertStringNotContainsString('Khuôn bánh Eid', $b);              // đơn đã giao không tính
+        $this->assertMatchesRegularExpression('/Tổng cần giao.*?<b>2<\/b>.*?<b>3<\/b>.*?<b>46\.800đ<\/b>/s', $b);
+
+        PodSo::chuyenTrangThai($con1, 'da_giao', null, 'Admin');
+        PodSo::chuyenTrangThai($con2, 'da_giao', null, 'Admin');
+        $admin->get('/admin/3d/pod/don?seller=' . $this->a->id)->assertSee('Không còn hàng cần giao');
+    }
+
     public function test_admin_nhap_don_tu_file_moi_ma_mot_don_nho_khop_khong_tao_trung(): void
     {
         $admin = $this->withSession(['admin_logged_in' => true]);

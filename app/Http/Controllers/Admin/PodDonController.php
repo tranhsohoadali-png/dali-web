@@ -301,6 +301,7 @@ class PodDonController extends Controller
             // lịch sử của seller (theo bộ lọc tháng / tìm, không tính đơn đã huỷ)
             $con = $loc(PodDon::query())->where('trang_thai', '!=', 'da_huy');
             $ids = (clone $con)->pluck('id');
+            $canGiao = (clone $con)->whereIn('trang_thai', ['cho_in', 'dang_in'])->pluck('id');   // hàng cần giao: đã trả, chưa giao
             $tong = [
                 'don'     => $ids->count(),
                 'tien'    => (int) (clone $con)->sum('tong_tien'),
@@ -309,8 +310,10 @@ class PodDonController extends Controller
                 'dau'     => (clone $con)->min('created_at'),
                 'cuoi'    => (clone $con)->max('created_at'),
                 'so_du'   => $seller->soDu(),
-                'mau'     => \App\Models\PodDonDong::whereIn('don_id', $ids)->selectRaw('ten_mau, sum(so_luong) sl, sum(thanh_tien) tien')
-                    ->groupBy('ten_mau')->orderByDesc('sl')->limit(8)->get(),
+                'mau'     => \App\Models\PodDonDong::whereIn('don_id', $canGiao)->selectRaw('ten_mau, sum(so_luong) sl, sum(thanh_tien) tien, count(distinct don_id) so_don')
+                    ->groupBy('ten_mau')->orderByDesc('sl')->get(),
+                'can_giao' => $canGiao->count(),
+                'cho_nap'  => (int) (clone $con)->where('trang_thai', 'cho_nap')->count(),
             ];
         }
         return view('admin.pod.don-index', compact('items', 'tt', 'dem', 'seller', 'thang', 'tim', 'cacThang', 'sellers', 'tong'));
