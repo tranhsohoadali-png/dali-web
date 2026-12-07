@@ -390,6 +390,55 @@ class PodDonController extends Controller
         return view('admin.pod.don-tem', ['don' => $don, 'quayLai' => url()->previous(route('admin.pod.don.index'))]);
     }
 
+    /** GET don/{don}/sua — sửa dòng đơn (SL, phân loại, màu, chữ, mẫu ngoài; thêm / bớt dòng) khi đơn còn Chờ nạp tiền / Chờ in. */
+    public function sua(PodDon $don)
+    {
+        if (!$don->suaDuoc()) return redirect()->route('admin.pod.don.show', $don)->withErrors(['dong' => 'Đơn đang "' . $don->tenTrangThai() . '": chỉ sửa được đơn Chờ nạp tiền hoặc Chờ in.']);
+        $don->load(['dong', 'seller']);
+        $s = $don->seller;
+        [$mau, $bt] = $this->mauCuaSeller($s);
+        return view('admin.pod.don-sua', compact('don', 's', 'mau', 'bt'));
+    }
+
+    /** POST don/{don}/sua — dòng kho dong[i][id, bien_the_id, so_luong, mau_sac, chu, font] + mẫu ngoài ngoai[i][id, ten, ...]. */
+    public function suaLuu(Request $request, PodDon $don)
+    {
+        $request->merge(['ngoai' => array_map(fn ($n) => is_array($n) ? ['gia' => preg_replace('/\D/', '', (string) ($n['gia'] ?? ''))] + $n : $n, (array) $request->input('ngoai', []))]);
+        $v = $request->validate([
+            'dong'               => 'nullable|array|max:50',
+            'dong.*.id'          => 'nullable|integer',
+            'dong.*.bien_the_id' => 'nullable|integer',
+            'dong.*.so_luong'    => 'nullable|integer|min:1|max:' . PodSo::SL_TOI_DA,
+            'dong.*.mau_sac'     => 'nullable|string|max:60',
+            'dong.*.chu'         => 'nullable|string|max:300',
+            'dong.*.font'        => 'nullable|string|max:80',
+            'ngoai'              => 'nullable|array|max:20',
+            'ngoai.*.id'         => 'nullable|integer',
+            'ngoai.*.ten'        => 'nullable|string|max:160',
+            'ngoai.*.phan_loai'  => 'nullable|string|max:120',
+            'ngoai.*.chat_lieu'  => 'nullable|in:PETG,PLA',
+            'ngoai.*.mau_sac'    => 'nullable|string|max:60',
+            'ngoai.*.chu'        => 'nullable|string|max:300',
+            'ngoai.*.so_luong'   => 'nullable|integer|min:1|max:' . PodSo::SL_TOI_DA,
+            'ngoai.*.gia'        => 'nullable|integer|min:0|max:100000000',
+        ]);
+        $dong = array_values(array_map(fn ($d) => ['so_luong' => (int) ($d['so_luong'] ?? 0) ?: 1] + $d,
+            array_filter($v['dong'] ?? [], fn ($d) => !empty($d['bien_the_id']))));
+        foreach (array_filter($v['ngoai'] ?? [], fn ($n) => trim((string) ($n['ten'] ?? '')) !== '') as $n) {
+            if (($n['gia'] ?? null) === null || $n['gia'] === '') {
+                return back()->withErrors(['ngoai' => 'Mẫu ngoài "' . trim($n['ten']) . '": nhập giá 1 chiếc.'])->withInput();
+            }
+            $dong[] = ['id' => $n['id'] ?? null, 'so_luong' => (int) ($n['so_luong'] ?? 0) ?: 1, 'mau_sac' => $n['mau_sac'] ?? '', 'chu' => $n['chu'] ?? '',
+                'ngoai' => ['ten' => $n['ten'], 'phan_loai' => $n['phan_loai'] ?? '', 'chat_lieu' => $n['chat_lieu'] ?? '', 'gia' => (string) $n['gia']]];
+        }
+        [$moi, $tongCu, $chenh] = PodSo::suaDon($don, $dong);
+        $tien = fn ($x) => number_format($x, 0, ',', '.') . 'đ';
+        return redirect()->route('admin.pod.don.show', $moi)->with('ok', 'Đã sửa đơn ' . $moi->ma . ': tổng ' . $tien($tongCu) . ' → ' . $tien($moi->tong_tien) . '. '
+            . ($chenh === 0 ? 'Không đổi tiền.' : ($don->da_tru
+                ? ($chenh > 0 ? 'Trừ thêm ví seller ' . $tien($chenh) . '.' : 'Hoàn vào ví seller ' . $tien(-$chenh) . '.')
+                : 'Đơn chưa trừ ví: ' . ($moi->trang_thai === 'cho_in' ? 'đã đủ tiền, vào hàng đợi in.' : 'vẫn Chờ nạp tiền.'))));
+    }
+
     public function show(PodDon $don)
     {
         $don->load(['dong', 'seller']);

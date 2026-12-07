@@ -15,7 +15,14 @@ class PodDon extends Model
         'xuong_tao'=> 'boolean',
         'giao_luc' => 'datetime',
         'huy_luc'  => 'datetime',
+        'sua_luc'  => 'datetime',
     ];
+
+    /** Xưởng sửa dòng đơn được khi đơn chưa vào máy in (PodSo::suaDon). */
+    public function suaDuoc(): bool
+    {
+        return in_array($this->trang_thai, ['cho_nap', 'cho_in'], true);
+    }
 
     public const TRANG_THAI = [
         'cho_nap' => 'Chờ nạp tiền',

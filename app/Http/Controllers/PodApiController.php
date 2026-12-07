@@ -682,6 +682,7 @@ class PodApiController extends Controller
             'ghi_chu'     => $d->ghi_chu,
             'co_nhan'     => (bool) $d->getRawOriginal('nhan'),
             'luc'         => optional($d->created_at)->format('d/m/Y H:i'),
+            'sua_luc'     => optional($d->sua_luc)->format('d/m/Y H:i'),   // xưởng sửa dòng đơn
             'dong'        => $d->dong->map(fn ($x) => [
                 'ten_mau'      => $x->ten_mau,
                 'ten_bien_the' => $x->ten_bien_the,

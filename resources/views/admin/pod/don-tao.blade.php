@@ -39,10 +39,10 @@
       @for($i = 0; $i < 8; $i++)
       <tr class="dong-tao" data-i="{{ $i }}">
         <td><select name="dong[{{ $i }}][bien_the_id]" class="d-bt">@include('admin.pod._chon_phan_loai', ['chon' => old("dong.$i.bien_the_id")])</select></td>
-        <td><input name="dong[{{ $i }}][so_luong]" class="d-sl" type="number" min="1" max="{{ \App\Services\PodSo::SL_TOI_DA }}" value="{{ old("dong.$i.so_luong", 1) }}"></td>
-        <td><select name="dong[{{ $i }}][mau_sac]" class="d-mau" data-old="{{ old("dong.$i.mau_sac") }}"><option value="">—</option></select></td>
-        <td><input name="dong[{{ $i }}][chu]" class="d-chu" maxlength="300" value="{{ old("dong.$i.chu") }}" placeholder="—"></td>
-        <td><select name="dong[{{ $i }}][font]" class="d-font" data-old="{{ old("dong.$i.font") }}"><option value="">—</option></select></td>
+        <td><input name="dong[{{ $i }}][so_luong]" class="d-sl" type="number" style="min-width:64px" min="1" max="{{ \App\Services\PodSo::SL_TOI_DA }}" value="{{ old("dong.$i.so_luong", 1) }}"></td>
+        <td><select name="dong[{{ $i }}][mau_sac]" class="d-mau" style="min-width:110px" data-old="{{ old("dong.$i.mau_sac") }}"><option value="">—</option></select></td>
+        <td><input name="dong[{{ $i }}][chu]" class="d-chu" maxlength="300" style="min-width:160px" value="{{ old("dong.$i.chu") }}" placeholder="—"></td>
+        <td><select name="dong[{{ $i }}][font]" class="d-font" style="min-width:100px" data-old="{{ old("dong.$i.font") }}"><option value="">—</option></select></td>
         <td class="num d-tien muted">—</td>
       </tr>
       @endfor

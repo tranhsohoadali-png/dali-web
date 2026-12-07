@@ -187,6 +187,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
         Route::get('don/tem',                [\App\Http\Controllers\Admin\PodDonController::class, 'tem'])->name('don.tem');            // in tem mã vạch 72×22
         Route::get('don/{don}',              [\App\Http\Controllers\Admin\PodDonController::class, 'show'])->name('don.show');
         Route::post('don/{don}/thong-tin',   [\App\Http\Controllers\Admin\PodDonController::class, 'thongTin'])->name('don.thongtin');
+        Route::get('don/{don}/sua',          [\App\Http\Controllers\Admin\PodDonController::class, 'sua'])->name('don.sua');            // sửa dòng đơn (chưa in)
+        Route::post('don/{don}/sua',         [\App\Http\Controllers\Admin\PodDonController::class, 'suaLuu'])->name('don.sualuu');
         Route::post('don/{don}/trang-thai',  [\App\Http\Controllers\Admin\PodDonController::class, 'trangThai'])->name('don.status');
         Route::post('don/{don}/huy',         [\App\Http\Controllers\Admin\PodDonController::class, 'huy'])->name('don.huy');
         Route::get('don/{don}/nhan',         [\App\Http\Controllers\Admin\PodDonController::class, 'nhan'])->name('don.nhan');

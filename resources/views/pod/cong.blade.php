@@ -545,7 +545,7 @@ dl.hs{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;font-size:14px}d
     var h = veMsg() + '<h2>Đơn của tôi</h2><p class="sub">Đơn Chờ nạp tiền và Chờ in còn huỷ được; đơn đã lên máy in thì không.</p>';
     if (!ds.length) { main.innerHTML = h + '<div class="box trong"><b>Chưa có đơn nào</b>Chọn mẫu rồi gửi đơn ở mục Đơn đang soạn.</div>'; return; }
     h += ds.map(function (d) {
-      return '<div class="box"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>' + esc(d.ma) + '</b> <span class="mu">· ' + esc(d.luc) + (d.ma_don_san ? ' · ' + esc(d.ma_don_san) : '') + (coNv || d.xuong_tao ? ' · Người đặt: ' + esc(d.nguoi_dat) : '') + '</span></div>' +
+      return '<div class="box"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>' + esc(d.ma) + '</b> <span class="mu">· ' + esc(d.luc) + (d.ma_don_san ? ' · ' + esc(d.ma_don_san) : '') + (coNv || d.xuong_tao ? ' · Người đặt: ' + esc(d.nguoi_dat) : '') + '</span>' + (d.sua_luc ? ' <span class="mu" style="color:#B45309">· Xưởng đã sửa đơn ' + esc(d.sua_luc) + '</span>' : '') + '</div>' +
         '<span class="st st-' + d.trang_thai + '">' + esc(d.ten_tt) + '</span></div>' +
         '<table style="margin-top:8px">' + d.dong.map(function (x) {
           return '<tr><td>' + esc(x.ten_mau) + (x.mau_ngoai ? ' <span class="mu">(theo yêu cầu)</span>' : '') + ' <span class="mu">· ' + esc(x.ten_bien_the) + (x.chat_lieu ? ' · ' + esc(x.chat_lieu) : '') + (x.mau_sac ? ' · ' + esc(x.mau_sac) : '') + (x.chu ? ' · "' + esc(x.chu) + '"' : '') + (x.font ? ' · ' + esc(x.font) : '') + '</span></td><td class="num">× ' + x.so_luong + '</td><td class="num">' + tien(x.thanh_tien) + '</td></tr>';

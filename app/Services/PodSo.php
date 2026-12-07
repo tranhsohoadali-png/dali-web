@@ -291,6 +291,88 @@ class PodSo
         return $don->fresh();
     }
 
+    /**
+     * Xưởng sửa dòng đơn (đơn còn Chờ nạp tiền / Chờ in). $dongIn như tinhDong, thêm 'id' = dòng cũ:
+     * - dòng cũ GIỮ phân loại: giữ giá chốt lúc đặt (gram × đơn giá cũ), chỉ đổi SL / màu / chữ / font (đổi chữ-màu-font thì kiểm lại như lúc đặt);
+     * - dòng đổi phân loại hoặc dòng mới: tính giá hiện hành (tinhDong, cho phép mẫu ngoài POD);
+     * - dòng cũ không gửi lên: xoá.
+     * Đơn đã trừ ví: chênh lệch ghi thêm 1 dòng sổ ví (trừ thêm / hoàn); seller không trả sau mà ví không đủ trả thêm -> báo lỗi, không sửa.
+     * Đơn Chờ nạp tiền: chỉ đổi tổng rồi thử đẩy vào sản xuất (xuLyChoNap). Trả [đơn mới, tổng cũ, chênh lệch].
+     */
+    public static function suaDon(PodDon $don, array $dongIn): array
+    {
+        if (!$don->suaDuoc()) {
+            throw ValidationException::withMessages(['dong' => 'Đơn đang "' . $don->tenTrangThai() . '": chỉ sửa được đơn Chờ nạp tiền hoặc Chờ in.']);
+        }
+        if (!$dongIn) throw ValidationException::withMessages(['dong' => 'Đơn phải còn ít nhất một dòng — muốn bỏ hết thì huỷ đơn.']);
+        if (count($dongIn) > 50) throw ValidationException::withMessages(['dong' => 'Tối đa 50 dòng mỗi đơn.']);
+        $s = PodSeller::findOrFail($don->seller_id);
+        $cu = $don->dong()->get()->keyBy('id');
+        $kq = [];
+        foreach (array_values($dongIn) as $i => $d) {
+            $x = !empty($d['id']) ? $cu->get((int) $d['id']) : null;
+            if ($x && !$x->mau_ngoai && empty($d['ngoai']) && (int) ($d['bien_the_id'] ?? 0) === (int) $x->bien_the_id) {
+                $sl = (int) ($d['so_luong'] ?? 0);
+                if ($sl < 1 || $sl > self::SL_TOI_DA) throw ValidationException::withMessages(["dong.$i" => 'Dòng ' . ($i + 1) . ': số lượng từ 1 đến ' . self::SL_TOI_DA . '.']);
+                $r = ['so_luong' => $sl, 'mau_sac' => $x->mau_sac, 'chu_ca_nhan' => $x->chu_ca_nhan, 'font' => $x->font, 'phi_ca_nhan' => (int) $x->phi_ca_nhan];
+                $chu = trim((string) ($d['chu'] ?? ''));
+                $mau = trim((string) ($d['mau_sac'] ?? ''));
+                $font = trim((string) ($d['font'] ?? ''));
+                if ($chu !== (string) $x->chu_ca_nhan || $mau !== (string) $x->mau_sac || ($font !== '' && $font !== (string) $x->font)) {
+                    $t = self::motDong($s, $d, $i);   // đổi chữ / màu / font: kiểm như lúc đặt, giá vẫn giữ giá cũ
+                    $r = ['so_luong' => $sl, 'mau_sac' => $t['mau_sac'], 'chu_ca_nhan' => $t['chu_ca_nhan'], 'font' => $t['font'],
+                        'phi_ca_nhan' => $t['chu_ca_nhan'] !== null ? ((int) $x->phi_ca_nhan ?: (int) $t['phi_ca_nhan']) : 0];
+                }
+                $r['thanh_tien'] = (int) round((float) $x->gram * $sl * (int) $x->don_gia_gram) + $r['phi_ca_nhan'];
+                $kq[] = ['id' => $x->id, 'du_lieu' => $r];
+            } else {
+                $kq[] = ['id' => $x && $x->mau_ngoai && !empty($d['ngoai']) ? $x->id : null, 'du_lieu' => self::motDong($s, $d, $i)];
+            }
+        }
+        $tongCu = (int) $don->tong_tien;
+        $tongMoi = array_sum(array_map(fn ($k) => (int) $k['du_lieu']['thanh_tien'], $kq));
+        $chenh = $tongMoi - $tongCu;
+        try {
+            DB::transaction(function () use ($don, $cu, $kq, $tongMoi, $chenh) {
+                if ($don->da_tru && $chenh !== 0) {
+                    PodVi::create([
+                        'seller_id' => $don->seller_id, 'loai' => $chenh > 0 ? 'tru' : 'hoan', 'so_tien' => -$chenh, 'don_id' => $don->id,
+                        'ghi_chu' => 'Sửa đơn ' . $don->ma . ($chenh > 0 ? ': trả thêm' : ': hoàn chênh lệch'), 'nguoi_tao' => 'admin',
+                    ]);
+                    if ($chenh > 0) {
+                        $soDu = (int) DB::table('pod_vi')->where('seller_id', $don->seller_id)->sum('so_tien');
+                        $traSau = (bool) DB::table('pod_seller')->where('id', $don->seller_id)->value('tra_sau');
+                        if (!$traSau && $soDu < 0) throw new ThieuTien();
+                    }
+                }
+                $giu = array_filter(array_column($kq, 'id'));
+                PodDonDong::where('don_id', $don->id)->whereNotIn('id', $giu ?: [0])->delete();
+                foreach ($kq as $k) {
+                    if ($k['id']) PodDonDong::whereKey($k['id'])->update($k['du_lieu']);
+                    else PodDonDong::create($k['du_lieu'] + ['don_id' => $don->id]);
+                }
+                $don->update(['tong_tien' => $tongMoi, 'sua_luc' => now()]);
+            });
+        } catch (ThieuTien) {
+            $s = $s->fresh();
+            throw ValidationException::withMessages(['dong' => 'Ví ' . $s->ten . ' chỉ còn ' . number_format($s->soDu(), 0, ',', '.') . 'đ, không đủ trả thêm '
+                . number_format($chenh, 0, ',', '.') . 'đ. Nạp thêm cho seller (hoặc bật trả sau) rồi sửa lại.']);
+        }
+        if ($don->trang_thai === 'cho_nap') self::xuLyChoNap($s);
+        return [$don->fresh(), $tongCu, $chenh];
+    }
+
+    /** Tính 1 dòng (cho phép mẫu ngoài) và đánh lại số dòng trong câu báo lỗi theo vị trí thật trong đơn. */
+    private static function motDong(PodSeller $s, array $d, int $i): array
+    {
+        try {
+            return self::tinhDong($s, [$d], true)[0];
+        } catch (ValidationException $e) {
+            $loi = (string) collect($e->errors())->flatten()->first();
+            throw ValidationException::withMessages(["dong.$i" => preg_replace('/^Dòng 1\b/u', 'Dòng ' . ($i + 1), $loi)]);
+        }
+    }
+
     /** Thử trừ ví cho một đơn Chờ nạp tiền. Trả true nếu đã trừ. Seller trả sau (pod_seller.tra_sau): luôn trừ, ví âm không giới hạn. */
     public static function thuTru(PodDon $don): bool
     {

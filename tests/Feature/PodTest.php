@@ -894,6 +894,70 @@ class PodTest extends TestCase
         $this->postJson('/api/pod/don', ['dong' => [['ngoai' => $ngoai, 'so_luong' => 1]]], $this->token($this->a))->assertStatus(422);
     }
 
+    public function test_xuong_sua_dong_don_giu_gia_cu_bu_tru_vi_va_chan_khi_khong_du(): void
+    {
+        $admin = $this->withSession(['admin_logged_in' => true]);
+        PodSo::napTien($this->a, 300000, 'nap', null);
+        $don = PodSo::datDon($this->a, [['bien_the_id' => $this->bt($this->chung), 'so_luong' => 1], ['bien_the_id' => $this->bt($this->riengA), 'so_luong' => 2]], null, 'ETSY-5', null, null);
+        $this->assertSame([55640, 'cho_in'], [(int) $don->tong_tien, $don->trang_thai]);   // 24.440 + 2 × 15.600
+        [$dChung, $dRieng] = $don->dong()->get()->all();
+        PodSo::datGiaGram('PLA', 2000);                                  // giá đổi sau khi đặt
+        $admin->get("/admin/3d/pod/don/{$don->id}")->assertOk()->assertSee('Sửa sản phẩm trong đơn');
+        $admin->get("/admin/3d/pod/don/{$don->id}/sua")->assertOk()->assertSee('Lúc đặt: Khuôn bánh Eid')->assertSee('24.440đ/chiếc');
+
+        // dòng chung giữ phân loại: SL 1 -> 3 GIỮ giá cũ; bỏ dòng riêng; thêm dòng riêng mới (giá mới 12 g × 2.000) + 1 mẫu ngoài
+        $admin->post("/admin/3d/pod/don/{$don->id}/sua", [
+            'dong'  => [['id' => $dChung->id, 'bien_the_id' => $this->bt($this->chung), 'so_luong' => 3],
+                        ['id' => $dRieng->id, 'bien_the_id' => '', 'so_luong' => 2],
+                        ['bien_the_id' => $this->bt($this->riengA), 'so_luong' => 1]],
+            'ngoai' => [['ten' => 'Midnight Mischief', 'phan_loai' => '4.5cm', 'gia' => '10.000', 'so_luong' => 1]],
+        ])->assertSessionHasNoErrors()->assertSessionHas('ok', fn ($m) => str_contains($m, '55.640đ → 107.320đ') && str_contains($m, 'Trừ thêm ví seller 51.680đ'));
+        $don->refresh();
+        $this->assertSame([107320, 'cho_in', 'ETSY-5'], [(int) $don->tong_tien, $don->trang_thai, $don->ma_don_san]);
+        $this->assertNotNull($don->sua_luc);
+        $this->assertSame([73320, 24000, 10000], $don->dong()->pluck('thanh_tien')->map(fn ($x) => (int) $x)->all());
+        $this->assertSame($dChung->id, $don->dong()->first()->id);           // dòng giữ lại vẫn là dòng cũ
+        $this->assertNull(\App\Models\PodDonDong::find($dRieng->id));
+        $this->assertSame(300000 - 107320, $this->a->soDu());
+        $this->assertSame(-51680, (int) \App\Models\PodVi::where('don_id', $don->id)->where('ghi_chu', 'like', 'Sửa đơn%')->value('so_tien'));
+        $this->assertSame($don->sua_luc->format('d/m/Y H:i'), collect($this->getJson('/api/pod/don', $this->token($this->a))->json('don'))->firstWhere('ma', $don->ma)['sua_luc'] ?? null);
+        $admin->get("/admin/3d/pod/don/{$don->id}")->assertSee('Xưởng sửa dòng đơn');
+
+        // bớt còn 1 dòng chung SL 1 -> hoàn chênh lệch
+        $admin->post("/admin/3d/pod/don/{$don->id}/sua", ['dong' => [['id' => $dChung->id, 'bien_the_id' => $this->bt($this->chung), 'so_luong' => 1]]])
+            ->assertSessionHas('ok', fn ($m) => str_contains($m, 'Hoàn vào ví seller 82.880đ'));
+        $this->assertSame([24440, 300000 - 24440], [(int) $don->fresh()->tong_tien, $this->a->soDu()]);
+        // bỏ hết dòng -> báo, không sửa
+        $admin->post("/admin/3d/pod/don/{$don->id}/sua", ['dong' => [['id' => $dChung->id, 'bien_the_id' => '']]])->assertSessionHasErrors('dong');
+        $this->assertSame(1, $don->dong()->count());
+
+        // seller không trả sau, ví không đủ trả thêm -> báo, đơn + ví giữ nguyên
+        PodSo::datGiaGram('PLA', 1300);
+        PodSo::napTien($this->b, 30000, 'nap', null);
+        $db = PodSo::datDon($this->b, [['bien_the_id' => $this->bt($this->chung), 'so_luong' => 1]], null, null, null, null);
+        $xb = $db->dong()->first();
+        $admin->post("/admin/3d/pod/don/{$db->id}/sua", ['dong' => [['id' => $xb->id, 'bien_the_id' => $this->bt($this->chung), 'so_luong' => 3]]])
+            ->assertSessionHasErrors(['dong' => 'Ví Seller B chỉ còn 5.560đ, không đủ trả thêm 48.880đ. Nạp thêm cho seller (hoặc bật trả sau) rồi sửa lại.']);
+        $this->assertSame([24440, 1, 5560], [(int) $db->fresh()->tong_tien, (int) $xb->fresh()->so_luong, $this->b->soDu()]);
+        $this->assertSame(0, \App\Models\PodVi::where('don_id', $db->id)->where('ghi_chu', 'like', 'Sửa đơn%')->count());
+
+        // đơn Chờ nạp tiền: sửa xuống vừa ví -> tự vào hàng đợi in
+        $dn = PodSo::datDon($this->b, [['bien_the_id' => $this->bt($this->chung), 'so_luong' => 1]], null, null, null, null);
+        $this->assertSame('cho_nap', $dn->trang_thai);
+        $admin->post("/admin/3d/pod/don/{$dn->id}/sua", ['ngoai' => [['ten' => 'Mẫu riêng', 'gia' => '5.000', 'so_luong' => 1]]])
+            ->assertSessionHas('ok', fn ($m) => str_contains($m, 'đã đủ tiền, vào hàng đợi in'));
+        $this->assertSame(['cho_in', 5000, 560], [$dn->fresh()->trang_thai, (int) $dn->fresh()->tong_tien, $this->b->soDu()]);
+
+        // đơn đang in: không sửa được
+        PodSo::chuyenTrangThai($dn->fresh(), 'dang_in', null, 'Admin');
+        $admin->get("/admin/3d/pod/don/{$dn->id}/sua")->assertRedirect(route('admin.pod.don.show', $dn))->assertSessionHasErrors('dong');
+        $admin->get("/admin/3d/pod/don/{$dn->id}")->assertDontSee('Sửa sản phẩm trong đơn');
+        $admin->post("/admin/3d/pod/don/{$dn->id}/sua", ['ngoai' => [['ten' => 'X', 'gia' => '1', 'so_luong' => 1]]])->assertSessionHasErrors('dong');
+        $this->assertSame(5000, (int) $dn->fresh()->tong_tien);
+        $this->flushSession();
+        $this->get("/admin/3d/pod/don/{$don->id}/sua")->assertRedirect();
+    }
+
     public function test_nhap_file_chon_mau_ngoai_pod_cho_san_pham_khong_co_trong_kho(): void
     {
         $admin = $this->withSession(['admin_logged_in' => true]);
