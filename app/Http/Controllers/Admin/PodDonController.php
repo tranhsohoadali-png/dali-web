@@ -123,12 +123,18 @@ class PodDonController extends Controller
      */
     public function nhapTao(Request $request)
     {
+        $request->merge(['ngoai' => array_map(fn ($n) => is_array($n) ? ['gia' => preg_replace('/\D/', '', (string) ($n['gia'] ?? ''))] + $n : $n, (array) $request->input('ngoai', []))]);
         $v = $request->validate([
             'k'        => 'required|string|max:40',
             'khop'     => 'required|array',
-            'khop.*'   => 'nullable|integer',
+            'khop.*'   => ['nullable', 'regex:/^(\d{1,10}|ngoai)$/'],   // id phân loại, hoặc "ngoai" = mẫu ngoài POD
             'mau'      => 'nullable|array',
             'mau.*'    => 'nullable|string|max:60',
+            'ngoai'              => 'nullable|array',
+            'ngoai.*.ten'        => 'nullable|string|max:160',
+            'ngoai.*.phan_loai'  => 'nullable|string|max:120',
+            'ngoai.*.chat_lieu'  => 'nullable|in:PETG,PLA',
+            'ngoai.*.gia'        => 'nullable|integer|min:0|max:100000000',
             'gop'      => 'nullable|in:0,1',
         ] + self::LUAT_NOI_GIAO);
         $nh = session("pod_nhap.{$v['k']}");
@@ -139,16 +145,23 @@ class PodDonController extends Controller
         if (is_string($noiGiao)) return back()->withErrors(['noi_giao_id' => $noiGiao])->withInput();
 
         // khoá gửi lên là chuỗi base64 của khoá thật (khoá có dấu cách, "|", chữ có dấu)
-        $khop = $mauMd = [];
-        foreach ((array) $v['khop'] as $kb => $id) $khop[(string) base64_decode((string) $kb)] = (int) $id;
+        $khop = $mauMd = $ngoai = [];
+        foreach ((array) $v['khop'] as $kb => $id) $khop[(string) base64_decode((string) $kb)] = $id === 'ngoai' ? 'ngoai' : (int) $id;
         foreach ((array) ($v['mau'] ?? []) as $kb => $m) $mauMd[(string) base64_decode((string) $kb)] = trim((string) $m);
+        foreach ((array) ($v['ngoai'] ?? []) as $kb => $n) $ngoai[(string) base64_decode((string) $kb)] = (array) $n;
         $dong = collect($nh['dong'])->map(fn ($d) => $d + ['khoa' => PodNhapDon::khoa($d['ten'], $d['co'])]);
+        $tenFile = fn ($kh) => $dong->firstWhere('khoa', $kh)['ten'] ?? $kh;
         $thieu = $dong->pluck('khoa')->unique()->filter(fn ($kh) => empty($khop[$kh]));
         if ($thieu->isNotEmpty()) {
             return back()->withErrors(['khop' => 'Chọn phân loại cho: ' . $dong->whereIn('khoa', $thieu->all())->map(fn ($d) => $d['ten'] . ($d['co'] !== '' ? ' (' . $d['co'] . ')' : ''))->unique()->implode('; ')])->withInput();
         }
+        $thieuNgoai = $dong->pluck('khoa')->unique()->filter(fn ($kh) => $khop[$kh] === 'ngoai'
+            && (trim((string) ($ngoai[$kh]['ten'] ?? '')) === '' || (string) ($ngoai[$kh]['gia'] ?? '') === ''));
+        if ($thieuNgoai->isNotEmpty()) {
+            return back()->withErrors(['khop' => 'Mẫu ngoài POD cần tên + giá 1 chiếc: ' . $thieuNgoai->map($tenFile)->implode('; ')])->withInput();
+        }
         foreach ($khop as $kh => $id) {
-            if ($dong->contains('khoa', $kh)) {
+            if ($id !== 'ngoai' && $dong->contains('khoa', $kh)) {
                 PodAnhXa::updateOrCreate(['seller_id' => $s->id, 'khoa' => $kh], ['bien_the_id' => $id, 'mau_sac' => ($mauMd[$kh] ?? '') ?: null]);
             }
         }
@@ -163,8 +176,11 @@ class PodDonController extends Controller
                 $bo[] = "$ma (đã có đơn $cu)";
                 continue;
             }
-            $lines = $ds->map(fn ($d) => ['bien_the_id' => $khop[$d['khoa']], 'so_luong' => max(1, (int) $d['sl']), 'chu' => $d['chu'],
-                'mau_sac' => $d['mau'] !== '' ? $d['mau'] : ($mauMd[$d['khoa']] ?? ''), 'font' => ''])->values()->all();
+            $lines = $ds->map(fn ($d) => ($khop[$d['khoa']] === 'ngoai'
+                ? ['ngoai' => ['ten' => $ngoai[$d['khoa']]['ten'], 'phan_loai' => $ngoai[$d['khoa']]['phan_loai'] ?? '',
+                    'chat_lieu' => $ngoai[$d['khoa']]['chat_lieu'] ?? '', 'gia' => (string) $ngoai[$d['khoa']]['gia']]]
+                : ['bien_the_id' => $khop[$d['khoa']], 'font' => ''])
+                + ['so_luong' => max(1, (int) $d['sl']), 'chu' => $d['chu'], 'mau_sac' => $d['mau'] !== '' ? $d['mau'] : ($mauMd[$d['khoa']] ?? '')])->values()->all();
             $ghi = 'Nhập từ file "' . $nh['ten_file'] . '"' . ($gop ? ' · mã: ' . $ds->pluck('ma')->filter()->unique()->implode(', ') : '')
                 . (($n = $ds->pluck('ghi_chu')->filter()->unique()->implode(' · ')) !== '' ? ' · ' . $n : '');
             try {
@@ -222,9 +238,19 @@ class PodDonController extends Controller
 
     public function taoLuu(Request $request)
     {
+        // giá mẫu ngoài gõ có dấu chấm nghìn (48.960) → bỏ dấu trước khi kiểm
+        $request->merge(['ngoai' => array_map(fn ($n) => is_array($n) ? ['gia' => preg_replace('/\D/', '', (string) ($n['gia'] ?? ''))] + $n : $n, (array) $request->input('ngoai', []))]);
         $v = $request->validate([
+            'ngoai'              => 'nullable|array|max:20',
+            'ngoai.*.ten'        => 'nullable|string|max:160',
+            'ngoai.*.phan_loai'  => 'nullable|string|max:120',
+            'ngoai.*.chat_lieu'  => 'nullable|in:PETG,PLA',
+            'ngoai.*.mau_sac'    => 'nullable|string|max:60',
+            'ngoai.*.chu'        => 'nullable|string|max:300',
+            'ngoai.*.so_luong'   => 'nullable|integer|min:1|max:' . PodSo::SL_TOI_DA,
+            'ngoai.*.gia'        => 'nullable|integer|min:0|max:100000000',
             'seller_id'          => 'required|integer',
-            'dong'               => 'required|array|max:50',
+            'dong'               => 'nullable|array|max:50',
             'dong.*.bien_the_id' => 'nullable|integer',
             'dong.*.so_luong'    => 'nullable|integer|min:1|max:' . PodSo::SL_TOI_DA,
             'dong.*.mau_sac'     => 'nullable|string|max:60',
@@ -244,8 +270,16 @@ class PodDonController extends Controller
         if (!$s->hien) return back()->withErrors(['seller_id' => 'Seller "' . $s->ten . '" đang bị khoá, mở khoá trước khi tạo đơn.'])->withInput();
         // bỏ dòng trống, đánh lại số dòng theo thứ tự điền
         $dong = array_values(array_map(fn ($d) => ['so_luong' => (int) ($d['so_luong'] ?? 0) ?: 1] + $d,
-            array_filter($v['dong'], fn ($d) => !empty($d['bien_the_id']))));
-        if (!$dong) return back()->withErrors(['dong' => 'Chọn phân loại cho ít nhất một dòng.'])->withInput();
+            array_filter($v['dong'] ?? [], fn ($d) => !empty($d['bien_the_id']))));
+        // mẫu ngoài POD: dòng có tên thì phải có giá 1 chiếc
+        foreach (array_filter($v['ngoai'] ?? [], fn ($n) => trim((string) ($n['ten'] ?? '')) !== '') as $n) {
+            if (($n['gia'] ?? '') === '' || $n['gia'] === null) {
+                return back()->withErrors(['ngoai' => 'Mẫu ngoài "' . trim($n['ten']) . '": nhập giá 1 chiếc.'])->withInput();
+            }
+            $dong[] = ['so_luong' => (int) ($n['so_luong'] ?? 0) ?: 1, 'mau_sac' => $n['mau_sac'] ?? '', 'chu' => $n['chu'] ?? '',
+                'ngoai' => ['ten' => $n['ten'], 'phan_loai' => $n['phan_loai'] ?? '', 'chat_lieu' => $n['chat_lieu'] ?? '', 'gia' => (string) $n['gia']]];
+        }
+        if (!$dong) return back()->withErrors(['dong' => 'Chọn phân loại cho ít nhất một dòng, hoặc thêm một mẫu ngoài POD.'])->withInput();
 
         $noiGiao = $this->noiGiaoTuForm($s, $v);
         if (is_string($noiGiao)) return back()->withErrors(['noi_giao_id' => $noiGiao])->withInput();
@@ -334,9 +368,10 @@ class PodDonController extends Controller
         $mau = PodMau::with('bienThe')->whereIn('id', $dong->pluck('mau_id')->unique())->get()->keyBy('id');
         $fileIn = PodBienThe::whereIn('id', $dong->pluck('bien_the_id')->filter()->unique())->pluck('file_in', 'id');
         // mẫu (theo tên) -> phân loại · nhựa · màu (theo tên phân loại)
-        $nhom = $dong->groupBy('mau_id')
+        // mẫu ngoài POD (mau_id 0) gom theo tên + phân loại ghi tay, không dồn chung một nhóm "mẫu 0"
+        $nhom = $dong->groupBy(fn ($x) => $x->mau_ngoai ? 'ngoai:' . mb_strtolower($x->ten_mau) : (string) $x->mau_id)
             ->sortBy(fn ($ds) => mb_strtolower($ds->first()->ten_mau))
-            ->map(fn ($ds) => $ds->groupBy(fn ($x) => $x->bien_the_id . '|' . $x->chat_lieu . '|' . $x->mau_sac)
+            ->map(fn ($ds) => $ds->groupBy(fn ($x) => ($x->mau_ngoai ? mb_strtolower($x->ten_bien_the) : $x->bien_the_id) . '|' . $x->chat_lieu . '|' . $x->mau_sac)
                 ->sortBy(fn ($g) => mb_strtolower($g->first()->ten_bien_the . ' ' . $g->first()->chat_lieu . ' ' . $g->first()->mau_sac)));
         $tong = ['chiec' => (int) $dong->sum('so_luong'), 'don' => $dong->pluck('don_id')->unique()->count(), 'phan_loai' => $nhom->sum(fn ($g) => $g->count())];
         $dem = PodDon::whereIn('trang_thai', ['cho_in', 'dang_in'])->when($seller, fn ($w) => $w->where('seller_id', $seller->id))

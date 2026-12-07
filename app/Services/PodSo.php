@@ -137,9 +137,12 @@ class PodSo
      * Kiểm + tính các dòng seller gửi lên. Phân loại thuộc mẫu seller không được thấy
      * bị báo như KHÔNG TỒN TẠI (cùng câu với mã sai) — không lộ là mẫu có thật.
      *
-     * @param array<int, array{bien_the_id:mixed, so_luong:mixed, mau_sac?:mixed, chu?:mixed}> $dongIn
+     * $choNgoai = xưởng tạo hộ: nhận thêm dòng MẪU NGOÀI POD {ngoai: {ten, phan_loai?, chat_lieu?, gia}, so_luong, mau_sac?, chu?}
+     * — sản phẩm không có trong kho mẫu, giá 1 chiếc xưởng nhập tay. Seller tự đặt thì dòng này bị báo "không tìm thấy mẫu".
+     *
+     * @param array<int, array{bien_the_id:mixed, so_luong:mixed, mau_sac?:mixed, chu?:mixed, ngoai?:mixed}> $dongIn
      */
-    public static function tinhDong(PodSeller $s, array $dongIn): array
+    public static function tinhDong(PodSeller $s, array $dongIn, bool $choNgoai = false): array
     {
         if (!$dongIn) throw ValidationException::withMessages(['dong' => 'Đơn chưa có dòng nào.']);
         if (count($dongIn) > 50) throw ValidationException::withMessages(['dong' => 'Tối đa 50 dòng mỗi đơn.']);
@@ -147,6 +150,11 @@ class PodSo
         $kq = [];
         foreach (array_values($dongIn) as $i => $d) {
             $so = $i + 1;
+            if (!empty($d['ngoai'])) {
+                if (!$choNgoai || !is_array($d['ngoai'])) throw ValidationException::withMessages(["dong.$i" => "Dòng $so: không tìm thấy mẫu."]);
+                $kq[] = self::dongNgoai($d, $i);
+                continue;
+            }
             $bt = PodBienThe::whereKey((int) ($d['bien_the_id'] ?? 0))->first();
             $mau = $bt ? PodMau::hienCho($s->id)->whereKey($bt->mau_id)->first() : null;
             if (!$bt || !$mau) {
@@ -220,13 +228,45 @@ class PodSo
         return $kq;
     }
 
+    /** Một dòng mẫu ngoài POD (đã biết là xưởng tạo hộ): kiểm tên, SL, giá 1 chiếc; thành tiền = giá × SL. */
+    private static function dongNgoai(array $d, int $i): array
+    {
+        $so = $i + 1;
+        $n = $d['ngoai'];
+        $ten = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) ($n['ten'] ?? ''))), 0, 160);
+        if ($ten === '') throw ValidationException::withMessages(["dong.$i" => "Dòng $so: nhập tên sản phẩm mẫu ngoài."]);
+        $gia = preg_replace('/\D/', '', (string) ($n['gia'] ?? ''));
+        if ($gia === '' || strlen($gia) > 9) throw ValidationException::withMessages(["dong.$i" => "Dòng $so ($ten): nhập giá 1 chiếc (đ) cho mẫu ngoài."]);
+        $sl = (int) ($d['so_luong'] ?? 0);
+        if ($sl < 1 || $sl > self::SL_TOI_DA) throw ValidationException::withMessages(["dong.$i" => "Dòng $so: số lượng từ 1 đến " . self::SL_TOI_DA . '.']);
+        $cl = strtoupper(trim((string) ($n['chat_lieu'] ?? '')));
+        $mauSac = mb_substr(trim((string) ($d['mau_sac'] ?? '')), 0, 60);
+        $chu = mb_substr(trim((string) ($d['chu'] ?? '')), 0, 300);
+        return [
+            'mau_id'       => 0,
+            'bien_the_id'  => 0,
+            'mau_ngoai'    => true,
+            'ten_mau'      => $ten,
+            'ten_bien_the' => mb_substr(trim((string) ($n['phan_loai'] ?? '')), 0, 120) ?: 'Theo yêu cầu',
+            'font'         => null,
+            'mau_sac'      => $mauSac !== '' ? $mauSac : null,
+            'so_luong'     => $sl,
+            'gram'         => 0,
+            'chat_lieu'    => in_array($cl, ['PETG', 'PLA'], true) ? $cl : null,
+            'don_gia_gram' => 0,
+            'chu_ca_nhan'  => $chu !== '' ? $chu : null,
+            'phi_ca_nhan'  => 0,
+            'thanh_tien'   => (int) $gia * $sl,
+        ];
+    }
+
     /**
      * Tạo đơn rồi thử trừ ví ngay. Đủ tiền -> Chờ in; thiếu -> Chờ nạp tiền. $nhanVienId = nhân viên đặt (null = chủ shop).
      * $xuongTao = xưởng tạo hộ ở admin: cùng kiểm mẫu/chữ/màu và trừ ví như seller tự đặt.
      */
     public static function datDon(PodSeller $s, array $dongIn, ?array $noiGiao, ?string $maDonSan, ?string $ghiChu, ?UploadedFile $nhan, ?int $nhanVienId = null, bool $xuongTao = false): PodDon
     {
-        $dong = self::tinhDong($s, $dongIn);
+        $dong = self::tinhDong($s, $dongIn, $xuongTao);   // mẫu ngoài POD chỉ khi xưởng tạo hộ
         $don = DB::transaction(function () use ($s, $dong, $noiGiao, $maDonSan, $ghiChu, $nhanVienId, $xuongTao) {
             $don = PodDon::create([
                 'ma'           => PodDon::taoMa(),

@@ -88,7 +88,7 @@
       @if(!$seller)<td><a href="{{ route('admin.pod.don.index', ['seller' => $d->seller_id]) }}" style="color:var(--gd);font-weight:700">{{ optional($d->seller)->ten }}</a><div class="muted">{{ optional($d->seller)->ma }}</div></td>@endif
       <td>
         @foreach($d->dong as $x)
-          <div>{{ $x->ten_mau }} · {{ $x->ten_bien_the }}@if($x->chat_lieu) · <b>{{ $x->chat_lieu }}</b>@endif @if($x->mau_sac) · {{ $x->mau_sac }}@endif × <b>{{ $x->so_luong }}</b>@if($x->chu_ca_nhan) <span class="muted">"{{ $x->chu_ca_nhan }}"@if($x->font) · {{ $x->font }}@endif</span>@endif</div>
+          <div>@if($x->mau_ngoai)<span class="badge b-cho_nap">Mẫu ngoài</span> @endif{{ $x->ten_mau }} · {{ $x->ten_bien_the }}@if($x->chat_lieu) · <b>{{ $x->chat_lieu }}</b>@endif @if($x->mau_sac) · {{ $x->mau_sac }}@endif × <b>{{ $x->so_luong }}</b>@if($x->chu_ca_nhan) <span class="muted">"{{ $x->chu_ca_nhan }}"@if($x->font) · {{ $x->font }}@endif</span>@endif</div>
         @endforeach
       </td>
       <td class="muted">{{ $d->noi_giao['ten'] ?? '—' }}@if($d->ma_van_don)<div>VĐ {{ $d->ma_van_don }}</div>@endif</td>

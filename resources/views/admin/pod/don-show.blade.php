@@ -16,7 +16,9 @@
     <tr><th>Mẫu · phân loại</th><th>Màu</th><th class="num">SL</th><th>Chữ cá nhân hoá</th><th>File in</th><th class="num">Thành tiền</th></tr>
     @foreach($don->dong as $x)
     <tr>
-      <td><b>{{ $x->ten_mau }}</b><div class="muted">{{ $x->ten_bien_the }}@if($x->chat_lieu) · <b>{{ $x->chat_lieu }}</b>@endif · {{ rtrim(rtrim(number_format($x->gram, 1, ',', '.'), '0'), ',') }} g × {{ number_format($x->don_gia_gram, 0, ',', '.') }}đ</div></td>
+      <td><b>{{ $x->ten_mau }}</b>@if($x->mau_ngoai) <span class="badge b-cho_nap">Mẫu ngoài POD</span>@endif
+        <div class="muted">{{ $x->ten_bien_the }}@if($x->chat_lieu) · <b>{{ $x->chat_lieu }}</b>@endif ·
+          @if($x->mau_ngoai){{ number_format(intdiv((int) $x->thanh_tien, max(1, (int) $x->so_luong)), 0, ',', '.') }}đ / chiếc (giá xưởng nhập)@else{{ rtrim(rtrim(number_format($x->gram, 1, ',', '.'), '0'), ',') }} g × {{ number_format($x->don_gia_gram, 0, ',', '.') }}đ@endif</div></td>
       <td>{{ $x->mau_sac ?: '—' }}</td>
       <td class="num"><b>{{ $x->so_luong }}</b></td>
       <td>{{ $x->chu_ca_nhan ?: '—' }}@if($x->font)<div class="muted">font {{ $x->font }}</div>@endif @if($x->phi_ca_nhan)<div class="muted">+{{ number_format($x->phi_ca_nhan, 0, ',', '.') }}đ</div>@endif</td>

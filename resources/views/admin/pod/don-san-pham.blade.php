@@ -44,7 +44,7 @@
   $tep = $m ? $m->tepIn() : [];
 @endphp
 <div class="card">
-  <div class="card-h"><div class="card-t">{{ $tatCa->first()->ten_mau }}</div>
+  <div class="card-h"><div class="card-t">{{ $tatCa->first()->ten_mau }}@if($tatCa->first()->mau_ngoai) <span class="badge b-cho_nap">Mẫu ngoài POD</span>@endif</div>
     <div class="card-hint">{{ number_format($tatCa->sum('so_luong'), 0, ',', '.') }} chiếc · {{ $ds->count() }} phân loại · {{ $tatCa->pluck('don_id')->unique()->count() }} đơn</div></div>
   <div class="pl-cuon"><table class="sp-bang">
     <tr><th style="width:17%">Phân loại</th><th style="width:16%">Nhựa · màu</th><th style="width:64px;text-align:center">Chiếc</th><th>Đơn</th><th class="khong-in" style="width:15%">File in</th><th class="khong-in" style="width:158px"></th></tr>

@@ -691,6 +691,7 @@ class PodApiController extends Controller
                 'chu'          => $x->chu_ca_nhan,
                 'font'         => $x->font,
                 'thanh_tien'   => (int) $x->thanh_tien,
+                'mau_ngoai'    => (bool) $x->mau_ngoai,   // xưởng lên đơn hộ sản phẩm ngoài kho mẫu
             ])->all(),
         ];
     }

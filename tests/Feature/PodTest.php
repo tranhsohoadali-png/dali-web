@@ -848,6 +848,77 @@ class PodTest extends TestCase
         $admin->get('/admin/3d/pod/don?seller=' . $this->a->id)->assertSee('Không còn hàng cần giao');
     }
 
+    public function test_xuong_len_don_mau_ngoai_pod_gia_nhap_tay_seller_khong_tu_dat_duoc(): void
+    {
+        $admin = $this->withSession(['admin_logged_in' => true]);
+        PodSo::napTien($this->a, 300000, 'nap', null);
+        $ngoai = ['ten' => 'Midnight Mischief Plush Keychain', 'phan_loai' => '4.5cm', 'chat_lieu' => 'PETG', 'mau_sac' => 'Đen', 'chu' => '', 'so_luong' => 2, 'gia' => '48.960'];
+
+        // dòng có tên mà thiếu giá -> báo, không tạo
+        $admin->post('/admin/3d/pod/don/tao', ['seller_id' => $this->a->id, 'noi_giao_id' => 'khong', 'ngoai' => [['gia' => ''] + $ngoai]])->assertSessionHasErrors('ngoai');
+        $this->assertSame(0, PodDon::count());
+
+        // 1 dòng mẫu trong kho + 1 mẫu ngoài (dòng trống tên bỏ qua); giá gõ có dấu chấm
+        $admin->post('/admin/3d/pod/don/tao', ['seller_id' => $this->a->id, 'noi_giao_id' => 'khong', 'ma_don_san' => '128624',
+            'dong' => [['bien_the_id' => $this->bt($this->chung), 'so_luong' => 1]],
+            'ngoai' => [$ngoai, ['ten' => '', 'gia' => '10.000', 'so_luong' => 1]]])->assertRedirect()->assertSessionHasNoErrors();
+        $don = PodDon::with('dong')->firstOrFail();
+        $x = $don->dong->firstWhere('mau_ngoai', true);
+        $this->assertCount(2, $don->dong);
+        $this->assertSame([0, 0, 'Midnight Mischief Plush Keychain', '4.5cm', 'PETG', 'Đen', 2, 97920],
+            [(int) $x->mau_id, (int) $x->bien_the_id, $x->ten_mau, $x->ten_bien_the, $x->chat_lieu, $x->mau_sac, (int) $x->so_luong, (int) $x->thanh_tien]);
+        $this->assertSame(24440 + 97920, (int) $don->tong_tien);
+        $this->assertSame('cho_in', $don->trang_thai);                          // trừ ví như dòng thường
+        $this->assertSame(300000 - 122360, $this->a->soDu());
+
+        // chỉ mẫu ngoài, không có dòng kho (seller không thấy mẫu nào vẫn lên được)
+        $admin->post('/admin/3d/pod/don/tao', ['seller_id' => $this->b->id, 'noi_giao_id' => 'khong', 'ngoai' => [['so_luong' => 1, 'gia' => '0'] + $ngoai]])->assertSessionHasNoErrors();
+        $this->assertSame(0, (int) PodDon::where('seller_id', $this->b->id)->value('tong_tien'));
+
+        // hiện ở trang đơn, danh sách, Sản phẩm chờ in, tem, cổng seller
+        $admin->get('/admin/3d/pod/don/' . $don->id)->assertOk()->assertSee('Mẫu ngoài POD')->assertSee('48.960đ / chiếc');
+        $admin->get('/admin/3d/pod/don?tt=tat_ca')->assertOk()->assertSee('Mẫu ngoài');
+        $admin->get('/admin/3d/pod/don/san-pham')->assertOk()
+            ->assertSeeInOrder(['Khuôn bánh Eid', 'Midnight Mischief Plush Keychain', 'Mẫu ngoài POD', '4.5cm'])->assertSee('4 chiếc cần in · 2 phân loại · 2 đơn');   // Midnight của A (×2) và B (×1) cùng phân loại gộp một dòng
+        $admin->get('/admin/3d/pod/don/tem?ids[]=' . $don->id)->assertOk()->assertSee('Khuôn bánh Eid, Midnight')->assertSee('2 SP · 3 chiếc');   // tên dài trên tem 35 mm bị rút gọn "…"
+        $j = collect($this->getJson('/api/pod/don', $this->token($this->a))->json('don.0.dong'))->firstWhere('mau_ngoai', true);
+        $this->assertSame(['Midnight Mischief Plush Keychain', 97920], [$j['ten_mau'] ?? null, $j['thanh_tien'] ?? null]);
+
+        // seller tự đặt (không phải xưởng) -> mẫu ngoài bị báo như không có mẫu
+        try {
+            PodSo::datDon($this->a, [['ngoai' => $ngoai, 'so_luong' => 1]], null, null, null, null);
+            $this->fail('Seller không được tự đặt mẫu ngoài');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertStringContainsString('không tìm thấy mẫu', collect($e->errors())->flatten()->first());
+        }
+        $this->postJson('/api/pod/don', ['dong' => [['ngoai' => $ngoai, 'so_luong' => 1]]], $this->token($this->a))->assertStatus(422);
+    }
+
+    public function test_nhap_file_chon_mau_ngoai_pod_cho_san_pham_khong_co_trong_kho(): void
+    {
+        $admin = $this->withSession(['admin_logged_in' => true]);
+        $F = base64_encode(\App\Services\PodNhapDon::khoa('Frosted Frown Plush Keychain', '4.5cm'));
+        $M = base64_encode(\App\Services\PodNhapDon::khoa('Midnight Mischief Plush Keychain', '4.5cm'));
+        $k = $this->nhapFile($this->taoXlsx([
+            ['ID', 'kích thước', 'Số lượng', 'name'],
+            [128622, '4.5cm', 1, 'Frosted Frown Plush Keychain'],
+            [128624, '4.5cm', 2, 'Midnight Mischief Plush Keychain'],
+        ]), $this->a);
+        $admin->get('/admin/3d/pod/don/nhap?k=' . $k)->assertOk()->assertSee('★ Mẫu ngoài POD');
+        $ng = ['noi_giao_id' => 'khong'];
+        // chọn mẫu ngoài mà thiếu giá -> báo
+        $admin->post('/admin/3d/pod/don/nhap/tao', ['k' => $k, 'khop' => [$F => $this->bt($this->chung), $M => 'ngoai'],
+            'ngoai' => [$M => ['ten' => 'Midnight Mischief Plush Keychain', 'gia' => '']]] + $ng)->assertSessionHasErrors('khop');
+        $this->assertSame(0, PodDon::count());
+        $admin->post('/admin/3d/pod/don/nhap/tao', ['k' => $k, 'khop' => [$F => $this->bt($this->chung), $M => 'ngoai'],
+            'ngoai' => [$M => ['ten' => 'Midnight Mischief', 'phan_loai' => '4.5cm', 'chat_lieu' => 'PETG', 'gia' => '45.000']]] + $ng)
+            ->assertSessionHasNoErrors()->assertSessionHas('ok', fn ($m) => str_contains($m, 'tạo 2 đơn'));
+        $d = PodDon::where('ma_don_san', '128624')->with('dong')->firstOrFail();
+        $this->assertSame([true, 'Midnight Mischief', 90000], [$d->dong[0]->mau_ngoai, $d->dong[0]->ten_mau, (int) $d->tong_tien]);
+        $this->assertFalse(PodDon::where('ma_don_san', '128622')->first()->dong()->first()->mau_ngoai);
+        $this->assertSame(1, \App\Models\PodAnhXa::where('seller_id', $this->a->id)->count());   // chỉ nhớ phân loại kho, không nhớ mẫu ngoài
+    }
+
     public function test_admin_nhap_don_tu_file_moi_ma_mot_don_nho_khop_khong_tao_trung(): void
     {
         $admin = $this->withSession(['admin_logged_in' => true]);

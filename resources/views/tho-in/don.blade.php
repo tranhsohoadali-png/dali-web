@@ -8,9 +8,9 @@
   <b>Cần in</b>
   @foreach($don->dong as $x)
     <div class="dong">
-      <div>{{ $x->ten_mau }} · {{ $x->ten_bien_the }}@if($x->chat_lieu) · nhựa <b>{{ $x->chat_lieu }}</b>@endif @if($x->mau_sac) · <b>{{ $x->mau_sac }}</b>@endif × <span class="sl">{{ $x->so_luong }}</span></div>
+      <div>@if($x->mau_ngoai)<b style="color:#B45309">[Mẫu ngoài]</b> @endif{{ $x->ten_mau }} · {{ $x->ten_bien_the }}@if($x->chat_lieu) · nhựa <b>{{ $x->chat_lieu }}</b>@endif @if($x->mau_sac) · <b>{{ $x->mau_sac }}</b>@endif × <span class="sl">{{ $x->so_luong }}</span></div>
       @if($x->chu_ca_nhan)<div>Chữ cá nhân hoá: <b>{{ $x->chu_ca_nhan }}</b>@if($x->font) · font <b>{{ $x->font }}</b>@endif</div>@endif
-      <div class="mu" style="word-break:break-all">File in: {{ $fileIn[$x->bien_the_id] ?? 'chưa ghi, hỏi chủ xưởng' }}</div>
+      <div class="mu" style="word-break:break-all">File in: {{ $x->mau_ngoai ? 'mẫu ngoài POD — hỏi chủ xưởng' : ($fileIn[$x->bien_the_id] ?? 'chưa ghi, hỏi chủ xưởng') }}</div>
     </div>
   @endforeach
   @if($don->ghi_chu)<div class="dong">Ghi chú của seller: {{ $don->ghi_chu }}</div>@endif
