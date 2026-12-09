@@ -278,7 +278,7 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
           <thead><tr><th>Cặp</th><th class="r">Giá</th><th class="r">24h</th><th class="r hide-s">Funding</th><th class="r hide-s">KL 24h</th><th></th></tr></thead>
           <tbody id="tbGia"></tbody>
         </table></div>
-        <form class="add" id="fThem"><input id="iThem" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Thêm cặp, ví dụ ADAUSDT" autocomplete="off" aria-label="Thêm cặp"><button class="ghost" type="submit">Thêm</button></form>
+        <form class="add" id="fThem"><input id="iThem" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Thêm cặp, ví dụ XAU, XAG, ADA" autocomplete="off" aria-label="Thêm cặp"><button class="ghost" type="submit">Thêm</button></form>
       </section>
 
       <section class="card" id="cLenh" data-v="lenh">
@@ -496,6 +496,7 @@ const pDec = (s, x) => SAN[s] ? SAN[s][0] : (x >= 1000 ? 2 : x >= 10 ? 3 : x >= 
 const qDec = (s, x) => SAN[s] ? SAN[s][1] : (x >= 5000 ? 3 : x >= 100 ? 2 : x >= 1 ? 1 : 0);
 const gia = (s, x) => x ? so(x, pDec(s, x)) : '—';
 const ngan = s => s.replace(/USDT$|USDC$/, '');
+const TEN_TS = {XAUUSDT: 'Vàng', XAGUSDT: 'Bạc', PAXGUSDT: 'Vàng token'};
 const hhmm = d => d.toLocaleString('vi-VN', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
 const dLocal = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 6e4); return z.toISOString().slice(0, 16); };
 const isoTu = v => v ? new Date(v).toISOString() : null;
@@ -560,7 +561,7 @@ function syms() { return [...new Set([...S.qt.watchlist, ...mo().map(l => l.symb
 let dongGia = {};
 function dungBangGia() {
   const sel = $('fSym').value;
-  $('tbGia').innerHTML = S.qt.watchlist.map(s => '<tr data-s="' + esc(s) + '"><td class="sym">' + esc(ngan(s)) + '<small>' + esc(s.slice(ngan(s).length)) + '</small></td><td class="r num px" data-k="c">—</td><td class="r num" data-k="pct">—</td><td class="r num hide-s" data-k="fr">—</td><td class="r num hide-s" data-k="q">—</td><td class="r"><button class="x" type="button" data-xoa="' + esc(s) + '" aria-label="Bỏ ' + esc(s) + '">×</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">Thêm một cặp để xem giá</td></tr>';
+  $('tbGia').innerHTML = S.qt.watchlist.map(s => '<tr data-s="' + esc(s) + '"><td class="sym">' + esc(ngan(s)) + '<small>' + esc(TEN_TS[s] || s.slice(ngan(s).length)) + '</small></td><td class="r num px" data-k="c">—</td><td class="r num" data-k="pct">—</td><td class="r num hide-s" data-k="fr">—</td><td class="r num hide-s" data-k="q">—</td><td class="r"><button class="x" type="button" data-xoa="' + esc(s) + '" aria-label="Bỏ ' + esc(s) + '">×</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">Thêm một cặp để xem giá</td></tr>';
   dongGia = {};
   $('tbGia').querySelectorAll('tr[data-s]').forEach(tr => { const o = {tr}; tr.querySelectorAll('[data-k]').forEach(td => o[td.dataset.k] = td); dongGia[tr.dataset.s] = o; });
   const ds = syms();
@@ -627,16 +628,16 @@ async function keoRest() {
   if (restT && ok.length && !ok.some(Boolean)) hienConn('loi', 'Không lấy được giá Binance');
 }
 async function napSan() {
-  try { const c = JSON.parse(localStorage.getItem('fx_san') || 'null'); if (c && Date.now() - c.t < 864e5) { SAN = c.m; return; } } catch (e) {}
+  try { localStorage.removeItem('fx_san'); const c = JSON.parse(localStorage.getItem('fx_san2') || 'null'); if (c && Date.now() - c.t < 864e5) { SAN = c.m; return; } } catch (e) {}
   try {
     const j = await (await fetch('https://fapi.binance.com/fapi/v1/exchangeInfo')).json(); const m = {};
     const le = v => Math.max(0, Math.round(-Math.log10(+v)));
     for (const s of j.symbols) {
-      if (s.contractType !== 'PERPETUAL' || s.status !== 'TRADING') continue;
+      if (!/^(TRADIFI_)?PERPETUAL$/.test(s.contractType) || /^(CLOSE|SETTLING|DELIVERING|DELIVERED)$/.test(s.status)) continue;
       const pf = s.filters.find(f => f.filterType === 'PRICE_FILTER'), lf = s.filters.find(f => f.filterType === 'LOT_SIZE');
       if (pf && lf) m[s.symbol] = [le(pf.tickSize), le(lf.stepSize)];
     }
-    SAN = m; try { localStorage.setItem('fx_san', JSON.stringify({t: Date.now(), m})); } catch (e) {}
+    SAN = m; try { localStorage.setItem('fx_san2', JSON.stringify({t: Date.now(), m})); } catch (e) {}
     veGia(true);
   } catch (e) {}
 }

@@ -243,4 +243,15 @@ class FuturesTest extends TestCase
         $this->assertSame('dong', $l->trang_thai);
         $this->assertTrue($l->dong_luc->gte($l->mo_luc));
     }
+
+    /** Bảng giá đã lưu (ví dụ chỉ còn BTC, ETH, BNB) được thêm vàng + bạc, không trùng, giữ thứ tự cũ. */
+    public function test_them_vang_bac_vao_bang_gia_da_luu(): void
+    {
+        $this->admin()->postJson('/admin/futures/quy-tac', array_merge(FuturesKyLuat::MAC_DINH, ['watchlist' => ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'XAGUSDT']]))->assertOk();
+        $m = require database_path('migrations/2026_12_10_000002_futures_them_vang_bac_vao_bang_gia.php');
+        $m->up();
+        $m->up();
+        $this->assertSame(['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'XAGUSDT', 'XAUUSDT'], app(FuturesKyLuat::class)->quyTac()['qt']['watchlist']);
+        $this->admin()->get('/admin/futures')->assertOk()->assertSee('XAUUSDT');
+    }
 }

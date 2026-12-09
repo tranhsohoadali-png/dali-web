@@ -44,7 +44,7 @@ class FuturesKyLuat
             'Không đuổi giá vì sợ lỡ sóng (FOMO)',
             'Đã xem tin tức và giờ funding',
         ],
-        'watchlist'      => ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'],
+        'watchlist'      => ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'XAUUSDT', 'XAGUSDT'],
     ];
 
     /** +1: tăng là nới lỏng; -1: giảm là nới lỏng. */
