@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\FuturesLenh;
+use App\Models\FuturesPnlTruoc;
 use App\Services\FuturesKyLuat;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -103,7 +105,7 @@ class FuturesTest extends TestCase
         $vp = $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan(['so_luong' => 0.0088]))->assertStatus(422)->json('vi_pham');
         $this->assertTrue(collect($vp)->contains(fn ($x) => str_starts_with($x, 'Đã chạm lỗ tối đa ngày')));
 
-        $this->travelTo(now()->addDay()->startOfDay()->addHour());
+        $this->travelTo(now()->addDay()->startOfDay()->addHours(8));
         $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan(['so_luong' => 0.0088]))->assertCreated();
     }
 
@@ -133,7 +135,7 @@ class FuturesTest extends TestCase
         $this->assertEquals(2, $r->json('qt.lo_ngay'));       // siết chặt: áp dụng ngay
         $this->assertEquals(2, $r->json('cho.gia_tri.rui_ro_lenh'));
 
-        $this->travelTo(now()->addDay()->startOfDay()->addMinute());
+        $this->travelTo(now()->addDay()->startOfDay()->addHours(8));
         $r = $this->admin()->getJson('/admin/futures/du-lieu')->assertOk();
         $this->assertEquals(2, $r->json('qt.rui_ro_lenh'));
         $this->assertNull($r->json('cho'));
@@ -151,5 +153,80 @@ class FuturesTest extends TestCase
 
         $this->admin()->deleteJson("/admin/futures/lenh/$id")->assertOk();
         $this->assertSame(0, FuturesLenh::count());
+    }
+
+    /** Đóng 1 lệnh nhật ký (USDⓈ-M) trong khoảng giờ cho trước, lãi $pnl. */
+    private function lenhTrongGio(string $mo, string $dong, float $pnl): void
+    {
+        $this->admin()->postJson('/admin/futures/lenh', [
+            'lich_su' => true, 'symbol' => 'BTCUSDT', 'huong' => 'long', 'gia_vao' => 100, 'sl' => 90,
+            'so_luong' => 1, 'don_bay' => 5, 'gia_ra' => 100 + $pnl, 'phi' => 0, 'mo_luc' => $mo, 'dong_luc' => $dong,
+        ])->assertCreated();
+    }
+
+    /** Số liệu chép từ màn "PnL Hợp đồng tương lai" của Binance lúc 00:37 ngày 10/12 (giờ VN). */
+    public function test_lai_lo_truoc_do_gop_voi_nhat_ky_khong_dem_trung(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 00:37:00'));
+        $muc = [
+            ['loai' => 'usdm',  'ky' => 'tron_doi', 'ngay' => '2026-12-08', 'so_tien' => -49412.94],
+            ['loai' => 'coinm', 'ky' => 'tron_doi', 'ngay' => '2026-12-08', 'so_tien' => -3755.05],
+            ['loai' => 'usdm',  'ky' => 'ngay', 'ngay' => '2026-12-01', 'so_tien' => 321.92],
+            ['loai' => 'usdm',  'ky' => 'ngay', 'ngay' => '2026-12-02', 'so_tien' => -1120],
+            ['loai' => 'usdm',  'ky' => 'ngay', 'ngay' => '2026-12-08', 'so_tien' => 6.2],
+            ['loai' => 'usdm',  'ky' => 'ngay', 'ngay' => '2026-12-09', 'so_tien' => 4.56],
+            ['loai' => 'coinm', 'ky' => 'thang', 'ngay' => '2026-11-15', 'so_tien' => 82.56],
+        ];
+        $r = $this->admin()->postJson('/admin/futures/pnl-truoc', ['muc' => $muc, 'ghi_chu' => 'Binance'])->assertOk();
+        $this->assertEqualsWithDelta(-49408.38, $r->json('dai_han.tron_doi.usdm'), 1e-6);   // mốc + ngày 9/12
+        $this->assertEqualsWithDelta(-3755.05, $r->json('dai_han.tron_doi.coinm'), 1e-6);
+        $this->assertEqualsWithDelta(-53163.43, $r->json('dai_han.tron_doi.tong'), 1e-6);
+        $this->assertEqualsWithDelta(-787.32, $r->json('dai_han.thang.2026-12.usdm.v'), 1e-6);
+        $this->assertEqualsWithDelta(82.56, $r->json('dai_han.thang.2026-11.coinm.v'), 1e-6);
+        $this->assertTrue(FuturesPnlTruoc::where('ky', 'thang')->whereDate('ngay', '2026-11-01')->exists());
+
+        // 00:40 ngày 10/12 giờ VN vẫn là ngày Binance 9/12 -> số Binance của 9/12 ghi đè, không cộng trùng
+        $this->lenhTrongGio('2026-12-10T00:20:00+07:00', '2026-12-10T00:40:00+07:00', 10);
+        $dh = $this->admin()->getJson('/admin/futures/du-lieu')->json('dai_han');
+        $this->assertEqualsWithDelta(-49408.38, $dh['tron_doi']['usdm'], 1e-6);
+
+        // 08:30 ngày 10/12 là ngày Binance 10/12 (chưa có số Binance) -> lấy từ nhật ký
+        $this->travelTo(Carbon::parse('2026-12-10 09:00:00'));
+        $this->lenhTrongGio('2026-12-10T08:00:00+07:00', '2026-12-10T08:30:00+07:00', 5);
+        $dh = $this->admin()->getJson('/admin/futures/du-lieu')->json('dai_han');
+        $this->assertEqualsWithDelta(-49403.38, $dh['tron_doi']['usdm'], 1e-6);
+        $this->assertSame('nhat_ky', $dh['ngay']['2026-12-10']['usdm']['n']);
+
+        // Nhập lại cùng ngày thì ghi đè (sửa -1.12K thành số chính xác)
+        $this->admin()->postJson('/admin/futures/pnl-truoc', ['muc' => [['loai' => 'usdm', 'ky' => 'ngay', 'ngay' => '2026-12-02', 'so_tien' => -1123.45]]])->assertOk();
+        $this->assertSame(1, FuturesPnlTruoc::where('ky', 'ngay')->whereDate('ngay', '2026-12-02')->count());
+    }
+
+    public function test_cham_lo_thang_thi_khoa_toi_thang_sau(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-15 12:00:00'));
+        $this->admin()->postJson('/admin/futures/pnl-truoc', ['muc' => [['loai' => 'usdm', 'ky' => 'ngay', 'ngay' => '2026-12-14', 'so_tien' => -120]]])->assertOk();
+        $tt = $this->admin()->getJson('/admin/futures/du-lieu')->json('tt');
+        $this->assertEqualsWithDelta(-120, $tt['pnl_thang'], 1e-6);
+        $this->assertEqualsWithDelta(100, $tt['gioi_han_thang'], 1e-6);
+        $this->assertContains('lo_thang', array_column($tt['khoa'], 'ma'));
+
+        $vp = $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan())->assertStatus(422)->json('vi_pham');
+        $this->assertContains('Đã chạm lỗ tối đa tháng (10% vốn) — nghỉ tới tháng sau', $vp);
+
+        $this->travelTo(Carbon::parse('2027-01-01 08:00:00'));
+        $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan())->assertCreated();
+    }
+
+    public function test_ke_hoach_va_doi_gio_chot_la_noi_long(): void
+    {
+        $r = $this->admin()->postJson('/admin/futures/ke-hoach', ['bat_dau' => '2026-12', 'so_thang' => 24, 'muc_tieu_tong' => 53163.43])->assertOk();
+        $this->assertSame(['bat_dau' => '2026-12', 'so_thang' => 24, 'muc_tieu_tong' => 53163.43], $r->json('kh'));
+        $this->admin()->postJson('/admin/futures/ke-hoach', ['bat_dau' => '12/2026', 'so_thang' => 0, 'muc_tieu_tong' => -1])->assertStatus(422);
+
+        $r = $this->admin()->postJson('/admin/futures/quy-tac', array_merge(FuturesKyLuat::MAC_DINH, ['gio_chot' => 0, 'lo_thang' => 5]))->assertOk();
+        $this->assertSame(7, $r->json('qt.gio_chot'));            // đổi giờ chốt: chờ ngày giao dịch sau
+        $this->assertSame(0, $r->json('cho.gia_tri.gio_chot'));
+        $this->assertEquals(5, $r->json('qt.lo_thang'));            // siết lỗ tháng: áp dụng ngay
     }
 }

@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\FuturesLenh;
+use App\Models\FuturesPnlTruoc;
 use App\Services\FuturesKyLuat;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -43,14 +44,16 @@ class FuturesController extends Controller
             'thua_lien_tiep' => 'required|integer|min:1|max:20',
             'nghi_phut'      => 'required|integer|min:0|max:1440',
             'muc_tieu_ngay'  => 'required|numeric|min:0|max:1000',
+            'lo_thang'       => 'required|numeric|min:0|max:100',
+            'gio_chot'       => 'required|integer|min:0|max:23',
             'phi_taker'      => 'required|numeric|min:0|max:1',
             'checklist'      => 'present|array|max:12',
             'checklist.*'    => 'required|string|max:120',
             'watchlist'      => 'required|array|min:1|max:20',
             'watchlist.*'    => ['required', 'string', 'regex:/^[A-Z0-9]{2,25}$/'],
         ]);
-        foreach (['lenh_ngay', 'lenh_mo_max', 'don_bay_max', 'thua_lien_tiep', 'nghi_phut'] as $k) $d[$k] = (int) $d[$k];
-        foreach (['von', 'rui_ro_lenh', 'lo_ngay', 'rr_min', 'muc_tieu_ngay', 'phi_taker'] as $k) $d[$k] = (float) $d[$k];
+        foreach (['lenh_ngay', 'lenh_mo_max', 'don_bay_max', 'thua_lien_tiep', 'nghi_phut', 'gio_chot'] as $k) $d[$k] = (int) $d[$k];
+        foreach (['von', 'rui_ro_lenh', 'lo_ngay', 'rr_min', 'muc_tieu_ngay', 'lo_thang', 'phi_taker'] as $k) $d[$k] = (float) $d[$k];
         $d['checklist'] = array_values(array_unique(array_map('trim', $d['checklist'])));
         $d['watchlist'] = array_values(array_unique($d['watchlist']));
         $this->kl->luu($d);
@@ -142,6 +145,44 @@ class FuturesController extends Controller
         return response()->json($this->goi());
     }
 
+    /** Ghi lãi/lỗ trước đó chép từ Binance (nhiều dòng một lần). Trùng tài khoản + kiểu + ngày thì ghi đè. */
+    public function luuTruoc(Request $req): JsonResponse
+    {
+        $d = $req->validate([
+            'muc'           => 'required|array|min:1|max:400',
+            'muc.*.loai'    => 'required|in:usdm,coinm',
+            'muc.*.ky'      => 'required|in:ngay,thang,tron_doi',
+            'muc.*.ngay'    => 'required|date_format:Y-m-d',
+            'muc.*.so_tien' => 'required|numeric|between:-1000000000,1000000000',
+            'ghi_chu'       => 'nullable|string|max:200',
+        ]);
+        foreach ($d['muc'] as $m) {
+            $ngay = $m['ky'] === 'thang' ? substr($m['ngay'], 0, 7) . '-01' : $m['ngay'];
+            FuturesPnlTruoc::updateOrCreate(
+                ['loai' => $m['loai'], 'ky' => $m['ky'], 'ngay' => $ngay],
+                ['so_tien' => round((float) $m['so_tien'], 4), 'ghi_chu' => $d['ghi_chu'] ?? null]
+            );
+        }
+        return response()->json($this->goi());
+    }
+
+    public function xoaTruoc(FuturesPnlTruoc $truoc): JsonResponse
+    {
+        $truoc->delete();
+        return response()->json($this->goi());
+    }
+
+    public function luuKeHoach(Request $req): JsonResponse
+    {
+        $d = $req->validate([
+            'bat_dau'       => 'required|date_format:Y-m',
+            'so_thang'      => 'required|integer|min:1|max:120',
+            'muc_tieu_tong' => 'required|numeric|min:0|max:1000000000',
+        ]);
+        $this->kl->luuKeHoach(['bat_dau' => $d['bat_dau'], 'so_thang' => (int) $d['so_thang'], 'muc_tieu_tong' => (float) $d['muc_tieu_tong']]);
+        return response()->json($this->goi());
+    }
+
     // ───────────────────────────────────────────────
 
     private function luatLenh(): array
@@ -215,6 +256,9 @@ class FuturesController extends Controller
             'cho'          => $cho,
             'tt'           => $this->kl->trangThai($qt),
             'lenh'         => FuturesLenh::orderByDesc('mo_luc')->orderByDesc('id')->get(),
+            'truoc'        => FuturesPnlTruoc::orderByDesc('ngay')->orderBy('loai')->get(['id', 'loai', 'ky', 'ngay', 'so_tien', 'ghi_chu']),
+            'dai_han'      => $this->kl->daiHan($qt),
+            'kh'           => $this->kl->keHoach(),
             'vi_pham_dong' => FuturesKyLuat::VI_PHAM_DONG,
             'mmr'          => FuturesKyLuat::MMR,
         ];

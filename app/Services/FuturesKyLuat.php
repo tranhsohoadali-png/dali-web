@@ -2,15 +2,18 @@
 namespace App\Services;
 
 use App\Models\FuturesLenh;
+use App\Models\FuturesPnlTruoc;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Kỷ luật giao dịch Binance Futures: quy tắc, trạng thái khóa trong ngày, kiểm lệnh mới, tính lãi/lỗ.
- * Tiền tính bằng USDT. "Hôm nay" theo giờ app (Asia/Ho_Chi_Minh).
+ * Kỷ luật giao dịch Binance Futures: quy tắc, trạng thái khóa trong ngày/tháng, kiểm lệnh mới, tính lãi/lỗ,
+ * gộp lãi/lỗ trước đó (chép từ Binance) với nhật ký để lập kế hoạch dài hạn.
+ * Tiền tính bằng USDT. Một "ngày giao dịch" bắt đầu lúc gio_chot giờ VN (mặc định 07:00 = 00:00 UTC,
+ * trùng mốc "PNL hôm nay" của Binance).
  *
- * Nới lỏng quy tắc (tăng rủi ro, tăng lỗ ngày, bỏ bớt checklist…) KHÔNG có hiệu lực ngay:
- * phải chờ đến 00:00 hôm sau — chống "đang thua thì sửa luật". Siết chặt thì áp dụng ngay.
+ * Nới lỏng quy tắc (tăng rủi ro, tăng lỗ ngày, bỏ bớt checklist, đổi giờ chốt…) KHÔNG có hiệu lực ngay:
+ * phải chờ sang ngày giao dịch sau — chống "đang thua thì sửa luật". Siết chặt thì áp dụng ngay.
  * Trang admin dùng lại đúng các câu vi phạm này (JS kiểm trước, máy chủ kiểm lại khi ghi).
  */
 class FuturesKyLuat
@@ -31,6 +34,8 @@ class FuturesKyLuat
         'thua_lien_tiep' => 2,     // thua liên tiếp N lệnh thì nghỉ
         'nghi_phut'      => 60,
         'muc_tieu_ngay'  => 0,     // % lãi ngày: đạt thì dừng (0 = tắt)
+        'lo_thang'       => 10,    // % vốn đầu tháng: chạm thì khóa tới tháng sau (0 = tắt)
+        'gio_chot'       => 7,     // giờ VN bắt đầu ngày giao dịch (7 = giống Binance)
         'phi_taker'      => 0.05,  // % phí mỗi chiều (Binance USDT-M VIP0 taker)
         'checklist'      => [
             'Đúng setup trong kế hoạch giao dịch',
@@ -57,13 +62,15 @@ class FuturesKyLuat
         'Tăng đòn bẩy giữa lệnh',
     ];
 
+    public const KHOA_KE_HOACH = 'futures_ke_hoach';
+
     /** @return array{qt: array, cho: ?array} quy tắc đang hiệu lực + thay đổi chờ áp dụng. */
     public function quyTac(): array
     {
         $raw = json_decode((string) DB::table('admin_settings')->where('key', self::KHOA_CAI_DAT)->value('value'), true) ?: [];
         $qt  = array_merge(self::MAC_DINH, $raw['qt'] ?? []);
         $cho = $raw['cho'] ?? null;
-        if ($cho && now()->toDateString() >= $cho['tu']) {
+        if ($cho && now() >= Carbon::parse($cho['tu'], config('app.timezone'))) {
             $qt  = array_merge($qt, $cho['gia_tri']);
             $cho = null;
             $this->ghi($qt, null);
@@ -71,7 +78,7 @@ class FuturesKyLuat
         return ['qt' => $qt, 'cho' => $cho];
     }
 
-    /** Lưu quy tắc mới: phần siết chặt áp dụng ngay, phần nới lỏng chờ đến ngày mai. */
+    /** Lưu quy tắc mới: phần siết chặt áp dụng ngay, phần nới lỏng chờ sang ngày giao dịch sau. */
     public function luu(array $moi): array
     {
         $qt = $this->quyTac()['qt'];
@@ -83,7 +90,7 @@ class FuturesKyLuat
             else $ngay[$k] = $v;
         }
         $qt  = array_merge($qt, $ngay);
-        $cho = $cho ? ['tu' => now()->addDay()->toDateString(), 'gia_tri' => $cho] : null;
+        $cho = $cho ? ['tu' => self::dauNgay(now(), (int) $qt['gio_chot'])->addDay()->toIso8601String(), 'gia_tri' => $cho] : null;
         $this->ghi($qt, $cho);
         return ['qt' => $qt, 'cho' => $cho];
     }
@@ -91,7 +98,8 @@ class FuturesKyLuat
     public function noiLong(string $k, $cu, $moi): bool
     {
         if (isset(self::CHIEU_NOI[$k])) return ((float) $moi - (float) $cu) * self::CHIEU_NOI[$k] > 1e-9;
-        if ($k === 'muc_tieu_ngay') return $cu > 0 && ($moi <= 0 || $moi > $cu);
+        if ($k === 'muc_tieu_ngay' || $k === 'lo_thang') return $cu > 0 && ($moi <= 0 || $moi > $cu);
+        if ($k === 'gio_chot') return (int) $cu !== (int) $moi;
         if ($k === 'checklist') return count(array_diff((array) $cu, (array) $moi)) > 0;
         return false; // vốn, phí, watchlist: trung tính
     }
@@ -108,8 +116,11 @@ class FuturesKyLuat
     public function trangThai(array $qt, ?Carbon $luc = null): array
     {
         $luc   ??= now();
-        $dau     = $luc->copy()->startOfDay();
+        $g       = (int) $qt['gio_chot'];
+        $dau     = self::dauNgay($luc, $g);
         $mai     = $dau->copy()->addDay();
+        $thang   = substr(self::ngayGd($luc, $g), 0, 7);
+        $dauThang = Carbon::parse($thang . '-01', config('app.timezone'))->addHours($g);
         $daDong  = FuturesLenh::where('trang_thai', 'dong')->where('dong_luc', '<=', $luc)
             ->orderBy('dong_luc')->orderBy('id')->get(['id', 'pnl', 'dong_luc']);
 
@@ -148,6 +159,16 @@ class FuturesKyLuat
         if ($nghiDen) {
             $khoa[] = ['ma' => 'nghi', 'text' => "Thua {$chuoi} lệnh liên tiếp — nghỉ {$qt['nghi_phut']} phút", 'den' => $nghiDen->toIso8601String()];
         }
+        $pnlThang = 0.0;
+        $gioiHanThang = 0.0;
+        if ($qt['lo_thang'] > 0) {
+            $m = $this->daiHan($qt)['thang'][$thang] ?? [];
+            $pnlThang = (float) (($m['usdm']['v'] ?? 0) + ($m['coinm']['v'] ?? 0));
+            $gioiHanThang = ($qt['von'] + (float) $daDong->filter(fn ($l) => $l->dong_luc < $dauThang)->sum('pnl')) * $qt['lo_thang'] / 100;
+            if ($pnlThang <= -$gioiHanThang) {
+                $khoa[] = ['ma' => 'lo_thang', 'text' => 'Đã chạm lỗ tối đa tháng (' . self::so($qt['lo_thang']) . '% vốn) — nghỉ tới tháng sau', 'den' => $dauThang->copy()->addMonthNoOverflow()->toIso8601String()];
+            }
+        }
         if ($dangMo >= $qt['lenh_mo_max']) {
             $khoa[] = ['ma' => 'dang_mo', 'text' => "Đang mở {$dangMo} lệnh (tối đa {$qt['lenh_mo_max']})", 'den' => null];
         }
@@ -163,9 +184,95 @@ class FuturesKyLuat
             'lenh_hom_nay' => $lenhNay,
             'dang_mo'      => $dangMo,
             'chuoi_thua'   => $chuoi,
+            'pnl_thang'    => round($pnlThang, 6),
+            'gioi_han_thang' => round($gioiHanThang, 6),
+            'dau_ngay'     => $dau->toIso8601String(),
             'khoa'         => $khoa,
             'luc'          => $luc->toIso8601String(),
         ];
+    }
+
+    /** Đầu ngày giao dịch chứa $luc (giờ app). */
+    public static function dauNgay(Carbon $luc, int $g): Carbon
+    {
+        $d = $luc->copy()->setTimezone(config('app.timezone'));
+        return $d->copy()->subHours($g)->startOfDay()->addHours($g);
+    }
+
+    /** Ngày giao dịch (Y-m-d) của một thời điểm: với giờ chốt 7 chính là ngày UTC như Binance. */
+    public static function ngayGd(Carbon $luc, int $g): string
+    {
+        return $luc->copy()->setTimezone(config('app.timezone'))->subHours($g)->toDateString();
+    }
+
+    /**
+     * Lãi/lỗ dài hạn gộp 2 nguồn. Theo ngày: số Binance (nếu có) ghi đè tổng nhật ký ngày đó.
+     * Theo tháng: số tháng Binance (nếu có) ghi đè tổng các ngày. Trọn đời mỗi tài khoản = mốc gần nhất
+     * + các ngày sau mốc (không có mốc: cộng mọi tháng). Nhật ký lệnh tính vào USDⓈ-M.
+     * @return array{ngay: array, thang: array, tron_doi: array}  giá trị dạng ['v' => số, 'n' => nguồn]
+     */
+    public function daiHan(array $qt): array
+    {
+        $g = (int) $qt['gio_chot'];
+        $rows = FuturesPnlTruoc::orderBy('ngay')->get();
+        $ngay = [];
+        foreach (FuturesLenh::where('trang_thai', 'dong')->get(['pnl', 'dong_luc']) as $l) {
+            $d = self::ngayGd($l->dong_luc, $g);
+            $ngay[$d]['usdm'] ??= ['v' => 0.0, 'n' => 'nhat_ky'];
+            $ngay[$d]['usdm']['v'] += $l->pnl;
+        }
+        foreach ($rows->where('ky', 'ngay') as $r) {
+            $ngay[$r->ngay->toDateString()][$r->loai] = ['v' => $r->so_tien, 'n' => 'binance'];
+        }
+        ksort($ngay);
+
+        $thang = [];
+        foreach ($ngay as $d => $ls) {
+            foreach ($ls as $loai => $x) {
+                $m = substr($d, 0, 7);
+                if (!isset($thang[$m][$loai])) $thang[$m][$loai] = ['v' => 0.0, 'n' => $x['n']];
+                elseif ($thang[$m][$loai]['n'] !== $x['n']) $thang[$m][$loai]['n'] = 'gop';
+                $thang[$m][$loai]['v'] += $x['v'];
+            }
+        }
+        foreach ($rows->where('ky', 'thang') as $r) {
+            $thang[$r->ngay->format('Y-m')][$r->loai] = ['v' => $r->so_tien, 'n' => 'binance_thang'];
+        }
+        ksort($thang);
+
+        $tronDoi = ['moc' => []];
+        foreach (['usdm', 'coinm'] as $loai) {
+            $moc = $rows->where('ky', 'tron_doi')->where('loai', $loai)->sortByDesc('ngay')->first();
+            if (!$moc) {
+                $tronDoi[$loai] = array_sum(array_map(fn ($ls) => $ls[$loai]['v'] ?? 0, $thang));
+                continue;
+            }
+            $D = $moc->ngay->toDateString();
+            $mD = substr($D, 0, 7);
+            $sum = $moc->so_tien;
+            foreach ($thang as $m => $ls) if ($m > $mD) $sum += $ls[$loai]['v'] ?? 0;
+            foreach ($ngay as $d => $ls) if ($d > $D && substr($d, 0, 7) === $mD) $sum += $ls[$loai]['v'] ?? 0;
+            $tronDoi[$loai] = $sum;
+            $tronDoi['moc'][$loai] = ['so_tien' => $moc->so_tien, 'ngay' => $D];
+        }
+        $tronDoi['tong'] = $tronDoi['usdm'] + $tronDoi['coinm'];
+
+        return ['ngay' => $ngay, 'thang' => $thang, 'tron_doi' => $tronDoi];
+    }
+
+    public function keHoach(): array
+    {
+        $raw = json_decode((string) DB::table('admin_settings')->where('key', self::KHOA_KE_HOACH)->value('value'), true) ?: [];
+        return array_merge(['bat_dau' => now()->format('Y-m'), 'so_thang' => 12, 'muc_tieu_tong' => 0], $raw);
+    }
+
+    public function luuKeHoach(array $kh): array
+    {
+        DB::table('admin_settings')->updateOrInsert(
+            ['key' => self::KHOA_KE_HOACH],
+            ['value' => json_encode($kh, JSON_UNESCAPED_UNICODE), 'updated_at' => now(), 'created_at' => now()]
+        );
+        return $this->keHoach();
     }
 
     /**

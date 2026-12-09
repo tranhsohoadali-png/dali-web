@@ -332,5 +332,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
         Route::post('lenh/{lenh}/dong', 'dongLenh')->name('lenh.dong');
         Route::put('lenh/{lenh}',      'suaLenh')->name('lenh.sua');
         Route::delete('lenh/{lenh}',   'xoaLenh')->name('lenh.xoa');
+        Route::post('pnl-truoc',       'luuTruoc')->name('truoc.luu');
+        Route::delete('pnl-truoc/{truoc}', 'xoaTruoc')->name('truoc.xoa');
+        Route::post('ke-hoach',        'luuKeHoach')->name('ke-hoach');
     });
 });
