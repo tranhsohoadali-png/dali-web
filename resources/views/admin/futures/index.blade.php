@@ -165,7 +165,8 @@ dialog form{display:grid;gap:12px;padding:18px 20px}
 .mst,.bnav,.l-ngan{display:none}
 button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .inl .pm{flex:none;min-width:46px;font-size:17px;font-weight:800}
-.klq{font-size:12px;font-weight:500;color:var(--ink3);min-height:1.2em}.klq b{color:var(--ink);font-weight:700}
+.klq{font-size:12px;font-weight:500;color:var(--ink3);min-height:1.2em}.klq b{color:var(--ink);font-weight:700}.klq b.dn{color:var(--dn)}
+.lk{background:none;border:0;text-align:left;padding:6px 0 2px;font:inherit;font-weight:700;color:var(--brd);cursor:pointer;text-decoration:underline;text-underline-offset:2px}#meters .lk{color:#D9F99D}
 .chi-the{display:none}.kl2d{display:block;font-size:12px;color:var(--ink3)}
 @media(max-width:820px){
   :root{--nav:60px;--sb:env(safe-area-inset-bottom)}
@@ -423,7 +424,8 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
   <div class="dh"><div class="dt">Quy tắc kỷ luật</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
   <p class="note">Siết chặt có hiệu lực ngay. Nới lỏng (tăng rủi ro, bớt checklist…) chỉ áp dụng từ 00:00 ngày mai.</p>
   <div class="fg">
-    <label class="f">Vốn gốc (USDT)<input inputmode="decimal" type="text" name="von" required></label>
+    <label class="f" style="align-self:start">Số dư ví Binance (USDT)<input inputmode="decimal" type="text" id="qtVi" enterkeyhint="next" placeholder="Nhập để khớp vốn"><span class="klq">Tài sản → Futures → Số dư ví</span></label>
+    <label class="f" style="align-self:start">Vốn gốc (USDT, tự tính)<input inputmode="decimal" type="text" name="von" required><span class="klq" id="qtVonQ"></span></label>
     <label class="f">Rủi ro tối đa mỗi lệnh (% vốn)<input inputmode="decimal" type="text" name="rui_ro_lenh" required></label>
     <label class="f">Lỗ tối đa trong ngày (% vốn)<input inputmode="decimal" type="text" name="lo_ngay" required></label>
     <label class="f">Mục tiêu lãi ngày (%, 0 = tắt)<input inputmode="decimal" type="text" name="muc_tieu_ngay" required></label>
@@ -550,7 +552,7 @@ function vePanel() {
     : '<b>Được giao dịch</b><span>Hôm nay <i class="' + cls(pn) + '">' + dau(pn) + '</i>' + (ms.length ? ' · đang mở <i class="' + cls(u) + '">' + (co ? dau(u) : '…') + '</i>' : '') + ' · ' + t.lenh_hom_nay + '/' + q.lenh_ngay + ' lệnh</span>';
   $('bdMo').hidden = !ms.length; $('bdMo').textContent = ms.length; $('bdKhoa').hidden = !k.length;
   $('meters').innerHTML = [
-    ['Vốn hiện tại', '<span class="num">' + so(t.von_hien_tai) + '</span>', 'Gốc ' + so(t.von_goc) + ' · đã chốt <span class="' + cls(t.tong_pnl) + '">' + dau(t.tong_pnl) + '</span>', ''],
+    ['Vốn hiện tại', '<span class="num">' + so(t.von_hien_tai) + '</span>', 'Gốc ' + so(t.von_goc) + ' · đã chốt <span class="' + cls(t.tong_pnl) + '">' + dau(t.tong_pnl) + '</span>' + (t.phi_mo >= .005 ? ' · phí mở −' + so(t.phi_mo) : '') + '<br><button type="button" class="lk" data-khop>Khớp với số dư Binance ›</button>', ''],
     ['Lãi/lỗ hôm nay', '<span class="num ' + cls(pn) + '">' + dau(pn) + '</span>', 'Hạn mức lỗ −' + so(t.gioi_han_lo) + (t.muc_tieu ? ' · mục tiêu +' + so(t.muc_tieu) : ''), bar(dung)],
     ['Lệnh hôm nay', '<span class="num">' + t.lenh_hom_nay + ' / ' + q.lenh_ngay + '</span>', 'Đếm cả lệnh phá kỷ luật', bar(t.lenh_hom_nay / q.lenh_ngay)],
     ['Thua liên tiếp', '<span class="num">' + t.chuoi_thua + ' / ' + q.thua_lien_tiep + '</span>', nghi && new Date(nghi.den) > now ? 'Nghỉ còn ' + dem(new Date(nghi.den) - now) : 'Chạm thì nghỉ ' + q.nghi_phut + ' phút', bar(t.chuoi_thua / q.thua_lien_tiep)],
@@ -1142,11 +1144,24 @@ $('fKh').addEventListener('submit', async e => {
   try { await api('POST', '/ke-hoach', {bat_dau: $('kBd').value, so_thang: Math.round(num($('kSo').value)), muc_tieu_tong: num($('kTong').value) || 0}); $('dKh').close(); toast('Đã lưu kế hoạch'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-close]'); if (b) b.closest('dialog').close('cancel'); });
-$('bQuyTac').addEventListener('click', () => {
+function moQt(khop) {
   const f = $('fQt'), q = {...S.qt, ...(S.cho ? S.cho.gia_tri : {})};
   for (const el of f.elements) if (el.name) el.value = el.name === 'checklist' ? q.checklist.join('\n') : q[el.name];
-  $('dQt').showModal();
-});
+  $('qtVi').value = ''; xemVon(false); $('dQt').showModal();
+  if (khop) $('qtVi').focus();
+}
+// Vốn hiện tại = vốn gốc + lãi/lỗ đã chốt − phí mở của lệnh đang mở. Nhập số dư ví -> tính ngược vốn gốc.
+function xemVon(tuVi) {
+  const t = S.tt, f = $('fQt'), vi = num($('qtVi').value), pm = t.phi_mo || 0;
+  if (tuVi && vi != null) f.von.value = +(vi - t.tong_pnl + pm).toFixed(2);
+  const g = num(f.von.value), nay = g != null ? g + t.tong_pnl - pm : null;
+  $('qtVonQ').innerHTML = nay == null ? '' : 'Vốn hiện tại sẽ là <b' + (nay <= 0 ? ' class="dn"' : '') + '>' + so(nay) + ' USDT</b>'
+    + (t.tong_pnl || pm ? ' = gốc ' + so(g) + ' · đã chốt ' + dau(t.tong_pnl) + (pm >= .005 ? ' · phí mở −' + so(pm) : '') : '');
+}
+$('bQuyTac').addEventListener('click', () => moQt(false));
+$('meters').addEventListener('click', e => { if (e.target.closest('[data-khop]')) moQt(true); });
+$('qtVi').addEventListener('input', () => xemVon(true));
+$('fQt').von.addEventListener('input', () => { $('qtVi').value = ''; xemVon(false); });
 $('fQt').addEventListener('submit', async e => {
   if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
   const b = {watchlist: S.qt.watchlist}; for (const el of $('fQt').elements) if (el.name) b[el.name] = el.name === 'checklist' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : num(el.value);

@@ -126,10 +126,14 @@ class FuturesKyLuat
 
         $tongPnl   = (float) $daDong->sum('pnl');
         $pnlHomNay = (float) $daDong->filter(fn ($l) => $l->dong_luc >= $dau)->sum('pnl');
-        $vonNay    = $qt['von'] + $tongPnl;
-        $vonDau    = $vonNay - $pnlHomNay;
+        $moLenh    = FuturesLenh::where('trang_thai', 'mo')->get(['gia_vao', 'so_luong']);
+        // Binance trừ phí mở vào số dư ví ngay khi vào lệnh; app tính phí 2 chiều lúc đóng.
+        // Trừ trước phí mở của lệnh đang mở để Vốn hiện tại luôn khớp số dư ví trên sàn.
+        $phiMo     = (float) $moLenh->sum(fn ($l) => $l->gia_vao * $l->so_luong) * $qt['phi_taker'] / 100;
+        $vonDau    = $qt['von'] + $tongPnl - $pnlHomNay;
+        $vonNay    = $qt['von'] + $tongPnl - $phiMo;
         $lenhNay   = FuturesLenh::whereBetween('mo_luc', [$dau, $luc])->count();
-        $dangMo    = FuturesLenh::where('trang_thai', 'mo')->count();
+        $dangMo    = $moLenh->count();
 
         $chuoi = 0;
         $thuaCuoi = null;
@@ -176,6 +180,7 @@ class FuturesKyLuat
         return [
             'von_goc'      => (float) $qt['von'],
             'tong_pnl'     => round($tongPnl, 6),
+            'phi_mo'       => round($phiMo, 6),
             'von_hien_tai' => round($vonNay, 6),
             'von_dau_ngay' => round($vonDau, 6),
             'pnl_hom_nay'  => round($pnlHomNay, 6),

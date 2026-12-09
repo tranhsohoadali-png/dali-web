@@ -34,7 +34,8 @@ class FuturesController extends Controller
     public function luuQuyTac(Request $req): JsonResponse
     {
         $d = $req->validate([
-            'von'            => 'required|numeric|gt:0|max:1000000000',
+            // Vốn gốc = tiền nạp ròng; có thể âm nếu đã rút nhiều hơn số nạp (rút cả lãi)
+            'von'            => 'required|numeric|between:-1000000000,1000000000',
             'rui_ro_lenh'    => 'required|numeric|min:0.05|max:100',
             'lo_ngay'        => 'required|numeric|min:0.1|max:100',
             'lenh_ngay'      => 'required|integer|min:1|max:200',
@@ -56,6 +57,9 @@ class FuturesController extends Controller
         foreach (['von', 'rui_ro_lenh', 'lo_ngay', 'rr_min', 'muc_tieu_ngay', 'lo_thang', 'phi_taker'] as $k) $d[$k] = (float) $d[$k];
         $d['checklist'] = array_values(array_unique(array_map('trim', $d['checklist'])));
         $d['watchlist'] = array_values(array_unique($d['watchlist']));
+        if ($this->kl->trangThai(array_merge($this->kl->quyTac()['qt'], ['von' => $d['von']]))['von_hien_tai'] <= 0) {
+            throw ValidationException::withMessages(['von' => 'Vốn hiện tại (vốn gốc + lãi/lỗ đã chốt) phải lớn hơn 0']);
+        }
         $this->kl->luu($d);
         return response()->json($this->goi());
     }

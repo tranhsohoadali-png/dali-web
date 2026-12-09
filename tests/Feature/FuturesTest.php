@@ -156,6 +156,27 @@ class FuturesTest extends TestCase
     }
 
     /** Đóng 1 lệnh nhật ký (USDⓈ-M) trong khoảng giờ cho trước, lãi $pnl. */
+    public function test_von_hien_tai_khop_so_du_vi_binance(): void
+    {
+        $this->lenhCu(25); // đã chốt +25
+        // Lệnh đang mở 0,052 BTC @ 50.141,5: Binance đã trừ phí mở 0,05% = 1,303579 USDT vào ví
+        $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan(['gia_vao' => 50141.5, 'sl' => null, 'tp' => 56000, 'so_luong' => 0.052, 'don_bay' => 50, 'chap_nhan' => true]))->assertCreated();
+        $tt = $this->admin()->getJson('/admin/futures/du-lieu')->json('tt');
+        $this->assertEqualsWithDelta(1.303679, $tt['phi_mo'], 1e-6);
+        $this->assertEqualsWithDelta(1000 + 25 - 1.303679, $tt['von_hien_tai'], 1e-6);
+
+        // Số dư ví 48,12 -> vốn gốc = 48,12 − 25 + 1,303579 (âm cũng được nếu đã rút cả lãi)
+        $von = round(48.12 - 25 + 1.303679, 2);
+        $tt = $this->admin()->postJson('/admin/futures/quy-tac', array_merge(FuturesKyLuat::MAC_DINH, ['von' => $von]))->assertOk()->json('tt');
+        $this->assertEqualsWithDelta(48.12, $tt['von_hien_tai'], 0.01);
+
+        $tt = $this->admin()->postJson('/admin/futures/quy-tac', array_merge(FuturesKyLuat::MAC_DINH, ['von' => -10]))->assertOk()->json('tt');
+        $this->assertEqualsWithDelta(-10 + 25 - 1.303679, $tt['von_hien_tai'], 1e-6);
+
+        $this->admin()->postJson('/admin/futures/quy-tac', array_merge(FuturesKyLuat::MAC_DINH, ['von' => -30]))
+            ->assertStatus(422)->assertJsonValidationErrors('von');
+    }
+
     private function lenhTrongGio(string $mo, string $dong, float $pnl): void
     {
         $this->admin()->postJson('/admin/futures/lenh', [
