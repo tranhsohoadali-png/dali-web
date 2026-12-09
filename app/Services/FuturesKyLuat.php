@@ -1,0 +1,241 @@
+<?php
+namespace App\Services;
+
+use App\Models\FuturesLenh;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Kỷ luật giao dịch Binance Futures: quy tắc, trạng thái khóa trong ngày, kiểm lệnh mới, tính lãi/lỗ.
+ * Tiền tính bằng USDT. "Hôm nay" theo giờ app (Asia/Ho_Chi_Minh).
+ *
+ * Nới lỏng quy tắc (tăng rủi ro, tăng lỗ ngày, bỏ bớt checklist…) KHÔNG có hiệu lực ngay:
+ * phải chờ đến 00:00 hôm sau — chống "đang thua thì sửa luật". Siết chặt thì áp dụng ngay.
+ * Trang admin dùng lại đúng các câu vi phạm này (JS kiểm trước, máy chủ kiểm lại khi ghi).
+ */
+class FuturesKyLuat
+{
+    public const KHOA_CAI_DAT = 'futures_quy_tac';
+
+    /** Ký quỹ duy trì ước tính để tính giá thanh lý (bậc 1 phần lớn cặp USDT-M ~0,4–1%). */
+    public const MMR = 0.005;
+
+    public const MAC_DINH = [
+        'von'            => 1000,  // vốn gốc USDT (sửa khi nạp/rút)
+        'rui_ro_lenh'    => 1,     // % vốn tối đa mất mỗi lệnh
+        'lo_ngay'        => 3,     // % vốn đầu ngày: chạm thì khóa tới mai
+        'lenh_ngay'      => 5,     // số lệnh mở tối đa mỗi ngày
+        'lenh_mo_max'    => 2,     // số lệnh đang mở cùng lúc
+        'don_bay_max'    => 10,
+        'rr_min'         => 1.5,   // R:R tối thiểu (0 = không bắt buộc TP)
+        'thua_lien_tiep' => 2,     // thua liên tiếp N lệnh thì nghỉ
+        'nghi_phut'      => 60,
+        'muc_tieu_ngay'  => 0,     // % lãi ngày: đạt thì dừng (0 = tắt)
+        'phi_taker'      => 0.05,  // % phí mỗi chiều (Binance USDT-M VIP0 taker)
+        'checklist'      => [
+            'Đúng setup trong kế hoạch giao dịch',
+            'Đã xác định SL và TP trước khi vào',
+            'Không vào lệnh để gỡ lệnh vừa thua',
+            'Không đuổi giá vì sợ lỡ sóng (FOMO)',
+            'Đã xem tin tức và giờ funding',
+        ],
+        'watchlist'      => ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'],
+    ];
+
+    /** +1: tăng là nới lỏng; -1: giảm là nới lỏng. */
+    private const CHIEU_NOI = [
+        'rui_ro_lenh' => 1, 'lo_ngay' => 1, 'lenh_ngay' => 1, 'lenh_mo_max' => 1,
+        'don_bay_max' => 1, 'thua_lien_tiep' => 1, 'rr_min' => -1, 'nghi_phut' => -1,
+    ];
+
+    /** Lỗi có thể tự khai khi đóng lệnh (tính vào điểm kỷ luật). */
+    public const VI_PHAM_DONG = [
+        'Dời SL ra xa hơn kế hoạch',
+        'Gồng lỗ quá SL',
+        'Chốt non trước TP không theo kế hoạch',
+        'Nhồi thêm vị thế ngoài kế hoạch',
+        'Tăng đòn bẩy giữa lệnh',
+    ];
+
+    /** @return array{qt: array, cho: ?array} quy tắc đang hiệu lực + thay đổi chờ áp dụng. */
+    public function quyTac(): array
+    {
+        $raw = json_decode((string) DB::table('admin_settings')->where('key', self::KHOA_CAI_DAT)->value('value'), true) ?: [];
+        $qt  = array_merge(self::MAC_DINH, $raw['qt'] ?? []);
+        $cho = $raw['cho'] ?? null;
+        if ($cho && now()->toDateString() >= $cho['tu']) {
+            $qt  = array_merge($qt, $cho['gia_tri']);
+            $cho = null;
+            $this->ghi($qt, null);
+        }
+        return ['qt' => $qt, 'cho' => $cho];
+    }
+
+    /** Lưu quy tắc mới: phần siết chặt áp dụng ngay, phần nới lỏng chờ đến ngày mai. */
+    public function luu(array $moi): array
+    {
+        $qt = $this->quyTac()['qt'];
+        $ngay = [];
+        $cho  = [];
+        foreach ($moi as $k => $v) {
+            if (!array_key_exists($k, self::MAC_DINH)) continue;
+            if ($this->noiLong($k, $qt[$k], $v)) $cho[$k] = $v;
+            else $ngay[$k] = $v;
+        }
+        $qt  = array_merge($qt, $ngay);
+        $cho = $cho ? ['tu' => now()->addDay()->toDateString(), 'gia_tri' => $cho] : null;
+        $this->ghi($qt, $cho);
+        return ['qt' => $qt, 'cho' => $cho];
+    }
+
+    public function noiLong(string $k, $cu, $moi): bool
+    {
+        if (isset(self::CHIEU_NOI[$k])) return ((float) $moi - (float) $cu) * self::CHIEU_NOI[$k] > 1e-9;
+        if ($k === 'muc_tieu_ngay') return $cu > 0 && ($moi <= 0 || $moi > $cu);
+        if ($k === 'checklist') return count(array_diff((array) $cu, (array) $moi)) > 0;
+        return false; // vốn, phí, watchlist: trung tính
+    }
+
+    private function ghi(array $qt, ?array $cho): void
+    {
+        DB::table('admin_settings')->updateOrInsert(
+            ['key' => self::KHOA_CAI_DAT],
+            ['value' => json_encode(['qt' => $qt, 'cho' => $cho], JSON_UNESCAPED_UNICODE), 'updated_at' => now(), 'created_at' => now()]
+        );
+    }
+
+    /** Trạng thái vốn + các khóa đang có hiệu lực tại thời điểm $luc. */
+    public function trangThai(array $qt, ?Carbon $luc = null): array
+    {
+        $luc   ??= now();
+        $dau     = $luc->copy()->startOfDay();
+        $mai     = $dau->copy()->addDay();
+        $daDong  = FuturesLenh::where('trang_thai', 'dong')->where('dong_luc', '<=', $luc)
+            ->orderBy('dong_luc')->orderBy('id')->get(['id', 'pnl', 'dong_luc']);
+
+        $tongPnl   = (float) $daDong->sum('pnl');
+        $pnlHomNay = (float) $daDong->filter(fn ($l) => $l->dong_luc >= $dau)->sum('pnl');
+        $vonNay    = $qt['von'] + $tongPnl;
+        $vonDau    = $vonNay - $pnlHomNay;
+        $lenhNay   = FuturesLenh::whereBetween('mo_luc', [$dau, $luc])->count();
+        $dangMo    = FuturesLenh::where('trang_thai', 'mo')->count();
+
+        $chuoi = 0;
+        $thuaCuoi = null;
+        foreach ($daDong->reverse() as $l) {
+            if ($l->pnl >= 0) break;
+            $chuoi++;
+            $thuaCuoi ??= $l;
+        }
+        $nghiDen = null;
+        if ($thuaCuoi && $chuoi >= $qt['thua_lien_tiep'] && $qt['nghi_phut'] > 0) {
+            $den = $thuaCuoi->dong_luc->copy()->addMinutes((int) $qt['nghi_phut']);
+            if ($den > $luc) $nghiDen = $den;
+        }
+
+        $gioiHanLo = $vonDau * $qt['lo_ngay'] / 100;
+        $mucTieu   = $qt['muc_tieu_ngay'] > 0 ? $vonDau * $qt['muc_tieu_ngay'] / 100 : 0;
+        $khoa = [];
+        if ($pnlHomNay <= -$gioiHanLo) {
+            $khoa[] = ['ma' => 'lo_ngay', 'text' => 'Đã chạm lỗ tối đa ngày (' . self::so($qt['lo_ngay']) . '% vốn) — nghỉ tới mai', 'den' => $mai->toIso8601String()];
+        }
+        if ($mucTieu > 0 && $pnlHomNay >= $mucTieu) {
+            $khoa[] = ['ma' => 'muc_tieu', 'text' => 'Đã đạt mục tiêu lãi ngày — dừng, giữ thành quả', 'den' => $mai->toIso8601String()];
+        }
+        if ($lenhNay >= $qt['lenh_ngay']) {
+            $khoa[] = ['ma' => 'lenh_ngay', 'text' => "Đã đủ {$qt['lenh_ngay']} lệnh hôm nay", 'den' => $mai->toIso8601String()];
+        }
+        if ($nghiDen) {
+            $khoa[] = ['ma' => 'nghi', 'text' => "Thua {$chuoi} lệnh liên tiếp — nghỉ {$qt['nghi_phut']} phút", 'den' => $nghiDen->toIso8601String()];
+        }
+        if ($dangMo >= $qt['lenh_mo_max']) {
+            $khoa[] = ['ma' => 'dang_mo', 'text' => "Đang mở {$dangMo} lệnh (tối đa {$qt['lenh_mo_max']})", 'den' => null];
+        }
+
+        return [
+            'von_goc'      => (float) $qt['von'],
+            'tong_pnl'     => round($tongPnl, 6),
+            'von_hien_tai' => round($vonNay, 6),
+            'von_dau_ngay' => round($vonDau, 6),
+            'pnl_hom_nay'  => round($pnlHomNay, 6),
+            'gioi_han_lo'  => round($gioiHanLo, 6),
+            'muc_tieu'     => round($mucTieu, 6),
+            'lenh_hom_nay' => $lenhNay,
+            'dang_mo'      => $dangMo,
+            'chuoi_thua'   => $chuoi,
+            'khoa'         => $khoa,
+            'luc'          => $luc->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Kiểm một lệnh định vào. $d: huong, gia_vao, sl, tp, so_luong, don_bay, checklist[], setup.
+     * @return string[] các quy tắc bị phá (rỗng = được vào lệnh)
+     */
+    public function kiemLenh(array $qt, array $tt, array $d): array
+    {
+        $v    = array_column($tt['khoa'], 'text');
+        $long = $d['huong'] === 'long';
+        $vao  = (float) $d['gia_vao'];
+        $sl   = isset($d['sl']) && $d['sl'] !== '' ? (float) $d['sl'] : null;
+        $tp   = isset($d['tp']) && $d['tp'] !== '' ? (float) $d['tp'] : null;
+        $qty  = (float) $d['so_luong'];
+        $lev  = max(1, (int) $d['don_bay']);
+        $slDung = $sl !== null && ($long ? $sl < $vao : $sl > $vao);
+
+        if ($sl === null) $v[] = 'Chưa đặt Stop Loss';
+        elseif (!$slDung) $v[] = 'Stop Loss nằm sai phía giá vào';
+        else {
+            $ruiRo = self::ruiRo($vao, $sl, $qty, $qt['phi_taker']);
+            $max   = $tt['von_hien_tai'] * $qt['rui_ro_lenh'] / 100;
+            if ($ruiRo > $max * 1.02 + 1e-9) {
+                $v[] = 'Rủi ro ' . self::so($ruiRo) . ' USDT vượt mức ' . self::so($max) . ' USDT (' . self::so($qt['rui_ro_lenh']) . '% vốn)';
+            }
+            $liq = self::giaThanhLy($long, $vao, $lev);
+            if ($long ? $sl <= $liq : $sl >= $liq) $v[] = 'Stop Loss nằm sau giá thanh lý ước tính';
+        }
+        if ($lev > $qt['don_bay_max']) $v[] = "Đòn bẩy {$lev}x vượt giới hạn {$qt['don_bay_max']}x";
+        if ($qt['rr_min'] > 0) {
+            if ($tp === null) $v[] = 'Chưa đặt Take Profit để tính R:R';
+            elseif ($long ? $tp <= $vao : $tp >= $vao) $v[] = 'Take Profit nằm sai phía giá vào';
+            elseif ($slDung) {
+                $rr = abs($tp - $vao) / abs($vao - $sl);
+                if ($rr < $qt['rr_min'] - 1e-9) $v[] = 'R:R ' . number_format($rr, 2, ',', '.') . ' thấp hơn tối thiểu ' . self::so($qt['rr_min']);
+            }
+        }
+        if ($vao * $qty / $lev > max(0, $tt['von_hien_tai'])) $v[] = 'Ký quỹ vượt vốn hiện có';
+        $thieu = array_values(array_diff($qt['checklist'], (array) ($d['checklist'] ?? [])));
+        if ($thieu) $v[] = 'Checklist chưa đủ: ' . implode('; ', $thieu);
+        if (trim((string) ($d['setup'] ?? '')) === '') $v[] = 'Chưa ghi lý do / setup vào lệnh';
+        return $v;
+    }
+
+    /** USDT mất nếu chạm SL, gồm phí taker 2 chiều. */
+    public static function ruiRo(float $vao, float $sl, float $qty, float $phiPct): float
+    {
+        return abs($vao - $sl) * $qty + ($vao + $sl) * $qty * $phiPct / 100;
+    }
+
+    public static function giaThanhLy(bool $long, float $vao, int $lev): float
+    {
+        return $long ? $vao * (1 - 1 / $lev + self::MMR) : $vao * (1 + 1 / $lev - self::MMR);
+    }
+
+    public static function phi(float $vao, float $ra, float $qty, float $phiPct): float
+    {
+        return ($vao + $ra) * $qty * $phiPct / 100;
+    }
+
+    /** Lãi/lỗ ròng: chênh giá − phí + funding (funding âm = đã trả). */
+    public static function pnl(string $huong, float $vao, float $ra, float $qty, float $phi, float $funding): float
+    {
+        return ($huong === 'long' ? $ra - $vao : $vao - $ra) * $qty - $phi + $funding;
+    }
+
+    /** Số gọn kiểu Việt: 1.234,5 (tối đa 2 số lẻ). */
+    public static function so(float $x): string
+    {
+        $s = number_format($x, 2, ',', '.');
+        return str_contains($s, ',') ? rtrim(rtrim($s, '0'), ',') : $s;
+    }
+}

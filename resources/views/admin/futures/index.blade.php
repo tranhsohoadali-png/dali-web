@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="robots" content="noindex,nofollow">
+<title>Kỷ luật Futures | DALI Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  công cụ làm việc: bàn giao dịch, gọn, số liệu thẳng
+   IDEA   tủ cầu dao an toàn: mỗi quy tắc là một đồng hồ, chạm ngưỡng thì ngắt (khóa giao dịch)
+   PICTURE dải đồng hồ kỷ luật trên nền màu (xanh = được giao dịch, đỏ = đã ngắt) + đường vốn ở phần tổng kết
+   COLOUR nền #F3F7EF, mực #13200B, tăng #0A9B63, giảm #E0344A, nút xanh DALI #3E8E10
+   TYPE   Be Vietnam Pro (giống admin), số tabular
+   LAYOUT dải trạng thái full; bảng giá | lệnh mới; lệnh mở; tổng kết; nhật ký. Dưới 1100px xếp dọc */
+:root{--bg:#F3F7EF;--card:#fff;--ink:#13200B;--ink2:#56634C;--ink3:#8A9680;--line:#E2E9DA;--up:#0A9B63;--dn:#E0344A;--br:#3E8E10;--brd:#2C6A08;--warn:#B45309}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 'Be Vietnam Pro',system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--ink3)}
+.wrap{display:flex;min-height:100vh}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:#fff;border-bottom:1px solid var(--line);min-height:60px;padding:8px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tb-bc{font-size:11px;color:var(--ink3)}
+.tb-title{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.tb-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.conn{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink2);white-space:nowrap}
+.conn i{width:9px;height:9px;border-radius:50%;background:#C9CFC3}
+.conn.ws i{background:var(--up);box-shadow:0 0 0 3px #0A9B6326}.conn.rest i{background:#E8A317}.conn.loi i{background:var(--dn)}
+.cnt{flex:1;overflow-y:auto;padding:20px 24px 60px}
+.in{max-width:1240px;margin:0 auto;display:grid;gap:18px}
+.btn{border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--br);color:#fff;min-height:40px}
+.btn:hover{background:var(--brd)}.btn:focus-visible,.ghost:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--br);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.red{background:#fff;color:var(--dn);border:1.5px solid var(--dn)}.btn.red:hover{background:#FFF1F3}
+.btn.danger{background:var(--dn)}.btn.danger:hover{background:#B9233A}
+.ghost{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;min-height:36px}
+.ghost:hover{border-color:var(--br);color:var(--brd)}
+.ghost.sm{padding:4px 9px;min-height:30px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.ct{font-size:16px;font-weight:800}
+.cs{font-size:12px;color:var(--ink3)}
+.pad{padding:16px 18px}
+/* ── Dải cầu dao ── */
+.panel{border-radius:16px;color:#fff;background:#123D06;padding:18px 20px;display:grid;gap:16px;transition:background .4s}
+.panel.khoa{background:#5E0B17}
+.st{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.st-b{font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.1}
+.st-l{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#ffffffd0}
+.st-l b{color:#fff}
+.cho{font-size:12px;background:#ffffff1f;border-radius:8px;padding:6px 10px;color:#fff}
+.meters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.mt{background:#ffffff14;border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+.mt-k{font-size:12px;color:#ffffffb8}
+.mt-v{font-size:22px;font-weight:800;line-height:1.1}
+.mt-s{font-size:12px;color:#ffffffa8}
+.bar{height:7px;border-radius:9px;background:#ffffff26;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:#9BE15D;transition:width .3s}
+.bar i.ho{background:#FFC24B}.bar i.ng{background:#FF6B7D}
+.panel .up{color:#7DF0B4}.panel .dn{color:#FFB0BA}
+/* ── Lưới chính ── */
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--ink3);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #EEF2EA;vertical-align:middle}
+th.r,td.r{text-align:right}
+tbody tr:last-child td{border-bottom:none}
+.scroll{overflow-x:auto}
+.card table.fit{min-width:0}
+.pg tbody tr{cursor:pointer}.pg tbody tr:hover{background:#F6FAF2}
+.pg tr.chon{background:#EEF7E6}
+.sym{font-weight:800}.sym small{font-weight:500;color:var(--ink3);margin-left:3px}
+.px{font-weight:700;font-size:15px;transition:color .6s}
+.f-up{animation:fu .7s}.f-dn{animation:fd .7s}
+@keyframes fu{from{background:#0A9B6322}}@keyframes fd{from{background:#E0344A22}}
+.x{border:none;background:none;color:var(--ink3);cursor:pointer;font-size:16px;width:28px;height:28px;border-radius:6px}.x:hover{background:#FFF1F3;color:var(--dn)}
+.add{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+input,select,textarea{border:1px solid #CFD9C6;border-radius:9px;padding:9px 11px;font-size:16px;background:#fff;width:100%;min-height:42px}
+textarea{min-height:80px;resize:vertical}
+label.f{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--ink2)}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:end}
+.fg .full{grid-column:1/-1}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #CFD9C6;border-radius:10px;overflow:hidden;min-height:42px}
+.seg button{border:none;background:#fff;font-weight:800;cursor:pointer}
+.seg button.on[data-h=long]{background:var(--up);color:#fff}.seg button.on[data-h=short]{background:var(--dn);color:#fff}
+.inl{display:flex;gap:6px}.inl input{flex:1}
+.kq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}
+.kq>div{background:#FAFCF8;padding:10px 12px;display:grid;gap:2px}
+.kq .k{font-size:12px;color:var(--ink3)}.kq .v{font-size:16px;font-weight:800}
+.kq .big{grid-column:1/-1;background:#fff}.kq .big .v{font-size:clamp(20px,6vw,28px);letter-spacing:-.01em;white-space:normal}
+.ckl{display:grid;gap:6px;margin:12px 0}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer;padding:6px 8px;border-radius:8px}
+.ck:hover{background:#F6FAF2}
+.ck input{width:18px;height:18px;min-height:0;margin-top:2px;flex:none;accent-color:var(--br)}
+.gate{border-radius:10px;padding:10px 12px;font-size:13px;margin:12px 0;display:grid;gap:4px}
+.gate.ok{background:#E7F6EE;color:#075F3D;font-weight:700}
+.gate.bad{background:#FFF0F2;color:#9F1B2E}
+.gate.bad li{margin-left:18px}
+.foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;white-space:nowrap}
+.tag.long{background:#E2F5EC;color:#07734A}.tag.short{background:#FDE7EA;color:#B21F35}
+.tag.vp{background:#FFF3E0;color:var(--warn)}.tag.okk{background:#E7F6EE;color:#075F3D}
+.empty{padding:26px;text-align:center;color:var(--ink3)}
+/* ── Tổng kết ── */
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 13px;font-size:13px;font-weight:600;cursor:pointer;min-height:34px}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.head{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.2;padding:16px 18px 0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin-top:14px}
+.kpis>div{background:#fff;padding:12px 18px;display:grid;gap:2px}
+.kpis .k{font-size:12px;color:var(--ink3)}.kpis .v{font-size:20px;font-weight:800}.kpis .s{font-size:12px;color:var(--ink2)}
+.tk{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0}
+.tk>section{padding:16px 18px;display:grid;gap:10px;align-content:start}
+.tk>section+section{border-left:1px solid var(--line)}
+.h3{font-size:14px;font-weight:800}
+.fig{position:relative;height:300px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px 'Be Vietnam Pro',sans-serif;fill:var(--ink3)}
+.rows{display:grid;gap:6px}
+.rw{display:grid;grid-template-columns:5.2em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:13px}
+.rw .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zb{display:grid;grid-template-columns:1fr 1fr;height:14px}
+.zb>span{display:flex}.zb>span:first-child{justify-content:flex-end;border-right:1px solid #C9D3BF}
+.zb i{display:block;height:100%}.zb i.p{background:var(--up);border-radius:0 3px 3px 0}.zb i.n{background:var(--dn);border-radius:3px 0 0 3px}
+.kl2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kl2>div{border-radius:12px;padding:12px;display:grid;gap:2px}
+.kl2 .a{background:#E7F6EE}.kl2 .b{background:#FFF0F2}
+.kl2 .v{font-size:18px;font-weight:800}
+.note{font-size:13px;color:var(--ink2)}
+/* ── Nhật ký ── */
+.flt{display:flex;gap:8px;flex-wrap:wrap}
+.flt input,.flt select{width:auto;min-height:36px;font-size:14px;padding:6px 10px}
+.nk td{font-size:13px}
+.more{padding:12px;text-align:center}
+/* ── Hộp thoại ── */
+dialog{border:none;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-shadow:0 20px 60px #0004}
+dialog::backdrop{background:#0b140699}
+dialog form{display:grid;gap:12px;padding:18px 20px}
+.dh{display:flex;justify-content:space-between;align-items:center}
+.dt{font-size:18px;font-weight:800}
+.prev{background:#F6FAF2;border-radius:10px;padding:10px 12px;font-size:14px}
+.prev b{font-size:20px}
+.chk2{display:grid;gap:4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);visibility:hidden;background:var(--ink);color:#fff;padding:11px 18px;border-radius:30px;font-weight:600;font-size:13px;z-index:9999;transition:transform .25s;max-width:calc(100vw - 32px)}
+.toast.on{transform:translate(-50%,0);visibility:visible}.toast.loi{background:var(--dn)}
+.cd{font-size:30px;font-weight:800;text-align:center}
+@media(max-width:1100px){.g2,.tk{grid-template-columns:minmax(0,1fr)}.tk>section+section{border-left:none;border-top:1px solid var(--line)}.meters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){.cnt{padding:14px 12px 60px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.meters{grid-template-columns:repeat(2,minmax(0,1fr))}.meters .mt:first-child{grid-column:1/-1}.mt-v{font-size:18px}.kq{grid-template-columns:repeat(2,minmax(0,1fr))}td,th{padding:7px 6px}.hide-s{display:none}.st-b{font-size:20px}}
+@media(max-width:360px){.fg{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+@include('admin.partials.sidebar')
+<div class="main">
+  <div class="topbar">
+    <div><div class="tb-bc">Admin › Cá nhân</div><div class="tb-title">Kỷ luật Futures</div></div>
+    <div class="tb-r">
+      <span class="conn" id="conn"><i></i><span>Đang kết nối Binance…</span></span>
+      <button class="ghost" type="button" id="bQuyTac">Quy tắc kỷ luật</button>
+    </div>
+  </div>
+  <div class="cnt"><div class="in">
+
+    <section class="panel" id="panel" aria-live="polite">
+      <div class="st"><div class="st-b" id="stB">Được phép giao dịch</div><div class="st-l" id="stL"></div></div>
+      <div class="meters" id="meters"></div>
+    </section>
+
+    <div class="g2">
+      <section class="card">
+        <div class="ch"><div><div class="ct">Bảng giá Futures</div><div class="cs">USDⓈ-M vĩnh cửu · bấm một dòng để đặt lệnh</div></div></div>
+        <div class="scroll"><table class="pg fit">
+          <thead><tr><th>Cặp</th><th class="r">Giá</th><th class="r">24h</th><th class="r hide-s">Funding</th><th class="r hide-s">KL 24h</th><th></th></tr></thead>
+          <tbody id="tbGia"></tbody>
+        </table></div>
+        <form class="add" id="fThem"><input id="iThem" placeholder="Thêm cặp, ví dụ ADAUSDT" autocomplete="off" aria-label="Thêm cặp"><button class="ghost" type="submit">Thêm</button></form>
+      </section>
+
+      <section class="card">
+        <div class="ch"><div><div class="ct">Lệnh mới</div><div class="cs">Khối lượng tính từ rủi ro, đã gồm phí 2 chiều</div></div></div>
+        <form class="pad" id="fLenh" autocomplete="off">
+          <div class="fg">
+            <label class="f">Cặp<select id="fSym"></select></label>
+            <div class="f"><span style="font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:4px;display:block">Hướng</span>
+              <div class="seg" id="fHuong"><button type="button" data-h="long" class="on">Long</button><button type="button" data-h="short">Short</button></div></div>
+            <label class="f">Giá vào · trống = thị trường<div class="inl"><input id="fVao" type="number" step="any" inputmode="decimal"><button class="ghost" type="button" id="bLayGia" title="Điền giá hiện tại">Giá</button></div></label>
+            <label class="f">Đòn bẩy (x)<input id="fLev" type="number" min="1" max="125" step="1" value="5" inputmode="numeric"></label>
+            <label class="f">Stop Loss<input id="fSl" type="number" step="any" inputmode="decimal"></label>
+            <label class="f">Take Profit<input id="fTp" type="number" step="any" inputmode="decimal"></label>
+            <label class="f">Rủi ro (% vốn)<input id="fRui" type="number" step="0.05" min="0.05" inputmode="decimal"></label>
+            <label class="f">Khối lượng vào<input id="fKl" type="number" step="any" inputmode="decimal" placeholder="Trống = theo đề xuất"></label>
+            <label class="f full">Lý do / setup<input id="fSetup" maxlength="160" placeholder="Ví dụ: Breakout H4 + retest, volume tăng"></label>
+          </div>
+          <div class="kq" id="kq"></div>
+          <div class="h3">Checklist trước khi vào</div>
+          <div class="ckl" id="ckl"></div>
+          <div id="gate"></div>
+          <div class="foot"><button class="btn" type="submit" id="bVao">Ghi lệnh vào</button><span class="cs">Đặt lệnh thật trên Binance, rồi ghi lại ở đây.</span></div>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="ch"><div><div class="ct">Lệnh đang mở</div><div class="cs">Lãi/lỗ tạm tính theo giá mark, đã trừ phí ước tính</div></div></div>
+      <div class="scroll"><table class="fit">
+        <thead><tr><th>Cặp</th><th class="r">Vào</th><th class="r">SL / TP</th><th class="r hide-s">KL</th><th class="r hide-s">Giá mark</th><th class="r">Lãi/lỗ tạm</th><th class="r hide-s">Cách SL</th><th></th></tr></thead>
+        <tbody id="tbMo"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <div class="ch"><div class="ct">Tổng kết lợi nhuận</div>
+        <div class="tabs" id="tabs"><button data-k="nay">Hôm nay</button><button data-k="7">7 ngày</button><button data-k="30" class="on">30 ngày</button><button data-k="thang">Tháng này</button><button data-k="all">Tất cả</button></div></div>
+      <div class="head" id="tkHead"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="tk">
+        <section><div class="h3">Đường vốn (lãi/lỗ cộng dồn sau phí)</div><div class="fig"><svg id="svgVon" role="img" aria-label="Đường vốn"></svg></div>
+          <div class="note">Chấm đỏ: lệnh phá kỷ luật.</div>
+          <div class="h3" style="margin-top:6px">Kỷ luật đáng bao nhiêu tiền</div><div class="kl2" id="kl2"></div><div class="note" id="klNote"></div>
+          <div class="h3">Lỗi hay mắc</div><div class="rows" id="loi"></div></section>
+        <section>
+          <div class="h3">Lãi/lỗ theo ngày</div><div class="rows" id="theoNgay"></div>
+          <div class="h3" style="margin-top:6px">Theo cặp</div><div class="rows" id="theoCap"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="ch"><div class="ct">Nhật ký lệnh</div>
+        <div class="flt">
+          <input id="nSym" placeholder="Tìm cặp / setup" aria-label="Tìm">
+          <select id="nTT" aria-label="Trạng thái"><option value="">Tất cả</option><option value="mo">Đang mở</option><option value="dong">Đã đóng</option></select>
+          <select id="nVP" aria-label="Kỷ luật"><option value="">Mọi lệnh</option><option value="1">Phá kỷ luật</option><option value="0">Đúng kỷ luật</option></select>
+          <button class="ghost" type="button" id="bNhapCu">+ Ghi lệnh cũ</button>
+          <button class="ghost" type="button" id="bCsv">Xuất CSV</button>
+        </div></div>
+      <div class="scroll"><table class="nk">
+        <thead><tr><th>Mở lúc</th><th>Cặp</th><th class="r">Vào → Ra</th><th class="r">KL</th><th class="r">Lãi/lỗ</th><th class="r">R</th><th>Kỷ luật</th><th class="hide-s">Setup / ghi chú</th><th></th></tr></thead>
+        <tbody id="tbNk"></tbody>
+      </table></div>
+      <div class="more" id="nkMore"></div>
+    </section>
+
+  </div></div>
+</div>
+</div>
+
+<dialog id="dDong"><form method="dialog" id="fDong">
+  <div class="dh"><div class="dt" id="dDongT">Đóng lệnh</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
+  <div class="fg">
+    <label class="f">Giá ra<div class="inl"><input id="dRa" type="number" step="any" required inputmode="decimal"><button class="ghost" type="button" id="dRaGia">Giá</button></div></label>
+    <label class="f">Giờ đóng<input id="dLuc" type="datetime-local"></label>
+    <label class="f">Phí (USDT, trống = tự tính)<input id="dPhi" type="number" step="any" min="0" inputmode="decimal"></label>
+    <label class="f">Funding (USDT, âm = đã trả)<input id="dFund" type="number" step="any" inputmode="decimal" value="0"></label>
+    <label class="f full">Cảm xúc lúc đóng<select id="dCx"><option value="">—</option><option>Bình tĩnh</option><option>Tự tin</option><option>Sợ hãi</option><option>Tham</option><option>FOMO</option><option>Muốn gỡ</option><option>Chán nản</option></select></label>
+  </div>
+  <div class="h3">Tự khai lỗi trong lệnh</div><div class="chk2" id="dVp"></div>
+  <label class="f">Bài học / ghi chú<textarea id="dNote" maxlength="2000"></textarea></label>
+  <div class="prev" id="dPrev"></div>
+  <div class="foot"><button class="btn" value="ok" id="dDongOk">Đóng lệnh</button><button class="ghost" value="cancel" formnovalidate>Hủy</button></div>
+</form></dialog>
+
+<dialog id="dSua"><form method="dialog" id="fSua">
+  <div class="dh"><div class="dt" id="dSuaT">Sửa lệnh</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
+  <div class="fg">
+    <label class="f">Cặp<input id="sSym" required></label>
+    <label class="f">Hướng<select id="sHuong"><option value="long">Long</option><option value="short">Short</option></select></label>
+    <label class="f">Giá vào<input id="sVao" type="number" step="any" required></label>
+    <label class="f">Khối lượng<input id="sKl" type="number" step="any" required></label>
+    <label class="f">Stop Loss<input id="sSl" type="number" step="any"></label>
+    <label class="f">Take Profit<input id="sTp" type="number" step="any"></label>
+    <label class="f">Đòn bẩy<input id="sLev" type="number" min="1" max="125" required></label>
+    <label class="f">Mở lúc<input id="sMo" type="datetime-local"></label>
+    <label class="f sDong">Giá ra<input id="sRa" type="number" step="any"></label>
+    <label class="f sDong">Đóng lúc<input id="sDongLuc" type="datetime-local"></label>
+    <label class="f sDong">Phí (trống = tự tính)<input id="sPhi" type="number" step="any" min="0"></label>
+    <label class="f sDong">Funding<input id="sFund" type="number" step="any"></label>
+    <label class="f full">Setup<input id="sSetup" maxlength="160"></label>
+    <label class="f full">Ghi chú<textarea id="sNote" maxlength="2000"></textarea></label>
+  </div>
+  <div class="h3 sDong">Lỗi trong lệnh</div><div class="chk2 sDong" id="sVp"></div>
+  <div class="foot"><button class="btn" value="ok">Lưu</button><button class="ghost" value="cancel" formnovalidate>Hủy</button></div>
+</form></dialog>
+
+<dialog id="dPha"><form method="dialog" id="fPha">
+  <div class="dh"><div class="dt" style="color:var(--dn)">Lệnh này phá kỷ luật</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
+  <ul id="phaDs" style="margin-left:18px;display:grid;gap:4px"></ul>
+  <p class="note">Dừng lại 10 giây. Nếu vẫn vào, lệnh được ghi kèm dấu phá kỷ luật và tính vào điểm tuân thủ.</p>
+  <div class="cd" id="phaCd">10</div>
+  <div class="foot"><button class="btn" value="cancel" formnovalidate>Không vào nữa</button><button class="btn danger" value="ok" id="phaOk" disabled>Vẫn ghi lệnh</button></div>
+</form></dialog>
+
+<dialog id="dQt"><form method="dialog" id="fQt">
+  <div class="dh"><div class="dt">Quy tắc kỷ luật</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
+  <p class="note">Siết chặt có hiệu lực ngay. Nới lỏng (tăng rủi ro, bớt checklist…) chỉ áp dụng từ 00:00 ngày mai.</p>
+  <div class="fg">
+    <label class="f">Vốn gốc (USDT)<input name="von" type="number" step="any" min="0" required></label>
+    <label class="f">Rủi ro tối đa mỗi lệnh (% vốn)<input name="rui_ro_lenh" type="number" step="0.05" min="0.05" max="100" required></label>
+    <label class="f">Lỗ tối đa trong ngày (% vốn)<input name="lo_ngay" type="number" step="0.1" min="0.1" max="100" required></label>
+    <label class="f">Mục tiêu lãi ngày (%, 0 = tắt)<input name="muc_tieu_ngay" type="number" step="0.1" min="0" required></label>
+    <label class="f">Số lệnh tối đa mỗi ngày<input name="lenh_ngay" type="number" min="1" max="200" required></label>
+    <label class="f">Số lệnh mở cùng lúc<input name="lenh_mo_max" type="number" min="1" max="50" required></label>
+    <label class="f">Đòn bẩy tối đa (x)<input name="don_bay_max" type="number" min="1" max="125" required></label>
+    <label class="f">R:R tối thiểu (0 = không bắt TP)<input name="rr_min" type="number" step="0.1" min="0" max="20" required></label>
+    <label class="f">Thua liên tiếp thì nghỉ (lệnh)<input name="thua_lien_tiep" type="number" min="1" max="20" required></label>
+    <label class="f">Thời gian nghỉ (phút)<input name="nghi_phut" type="number" min="0" max="1440" required></label>
+    <label class="f">Phí taker mỗi chiều (%)<input name="phi_taker" type="number" step="0.001" min="0" max="1" required></label>
+    <label class="f full">Checklist (mỗi dòng một mục)<textarea name="checklist" rows="5"></textarea></label>
+  </div>
+  <div class="foot"><button class="btn" value="ok">Lưu quy tắc</button><button class="ghost" value="cancel" formnovalidate>Hủy</button></div>
+</form></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const S = @json($duLieu);
+const P = {};
+let SAN = {};
+const URL0 = @json(url('admin/futures'));
+const CSRF = document.querySelector('meta[name=csrf-token]').content;
+const $ = id => document.getElementById(id);
+const F = {};
+const nf = d => F[d] ||= new Intl.NumberFormat('vi-VN', {maximumFractionDigits: d});
+const so = (x, d = 2) => x == null || !isFinite(x) ? '—' : nf(d).format(x);
+const so2 = x => isFinite(x) ? new Intl.NumberFormat('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(x) : '—';
+const dau = (x, d = 2) => x == null || !isFinite(x) ? '—' : (x > 0 ? '+' : '') + so(x, d);
+const cls = x => x > 0 ? 'up' : x < 0 ? 'dn' : '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const num = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
+const pDec = (s, x) => SAN[s] ? SAN[s][0] : (x >= 1000 ? 2 : x >= 10 ? 3 : x >= 1 ? 4 : x >= 0.01 ? 5 : 7);
+const qDec = (s, x) => SAN[s] ? SAN[s][1] : (x >= 5000 ? 3 : x >= 100 ? 2 : x >= 1 ? 1 : 0);
+const gia = (s, x) => x ? so(x, pDec(s, x)) : '—';
+const ngan = s => s.replace(/USDT$|USDC$/, '');
+const hhmm = d => d.toLocaleString('vi-VN', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+const dLocal = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 6e4); return z.toISOString().slice(0, 16); };
+const isoTu = v => v ? new Date(v).toISOString() : null;
+const ngayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dauNgay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const dem = ms => { if (ms <= 0) return '0:00'; const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
+
+let huong = 'long', klTay = false, ky = '30', nkSo = 40, lenhCho = null, dongId = null, suaId = null;
+
+function toast(t, loi) { const e = $('toast'); e.textContent = t; e.className = 'toast on' + (loi ? ' loi' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => e.className = 'toast', 3200); }
+
+async function api(m, path, body) {
+  const r = await fetch(URL0 + path, {method: m, headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF}, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin'});
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401 || r.status === 419 || r.redirected) { toast('Phiên đăng nhập hết hạn — tải lại trang', true); throw new Error('auth'); }
+  if (!r.ok) { const e = new Error(j.message || 'Lỗi ' + r.status); e.st = r.status; e.j = j; throw e; }
+  if (j.qt) { const truoc = syms().join(); Object.assign(S, j); veTatCa(); if (syms().join() !== truoc) moWs(); }
+  return j;
+}
+const loiTxt = e => e.j && e.j.errors ? Object.values(e.j.errors).flat().join(' · ') : e.message;
+
+// ── Trạng thái kỷ luật ──
+function khoaCon() { const now = Date.now(); return S.tt.khoa.filter(k => !k.den || new Date(k.den).getTime() > now); }
+function mo() { return S.lenh.filter(l => l.trang_thai === 'mo'); }
+function upnl(l) {
+  const p = P[l.symbol]; const g = p && (p.mark || p.c); if (!g) return null;
+  return (l.huong === 'long' ? g - l.gia_vao : l.gia_vao - g) * l.so_luong - (l.gia_vao + g) * l.so_luong * S.qt.phi_taker / 100;
+}
+function vePanel() {
+  const t = S.tt, q = S.qt, k = khoaCon(), now = Date.now();
+  $('panel').classList.toggle('khoa', k.length > 0);
+  $('stB').textContent = k.length ? 'Khóa giao dịch' : 'Được phép giao dịch';
+  let l = k.map(x => '<span><b>' + esc(x.text) + '</b>' + (x.den ? ' · mở lại sau ' + dem(new Date(x.den) - now) : '') + '</span>').join('');
+  if (!k.length) l = '<span>Còn ' + Math.max(0, q.lenh_ngay - t.lenh_hom_nay) + ' lệnh hôm nay · rủi ro tối đa <b>' + so(t.von_hien_tai * q.rui_ro_lenh / 100) + ' USDT</b>/lệnh</span>';
+  if (S.cho) l += '<span class="cho">Chờ áp dụng từ ' + new Date(S.cho.tu + 'T00:00').toLocaleDateString('vi-VN') + ': ' + Object.keys(S.cho.gia_tri).map(x => esc(TEN[x] || x)).join(', ') + '</span>';
+  $('stL').innerHTML = l;
+  const pn = t.pnl_hom_nay, dung = pn < 0 ? -pn / (t.gioi_han_lo || 1) : 0;
+  const ms = mo(); let u = 0, co = false; ms.forEach(x => { const v = upnl(x); if (v != null) { u += v; co = true; } });
+  const bar = (r) => '<div class="bar"><i class="' + (r >= 1 ? 'ng' : r >= .66 ? 'ho' : '') + '" style="width:' + Math.min(100, r * 100) + '%"></i></div>';
+  const nghi = t.khoa.find(x => x.ma === 'nghi');
+  $('meters').innerHTML = [
+    ['Vốn hiện tại', '<span class="num">' + so(t.von_hien_tai) + '</span>', 'Gốc ' + so(t.von_goc) + ' · đã chốt <span class="' + cls(t.tong_pnl) + '">' + dau(t.tong_pnl) + '</span>', ''],
+    ['Lãi/lỗ hôm nay', '<span class="num ' + cls(pn) + '">' + dau(pn) + '</span>', 'Hạn mức lỗ −' + so(t.gioi_han_lo) + (t.muc_tieu ? ' · mục tiêu +' + so(t.muc_tieu) : ''), bar(dung)],
+    ['Lệnh hôm nay', '<span class="num">' + t.lenh_hom_nay + ' / ' + q.lenh_ngay + '</span>', 'Đếm cả lệnh phá kỷ luật', bar(t.lenh_hom_nay / q.lenh_ngay)],
+    ['Thua liên tiếp', '<span class="num">' + t.chuoi_thua + ' / ' + q.thua_lien_tiep + '</span>', nghi && new Date(nghi.den) > now ? 'Nghỉ còn ' + dem(new Date(nghi.den) - now) : 'Chạm thì nghỉ ' + q.nghi_phut + ' phút', bar(t.chuoi_thua / q.thua_lien_tiep)],
+    ['Đang mở', '<span class="num">' + ms.length + ' / ' + q.lenh_mo_max + '</span>', co ? 'Tạm tính <span class="' + cls(u) + '">' + dau(u) + '</span>' : 'Không có lệnh mở', bar(ms.length / q.lenh_mo_max)],
+  ].map(([k1, v, s, b]) => '<div class="mt"><div class="mt-k">' + k1 + '</div><div class="mt-v">' + v + '</div>' + b + '<div class="mt-s">' + s + '</div></div>').join('');
+}
+const TEN = {rui_ro_lenh: 'rủi ro/lệnh', lo_ngay: 'lỗ ngày', lenh_ngay: 'số lệnh/ngày', lenh_mo_max: 'lệnh mở cùng lúc', don_bay_max: 'đòn bẩy', rr_min: 'R:R', thua_lien_tiep: 'thua liên tiếp', nghi_phut: 'thời gian nghỉ', muc_tieu_ngay: 'mục tiêu ngày', checklist: 'checklist'};
+
+// ── Bảng giá ──
+function syms() { return [...new Set([...S.qt.watchlist, ...mo().map(l => l.symbol)])]; }
+let dongGia = {};
+function dungBangGia() {
+  const sel = $('fSym').value;
+  $('tbGia').innerHTML = S.qt.watchlist.map(s => '<tr data-s="' + esc(s) + '"><td class="sym">' + esc(ngan(s)) + '<small>' + esc(s.slice(ngan(s).length)) + '</small></td><td class="r num px" data-k="c">—</td><td class="r num" data-k="pct">—</td><td class="r num hide-s" data-k="fr">—</td><td class="r num hide-s" data-k="q">—</td><td class="r"><button class="x" type="button" data-xoa="' + esc(s) + '" aria-label="Bỏ ' + esc(s) + '">×</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">Thêm một cặp để xem giá</td></tr>';
+  dongGia = {};
+  $('tbGia').querySelectorAll('tr[data-s]').forEach(tr => { const o = {tr}; tr.querySelectorAll('[data-k]').forEach(td => o[td.dataset.k] = td); dongGia[tr.dataset.s] = o; });
+  const ds = syms();
+  $('fSym').innerHTML = ds.map(s => '<option>' + esc(s) + '</option>').join('');
+  $('fSym').value = ds.includes(sel) ? sel : (localStorage.getItem('fx_sym') && ds.includes(localStorage.getItem('fx_sym')) ? localStorage.getItem('fx_sym') : ds[0]);
+  veGia(true);
+}
+function veGia(het) {
+  const now = Date.now(), chon = $('fSym').value;
+  for (const s in dongGia) {
+    const o = dongGia[s], p = P[s]; o.tr.classList.toggle('chon', s === chon);
+    if (!p) continue;
+    if (p.c && (het || p.moi)) {
+      o.c.textContent = gia(s, p.c); o.c.className = 'r num px ' + (p.dir > 0 ? 'up' : p.dir < 0 ? 'dn' : '');
+      if (p.moi && p.dir) { o.c.classList.remove('f-up', 'f-dn'); void o.c.offsetWidth; o.c.classList.add(p.dir > 0 ? 'f-up' : 'f-dn'); }
+      o.pct.innerHTML = '<span class="' + cls(p.pct) + '">' + dau(p.pct, 2) + '%</span>';
+      o.q.textContent = !p.q ? '—' : p.q >= 1e9 ? so(p.q / 1e9, 2) + ' tỷ' : so(p.q / 1e6, 1) + ' tr';
+      p.moi = false;
+    }
+    if (p.fr != null) o.fr.innerHTML = '<span class="' + (p.fr < 0 ? 'dn' : '') + '">' + so(p.fr * 100, 4) + '%</span><br><span class="mu" style="font-size:11px">' + dem(p.ft - now) + '</span>';
+  }
+  const p = P[chon]; document.title = (p && p.c ? gia(chon, p.c) + ' ' + ngan(chon) + ' · ' : '') + 'Kỷ luật Futures';
+}
+function nhan(d) {
+  if (!d || !d.s) return; const p = P[d.s] ||= {};
+  if (d.e === '24hrTicker') { const c = +d.c; p.dir = p.c ? Math.sign(c - p.c) : 0; p.c = c; p.pct = +d.P; p.q = +d.q; p.moi = true; }
+  else if (d.e === 'markPriceUpdate') { p.mark = +d.p; p.fr = +d.r; p.ft = +d.T; }
+  hen();
+}
+let ban = false;
+function hen() { if (ban) return; ban = true; requestAnimationFrame(() => { ban = false; veGia(); veMo(); vePanel(); tinhLenh(); }); }
+
+// Kết nối: /market (đường mới của Binance) → /stream (cũ) → dự phòng REST 3 giây/lần, thử lại WS sau 30 giây.
+const BASES = ['wss://fstream.binance.com/market/stream', 'wss://fstream.binance.com/stream'];
+let ws = null, lan = 0, restT = null, cuoi = 0, henWs = null;
+function hienConn(k, t) { const c = $('conn'); c.className = 'conn ' + k; c.lastElementChild.textContent = t; }
+function moWs() {
+  clearTimeout(henWs); dongWs();
+  const ds = syms(); if (!ds.length) return;
+  const url = BASES[lan % BASES.length] + '?streams=' + ds.map(s => s.toLowerCase()).flatMap(s => [s + '@ticker', s + '@markPrice@1s']).join('/');
+  let s; try { s = new WebSocket(url); } catch (e) { lan++; batRest(); henWs = setTimeout(moWs, 30000); return; }
+  ws = s; let co = false;
+  if (!restT) hienConn('', 'Đang kết nối Binance…');
+  const cho = setTimeout(() => { if (!co) s.close(); }, 7000);
+  s.onmessage = e => { cuoi = Date.now(); if (!co) { co = true; lan = 0; tatRest(); hienConn('ws', 'Giá trực tiếp · Binance'); } try { const m = JSON.parse(e.data); nhan(m.data || m); } catch (x) {} };
+  s.onerror = () => s.close();
+  s.onclose = () => {
+    clearTimeout(cho); if (ws !== s) return; ws = null;
+    if (co) { hienConn('', 'Mất kết nối, đang nối lại…'); henWs = setTimeout(moWs, 1500); }
+    else { lan++; if (lan >= BASES.length) { batRest(); henWs = setTimeout(moWs, 30000); } else moWs(); }
+  };
+}
+function dongWs() { if (ws) { const s = ws; ws = null; s.close(); } }
+function batRest() { if (restT) return; hienConn('rest', 'Dự phòng: cập nhật 3 giây/lần'); keoRest(); restT = setInterval(keoRest, 3000); }
+function tatRest() { clearInterval(restT); restT = null; }
+async function keoRest() {
+  const ok = await Promise.all(syms().map(async s => {
+    try {
+      const [t, m] = await Promise.all(['ticker/24hr', 'premiumIndex'].map(x => fetch('https://fapi.binance.com/fapi/v1/' + x + '?symbol=' + s).then(r => r.json())));
+      nhan({e: '24hrTicker', s, c: t.lastPrice, P: t.priceChangePercent, q: t.quoteVolume});
+      nhan({e: 'markPriceUpdate', s, p: m.markPrice, r: m.lastFundingRate, T: m.nextFundingTime}); return true;
+    } catch (e) { return false; }
+  }));
+  if (restT && ok.length && !ok.some(Boolean)) hienConn('loi', 'Không lấy được giá Binance');
+}
+async function napSan() {
+  try { const c = JSON.parse(localStorage.getItem('fx_san') || 'null'); if (c && Date.now() - c.t < 864e5) { SAN = c.m; return; } } catch (e) {}
+  try {
+    const j = await (await fetch('https://fapi.binance.com/fapi/v1/exchangeInfo')).json(); const m = {};
+    const le = v => Math.max(0, Math.round(-Math.log10(+v)));
+    for (const s of j.symbols) {
+      if (s.contractType !== 'PERPETUAL' || s.status !== 'TRADING') continue;
+      const pf = s.filters.find(f => f.filterType === 'PRICE_FILTER'), lf = s.filters.find(f => f.filterType === 'LOT_SIZE');
+      if (pf && lf) m[s.symbol] = [le(pf.tickSize), le(lf.stepSize)];
+    }
+    SAN = m; try { localStorage.setItem('fx_san', JSON.stringify({t: Date.now(), m})); } catch (e) {}
+    veGia(true);
+  } catch (e) {}
+}
+
+// ── Lệnh mới: tính khối lượng + cổng kỷ luật (cùng câu chữ với máy chủ) ──
+function docLenh() {
+  const s = $('fSym').value, p = P[s] || {};
+  const vao = num($('fVao').value) ?? p.c ?? null;
+  return {symbol: s, huong, gia_vao: vao, sl: num($('fSl').value), tp: num($('fTp').value), don_bay: Math.max(1, Math.round(num($('fLev').value) || 1)), rui: num($('fRui').value) ?? S.qt.rui_ro_lenh, so_luong: num($('fKl').value), setup: $('fSetup').value.trim(), checklist: [...$('ckl').querySelectorAll('input:checked')].map(i => i.value)};
+}
+function kiem(d) {
+  const q = S.qt, t = S.tt, v = khoaCon().map(k => k.text), long = d.huong === 'long', vao = d.gia_vao, sl = d.sl, tp = d.tp, lev = d.don_bay, qty = d.so_luong || 0, f = q.phi_taker / 100;
+  const slDung = sl != null && (long ? sl < vao : sl > vao);
+  if (sl == null) v.push('Chưa đặt Stop Loss');
+  else if (!slDung) v.push('Stop Loss nằm sai phía giá vào');
+  else {
+    const rr0 = Math.abs(vao - sl) * qty + (vao + sl) * qty * f, mx = t.von_hien_tai * q.rui_ro_lenh / 100;
+    if (rr0 > mx * 1.02 + 1e-9) v.push('Rủi ro ' + so(rr0) + ' USDT vượt mức ' + so(mx) + ' USDT (' + so(q.rui_ro_lenh) + '% vốn)');
+    const liq = long ? vao * (1 - 1 / lev + S.mmr) : vao * (1 + 1 / lev - S.mmr);
+    if (long ? sl <= liq : sl >= liq) v.push('Stop Loss nằm sau giá thanh lý ước tính');
+  }
+  if (lev > q.don_bay_max) v.push('Đòn bẩy ' + lev + 'x vượt giới hạn ' + q.don_bay_max + 'x');
+  if (q.rr_min > 0) {
+    if (tp == null) v.push('Chưa đặt Take Profit để tính R:R');
+    else if (long ? tp <= vao : tp >= vao) v.push('Take Profit nằm sai phía giá vào');
+    else if (slDung) { const rr = Math.abs(tp - vao) / Math.abs(vao - sl); if (rr < q.rr_min - 1e-9) v.push('R:R ' + so2(rr) + ' thấp hơn tối thiểu ' + so(q.rr_min)); }
+  }
+  if (vao * qty / lev > Math.max(0, t.von_hien_tai)) v.push('Ký quỹ vượt vốn hiện có');
+  const thieu = q.checklist.filter(c => !d.checklist.includes(c));
+  if (thieu.length) v.push('Checklist chưa đủ: ' + thieu.join('; '));
+  if (!d.setup) v.push('Chưa ghi lý do / setup vào lệnh');
+  return v;
+}
+function tinhLenh() {
+  const d = docLenh(), q = S.qt, f = q.phi_taker / 100, long = huong === 'long';
+  $('fVao').placeholder = P[d.symbol] && P[d.symbol].c ? gia(d.symbol, P[d.symbol].c) : 'Chờ giá…';
+  if (!d.gia_vao) { $('kq').innerHTML = '<div class="big"><span class="k">Khối lượng đề xuất</span><span class="v">Đang chờ giá…</span></div>'; $('gate').innerHTML = ''; return; }
+  const vao = d.gia_vao, slDung = d.sl != null && (long ? d.sl < vao : d.sl > vao);
+  const R = S.tt.von_hien_tai * d.rui / 100;
+  const qd = qDec(d.symbol, vao), m = 10 ** qd;
+  const goiY = slDung ? Math.floor(R / (Math.abs(vao - d.sl) + (vao + d.sl) * f) * m) / m : null;
+  if (!klTay) { $('fKl').value = goiY ? goiY.toFixed(qd) : ''; d.so_luong = goiY; }
+  const qty = d.so_luong || 0, noti = vao * qty, kyQuy = noti / d.don_bay;
+  const rui = slDung ? Math.abs(vao - d.sl) * qty + (vao + d.sl) * qty * f : null;
+  const laiTp = d.tp != null ? ((long ? d.tp - vao : vao - d.tp) * qty - (vao + d.tp) * qty * f) : null;
+  const rr = d.tp != null && slDung ? Math.abs(d.tp - vao) / Math.abs(vao - d.sl) : null;
+  const liq = long ? vao * (1 - 1 / d.don_bay + S.mmr) : vao * (1 + 1 / d.don_bay - S.mmr);
+  const base = ngan(d.symbol);
+  $('kq').innerHTML = [
+    ['big', klTay ? 'Khối lượng đã nhập' + (goiY ? ' · đề xuất ' + so(goiY, qd) : '') : 'Khối lượng đề xuất', qty ? so(qty, 8) + ' ' + esc(base) + ' <span class="mu" style="font-size:15px;font-weight:600">≈ ' + so(noti) + ' USDT</span>' : (slDung ? '—' : 'Nhập Stop Loss để tính')],
+    ['', 'Mất nếu chạm SL', rui != null ? '<span class="dn">−' + so(rui) + '</span>' : '—'],
+    ['', 'Lãi tại TP', laiTp != null ? '<span class="' + cls(laiTp) + '">' + dau(laiTp) + '</span>' : '—'],
+    ['', 'R:R', rr != null ? '1 : ' + so2(rr) : '—'],
+    ['', 'Ký quỹ', so(kyQuy) + ' USDT'],
+    ['', 'Cách SL', slDung ? so(Math.abs(vao - d.sl) / vao * 100, 2) + '%' : '—'],
+    ['', 'Thanh lý ≈', gia(d.symbol, liq)],
+  ].map(([c, k, v]) => '<div class="' + c + '"><span class="k">' + k + '</span><span class="v num">' + v + '</span></div>').join('');
+  const v = kiem(d); lenhCho = {d, v};
+  $('gate').innerHTML = v.length ? '<div class="gate bad"><b>Chưa đạt ' + v.length + ' quy tắc</b><ul>' + v.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="gate ok">Đạt mọi quy tắc — được vào lệnh</div>';
+  const b = $('bVao'); b.textContent = v.length ? 'Ghi lệnh phá kỷ luật…' : 'Ghi lệnh vào'; b.className = 'btn' + (v.length ? ' red' : '');
+}
+function veChecklist() {
+  const giu = new Set([...$('ckl').querySelectorAll('input:checked')].map(i => i.value));
+  $('ckl').innerHTML = S.qt.checklist.map((c, i) => '<label class="ck"><input type="checkbox" value="' + esc(c) + '"' + (giu.has(c) ? ' checked' : '') + '><span>' + esc(c) + '</span></label>').join('') || '<span class="mu">Chưa có mục nào — thêm trong Quy tắc kỷ luật.</span>';
+}
+async function guiLenh(chap) {
+  const {d} = lenhCho; const body = {symbol: d.symbol, huong: d.huong, gia_vao: d.gia_vao, sl: d.sl, tp: d.tp, so_luong: d.so_luong, don_bay: d.don_bay, setup: d.setup, checklist: d.checklist, chap_nhan: !!chap};
+  try {
+    await api('POST', '/lenh', body);
+    toast(chap ? 'Đã ghi lệnh — có dấu phá kỷ luật' : 'Đã ghi lệnh ' + d.symbol);
+    ['fVao', 'fSl', 'fTp', 'fSetup'].forEach(i => $(i).value = ''); klTay = false;
+    $('ckl').querySelectorAll('input').forEach(i => i.checked = false); veTatCa();
+  } catch (e) {
+    if (e.st === 422 && e.j && e.j.vi_pham) moPha(e.j.vi_pham); else if (e.message !== 'auth') toast(loiTxt(e), true);
+  }
+}
+let phaT = null;
+function moPha(ds) {
+  $('phaDs').innerHTML = ds.map(x => '<li>' + esc(x) + '</li>').join('');
+  let n = 10; $('dPha').returnValue = ''; $('phaCd').textContent = n; $('phaOk').disabled = true; clearInterval(phaT);
+  phaT = setInterval(() => { n--; $('phaCd').textContent = n > 0 ? n : 'Bạn chắc chứ?'; if (n <= 0) { clearInterval(phaT); $('phaOk').disabled = false; } }, 1000);
+  $('dPha').showModal();
+}
+
+// ── Lệnh đang mở ──
+function veMo() {
+  const ds = mo();
+  if (!ds.length) { $('tbMo').innerHTML = '<tr><td colspan="8" class="empty">Không có lệnh mở. Kỷ luật tốt nhất đôi khi là không vào lệnh.</td></tr>'; return; }
+  $('tbMo').innerHTML = ds.map(l => {
+    const p = P[l.symbol] || {}, g = p.mark || p.c, u = upnl(l), r = u != null && l.rui_ro ? u / l.rui_ro : null;
+    const cach = g && l.sl ? (l.huong === 'long' ? (g - l.sl) / g : (l.sl - g) / g) * 100 : null;
+    return '<tr><td><span class="sym">' + esc(ngan(l.symbol)) + '</span> <span class="tag ' + l.huong + '">' + (l.huong === 'long' ? 'Long' : 'Short') + ' ' + l.don_bay + 'x</span>' + ((l.vi_pham || []).length ? ' <span class="tag vp" title="' + esc(l.vi_pham.join('\n')) + '">⚠ ' + l.vi_pham.length + '</span>' : '') + '</td>'
+      + '<td class="r num">' + gia(l.symbol, l.gia_vao) + '</td><td class="r num">' + (l.sl ? '<span class="dn">' + gia(l.symbol, l.sl) + '</span>' : '<b class="dn">Không SL</b>') + '<br>' + (l.tp ? '<span class="up">' + gia(l.symbol, l.tp) + '</span>' : '—') + '</td>'
+      + '<td class="r num hide-s">' + so(l.so_luong, 8) + '</td><td class="r num hide-s">' + gia(l.symbol, g) + '</td>'
+      + '<td class="r num"><b class="' + cls(u) + '">' + dau(u) + '</b>' + (r != null ? '<br><span class="mu">' + dau(r, 2) + 'R</span>' : '') + '</td>'
+      + '<td class="r num hide-s ' + (cach != null && cach < 0 ? 'dn' : '') + '">' + (cach != null ? so(cach, 2) + '%' : '—') + '</td>'
+      + '<td class="r" style="white-space:nowrap"><button class="btn" style="min-height:34px;padding:6px 12px" data-dong="' + l.id + '">Đóng</button> <button class="ghost sm hide-s" data-sua="' + l.id + '">Sửa</button></td></tr>';
+  }).join('');
+}
+
+// ── Tổng kết ──
+function locKy(k) {
+  const now = new Date(), d0 = dauNgay(now);
+  const tu = k === 'nay' ? d0 : k === '7' ? new Date(d0.getTime() - 6 * 864e5) : k === '30' ? new Date(d0.getTime() - 29 * 864e5) : k === 'thang' ? new Date(now.getFullYear(), now.getMonth(), 1) : null;
+  return S.lenh.filter(l => l.trang_thai === 'dong' && (!tu || new Date(l.dong_luc) >= tu)).sort((a, b) => new Date(a.dong_luc) - new Date(b.dong_luc) || a.id - b.id);
+}
+function veTongKet() {
+  const ds = locKy(ky), n = ds.length, ten = {nay: 'Hôm nay', '7': '7 ngày qua', '30': '30 ngày qua', thang: 'Tháng này', all: 'Từ đầu'}[ky];
+  const tong = ds.reduce((a, l) => a + l.pnl, 0), th = ds.filter(l => l.pnl > 0), tu = ds.filter(l => l.pnl < 0);
+  const lai = th.reduce((a, l) => a + l.pnl, 0), lo = tu.reduce((a, l) => a + l.pnl, 0);
+  const rs = ds.filter(l => l.r != null), kv = rs.length ? rs.reduce((a, l) => a + l.r, 0) / rs.length : null;
+  let c = 0, dinh = 0, mdd = 0; ds.forEach(l => { c += l.pnl; dinh = Math.max(dinh, c); mdd = Math.min(mdd, c - dinh); });
+  const phi = ds.reduce((a, l) => a + l.phi, 0), fund = ds.reduce((a, l) => a + l.funding, 0);
+  const dung = ds.filter(l => !(l.vi_pham || []).length), pha = ds.filter(l => (l.vi_pham || []).length);
+  $('tkHead').innerHTML = n ? ten + ': <span class="' + cls(tong) + '">' + dau(tong) + ' USDT</span> sau phí, ' + n + ' lệnh, thắng ' + so(th.length / n * 100, 0) + '%' : ten + ': chưa có lệnh đóng';
+  $('kpis').innerHTML = [
+    ['Lãi/lỗ ròng', '<span class="' + cls(tong) + '">' + dau(tong) + '</span>', so(tong / (S.tt.von_hien_tai - tong || 1) * 100, 2) + '% so với vốn đầu kỳ'],
+    ['Tỷ lệ thắng', n ? so(th.length / n * 100, 1) + '%' : '—', th.length + ' thắng · ' + tu.length + ' thua'],
+    ['Profit factor', lo ? so(lai / -lo, 2) : (lai ? '∞' : '—'), 'Tổng lãi ÷ tổng lỗ'],
+    ['Kỳ vọng mỗi lệnh', kv != null ? dau(kv, 2) + 'R' : '—', n ? 'TB ' + dau(tong / n) + ' USDT' : ''],
+    ['TB lệnh thắng', th.length ? '<span class="up">+' + so(lai / th.length) + '</span>' : '—', 'TB lệnh thua ' + (tu.length ? '<span class="dn">' + so(lo / tu.length) + '</span>' : '—')],
+    ['Sụt giảm tối đa', '<span class="' + (mdd < 0 ? 'dn' : '') + '">' + so(mdd) + '</span>', 'Từ đỉnh lãi cộng dồn'],
+    ['Phí + funding', '<span class="dn">' + so(-phi + fund) + '</span>', 'Phí ' + so(phi) + ' · funding ' + dau(fund)],
+    ['Tuân thủ kỷ luật', n ? so(dung.length / n * 100, 0) + '%' : '—', dung.length + ' / ' + n + ' lệnh đúng quy tắc'],
+  ].map(([k1, v, s]) => '<div><span class="k">' + k1 + '</span><span class="v num">' + v + '</span><span class="s">' + s + '</span></div>').join('');
+  const nhom = (a) => { const p = a.reduce((x, l) => x + l.pnl, 0); return '<span class="v ' + cls(p) + '">' + dau(p) + '</span><span class="note">' + a.length + ' lệnh · thắng ' + (a.length ? so(a.filter(l => l.pnl > 0).length / a.length * 100, 0) : 0) + '%</span>'; };
+  $('kl2').innerHTML = '<div class="a"><span class="note"><b>Đúng kỷ luật</b></span>' + nhom(dung) + '</div><div class="b"><span class="note"><b>Phá kỷ luật</b></span>' + nhom(pha) + '</div>';
+  const pp = pha.reduce((x, l) => x + l.pnl, 0);
+  $('klNote').textContent = !pha.length ? (n ? 'Không có lệnh phá kỷ luật trong kỳ.' : '') : pp < 0 ? 'Phá kỷ luật đã lấy của bạn ' + so(-pp) + ' USDT trong kỳ này.' : 'Lệnh phá kỷ luật đang có lãi — may mắn, không phải lợi thế.';
+  const theo = (key) => { const m = new Map(); ds.forEach(l => m.set(key(l), (m.get(key(l)) || 0) + l.pnl)); return [...m]; };
+  const zrows = (arr, lb) => { if (!arr.length) return '<span class="mu">—</span>'; const mx = Math.max(...arr.map(a => Math.abs(a[1]))) || 1;
+    return arr.map(([k1, v]) => '<div class="rw"><span class="lb">' + esc(lb(k1)) + '</span><div class="zb"><span>' + (v < 0 ? '<i class="n" style="width:' + (-v / mx * 100) + '%"></i>' : '') + '</span><span>' + (v > 0 ? '<i class="p" style="width:' + (v / mx * 100) + '%"></i>' : '') + '</span></div><span class="r num ' + cls(v) + '" style="text-align:right">' + dau(v) + '</span></div>').join(''); };
+  $('theoNgay').innerHTML = zrows(theo(l => ngayKey(new Date(l.dong_luc))).slice(-14).reverse(), k1 => k1.slice(8) + '/' + k1.slice(5, 7));
+  $('theoCap').innerHTML = zrows(theo(l => l.symbol).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 8), ngan);
+  const lm = new Map(); ds.forEach(l => (l.vi_pham || []).forEach(x => { const k1 = nhomLoi(x); lm.set(k1, (lm.get(k1) || 0) + 1); }));
+  $('loi').innerHTML = lm.size ? [...lm].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k1, v]) => '<div class="rw" style="grid-template-columns:minmax(0,1fr) 4em"><span>' + esc(k1) + '</span><span class="num" style="text-align:right">' + v + ' lần</span></div>').join('') : '<span class="mu">Không có lỗi nào được ghi.</span>';
+  veDuong(ds);
+}
+const NHOM = [[/^Rủi ro /, 'Rủi ro vượt mức'], [/^Đòn bẩy /, 'Đòn bẩy vượt giới hạn'], [/^R:R /, 'R:R thấp hơn tối thiểu'], [/^Checklist/, 'Checklist chưa đủ'], [/^Thua \d+ lệnh/, 'Vào lệnh trong giờ nghỉ'], [/^Đã đủ \d+ lệnh/, 'Vượt số lệnh mỗi ngày'], [/^Đang mở \d+ lệnh/, 'Vượt số lệnh mở cùng lúc'], [/^Đã chạm lỗ/, 'Vào lệnh sau khi chạm lỗ ngày'], [/^Đã đạt mục tiêu/, 'Vào lệnh sau khi đạt mục tiêu ngày']];
+const nhomLoi = x => (NHOM.find(([r]) => r.test(x)) || [0, x])[1];
+function nice(a, b, n) { const st = (b - a) / n, p = 10 ** Math.floor(Math.log10(st)), e = st / p, s = (e >= 5 ? 10 : e >= 2 ? 5 : e >= 1 ? 2 : 1) * p; const out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) out.push(+v.toFixed(10)); return out; }
+function veDuong(ds) {
+  const s = $('svgVon'), W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
+  if (!ds.length) { s.innerHTML = '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">Chưa có lệnh đóng trong kỳ này</text>'; return; }
+  const pts = [0]; let c = 0; ds.forEach(l => { c += l.pnl; pts.push(c); });
+  const mn = Math.min(0, ...pts), mx = Math.max(0, ...pts), pd = (mx - mn) * .1 || 1, y0 = mn - pd, y1 = mx + pd;
+  const m = {l: 58, r: 14, t: 14, b: 26}, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const X = i => m.l + iw * i / Math.max(1, pts.length - 1), Y = v => m.t + ih * (1 - (v - y0) / (y1 - y0));
+  const tk = nice(y0, y1, W < 520 ? 3 : 5), z = Y(0);
+  const line = pts.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join('');
+  const area = line + 'L' + X(pts.length - 1).toFixed(1) + ',' + z + 'L' + X(0) + ',' + z + 'Z';
+  const d1 = new Date(ds[0].dong_luc), d2 = new Date(ds[ds.length - 1].dong_luc);
+  let h = '<defs><clipPath id="cTren"><rect x="0" y="0" width="' + W + '" height="' + z + '"/></clipPath><clipPath id="cDuoi"><rect x="0" y="' + z + '" width="' + W + '" height="' + (H - z) + '"/></clipPath></defs>';
+  h += tk.map(v => '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 0 ? '#9AA88F' : '#EDF1E8') + '"/><text x="' + (m.l - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + so(v, Math.abs(tk[1] - tk[0]) < 1 ? 2 : 0) + '</text>').join('');
+  h += '<path d="' + area + '" fill="#0A9B63" fill-opacity=".16" clip-path="url(#cTren)"/><path d="' + area + '" fill="#E0344A" fill-opacity=".16" clip-path="url(#cDuoi)"/>';
+  h += '<path d="' + line + '" fill="none" stroke="#13200B" stroke-width="2" stroke-linejoin="round"/>';
+  if (pts.length <= 300) h += ds.map((l, i) => (l.vi_pham || []).length ? '<circle cx="' + X(i + 1) + '" cy="' + Y(pts[i + 1]) + '" r="4.5" fill="#fff" stroke="#E0344A" stroke-width="2.5"><title>' + esc(l.symbol + ' ' + dau(l.pnl)) + '</title></circle>' : '').join('');
+  const lx = X(pts.length - 1), ly = Y(c);
+  h += '<circle cx="' + lx + '" cy="' + ly + '" r="4" fill="#13200B"/><text x="' + (lx - 8) + '" y="' + (ly + (c >= 0 ? -10 : 18)) + '" text-anchor="end" style="font-weight:800;fill:' + (c >= 0 ? '#0A9B63' : '#E0344A') + ';paint-order:stroke;stroke:#fff;stroke-width:4px">' + dau(c) + ' USDT</text>';
+  h += '<text x="' + m.l + '" y="' + (H - 6) + '">' + d1.toLocaleDateString('vi-VN') + '</text><text x="' + (W - m.r) + '" y="' + (H - 6) + '" text-anchor="end">' + d2.toLocaleDateString('vi-VN') + '</text>';
+  s.innerHTML = h;
+}
+
+// ── Nhật ký ──
+function veNhatKy() {
+  const q = $('nSym').value.trim().toUpperCase(), tt = $('nTT').value, vp = $('nVP').value;
+  const ds = S.lenh.filter(l => (!q || l.symbol.includes(q) || (l.setup || '').toUpperCase().includes(q)) && (!tt || l.trang_thai === tt) && (vp === '' || ((l.vi_pham || []).length > 0) === (vp === '1')));
+  $('tbNk').innerHTML = ds.slice(0, nkSo).map(l => {
+    const v = l.vi_pham || [];
+    return '<tr><td class="num">' + hhmm(new Date(l.mo_luc)) + '</td><td><span class="sym">' + esc(ngan(l.symbol)) + '</span> <span class="tag ' + l.huong + '">' + (l.huong === 'long' ? 'L' : 'S') + ' ' + l.don_bay + 'x</span></td>'
+      + '<td class="r num">' + gia(l.symbol, l.gia_vao) + ' → ' + (l.gia_ra ? gia(l.symbol, l.gia_ra) : '<span class="mu">đang mở</span>') + '</td><td class="r num">' + so(l.so_luong, 8) + '</td>'
+      + '<td class="r num"><b class="' + cls(l.pnl) + '">' + (l.pnl != null ? dau(l.pnl) : '—') + '</b></td><td class="r num ' + cls(l.r) + '">' + (l.r != null ? dau(l.r, 2) : '—') + '</td>'
+      + '<td>' + (v.length ? '<span class="tag vp" title="' + esc(v.join('\n')) + '">⚠ ' + v.length + ' lỗi</span>' : '<span class="tag okk">Đúng</span>') + '</td>'
+      + '<td class="hide-s" style="max-width:260px">' + esc(l.setup || '') + (l.ghi_chu ? '<div class="mu" style="font-size:12px">' + esc(l.ghi_chu) + '</div>' : '') + (l.cam_xuc ? '<div class="mu" style="font-size:12px">Cảm xúc: ' + esc(l.cam_xuc) + '</div>' : '') + '</td>'
+      + '<td class="r" style="white-space:nowrap"><button class="ghost sm" data-sua="' + l.id + '">Sửa</button> <button class="x" data-xl="' + l.id + '" aria-label="Xóa lệnh">×</button></td></tr>';
+  }).join('') || '<tr><td colspan="9" class="empty">Chưa có lệnh nào. Lệnh đầu tiên ghi ở khung “Lệnh mới”.</td></tr>';
+  $('nkMore').innerHTML = ds.length > nkSo ? '<button class="ghost" type="button" id="bThem">Xem thêm (' + (ds.length - nkSo) + ')</button>' : '';
+}
+
+function veTatCa() { dungBangGia(); veChecklist(); vePanel(); veMo(); tinhLenh(); veTongKet(); veNhatKy(); }
+
+// ── Hộp thoại đóng / sửa ──
+function giaNay(s) { const p = P[s]; return p ? (p.c || p.mark) : null; }
+function moDong(id) {
+  const l = S.lenh.find(x => x.id === id); if (!l) return; dongId = id;
+  $('dDongT').textContent = 'Đóng ' + l.symbol + ' ' + (l.huong === 'long' ? 'Long' : 'Short');
+  const g = giaNay(l.symbol); $('dRa').value = g ? g.toFixed(pDec(l.symbol, g)) : '';
+  $('dLuc').value = dLocal(new Date()); $('dPhi').value = ''; $('dFund').value = 0; $('dCx').value = ''; $('dNote').value = '';
+  $('dVp').innerHTML = S.vi_pham_dong.map(x => '<label class="ck"><input type="checkbox" value="' + esc(x) + '"><span>' + esc(x) + '</span></label>').join('');
+  xemDong(); $('dDong').showModal();
+}
+function xemDong() {
+  const l = S.lenh.find(x => x.id === dongId); if (!l) return; const ra = num($('dRa').value);
+  if (!ra) { $('dPrev').textContent = 'Nhập giá ra để xem lãi/lỗ'; return; }
+  const phi = num($('dPhi').value) ?? (l.gia_vao + ra) * l.so_luong * S.qt.phi_taker / 100, fund = num($('dFund').value) || 0;
+  const p = (l.huong === 'long' ? ra - l.gia_vao : l.gia_vao - ra) * l.so_luong - phi + fund;
+  $('dPrev').innerHTML = 'Lãi/lỗ ròng <b class="' + cls(p) + '">' + dau(p) + ' USDT</b>' + (l.rui_ro ? ' · <b class="' + cls(p) + '">' + dau(p / l.rui_ro, 2) + 'R</b>' : '') + '<br><span class="mu">Phí ' + so(phi, 4) + (fund ? ' · funding ' + dau(fund, 4) : '') + '</span>';
+}
+function moSua(id) {
+  const l = id ? S.lenh.find(x => x.id === id) : null; suaId = id || null;
+  $('dSuaT').textContent = l ? 'Sửa lệnh ' + l.symbol : 'Ghi lệnh cũ (đã đóng)';
+  const dong = !l || l.trang_thai === 'dong';
+  document.querySelectorAll('.sDong').forEach(e => e.style.display = dong ? '' : 'none');
+  $('sRa').required = dong;
+  const set = (i, v) => $(i).value = v ?? '';
+  set('sSym', l ? l.symbol : $('fSym').value); set('sHuong', l ? l.huong : 'long'); set('sVao', l?.gia_vao); set('sKl', l?.so_luong); set('sSl', l?.sl); set('sTp', l?.tp); set('sLev', l ? l.don_bay : 5);
+  set('sMo', dLocal(l ? new Date(l.mo_luc) : new Date(Date.now() - 36e5))); set('sRa', l?.gia_ra); set('sDongLuc', dLocal(l && l.dong_luc ? new Date(l.dong_luc) : new Date()));
+  set('sPhi', l ? l.phi : ''); set('sFund', l ? l.funding : 0); set('sSetup', l?.setup); set('sNote', l?.ghi_chu);
+  const co = new Set(l ? l.vi_pham || [] : []);
+  $('sVp').innerHTML = S.vi_pham_dong.map(x => '<label class="ck"><input type="checkbox" value="' + esc(x) + '"' + (co.has(x) ? ' checked disabled' : '') + '><span>' + esc(x) + '</span></label>').join('');
+  $('dSua').showModal();
+}
+
+// ── Sự kiện ──
+$('fHuong').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; huong = b.dataset.h; $('fHuong').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); tinhLenh(); });
+['fVao', 'fSl', 'fTp', 'fLev', 'fRui', 'fSetup'].forEach(i => $(i).addEventListener('input', tinhLenh));
+$('fKl').addEventListener('input', () => { klTay = $('fKl').value !== ''; tinhLenh(); });
+$('fSym').addEventListener('change', () => { try { localStorage.setItem('fx_sym', $('fSym').value); } catch (e) {} $('fVao').value = ''; $('fSl').value = ''; $('fTp').value = ''; klTay = false; veGia(true); tinhLenh(); });
+$('ckl').addEventListener('change', tinhLenh);
+$('bLayGia').addEventListener('click', () => { const s = $('fSym').value, g = giaNay(s); if (g) { $('fVao').value = g.toFixed(pDec(s, g)); tinhLenh(); } else toast('Chưa có giá ' + s, true); });
+$('fLenh').addEventListener('submit', e => { e.preventDefault(); tinhLenh(); if (!lenhCho || !lenhCho.d.gia_vao) return toast('Chưa có giá vào', true); if (!lenhCho.d.so_luong) return toast('Chưa có khối lượng', true); if (lenhCho.v.length) moPha(lenhCho.v); else guiLenh(false); });
+$('dPha').addEventListener('close', () => { clearInterval(phaT); if ($('dPha').returnValue === 'ok') guiLenh(true); });
+$('tbGia').addEventListener('click', e => {
+  const x = e.target.closest('[data-xoa]'); if (x) { e.stopPropagation(); luuDs(S.qt.watchlist.filter(s => s !== x.dataset.xoa)); return; }
+  const tr = e.target.closest('tr[data-s]'); if (!tr) return;
+  if ($('fSym').value !== tr.dataset.s) { $('fSym').value = tr.dataset.s; $('fSym').dispatchEvent(new Event('change')); }
+  $('fLenh').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+});
+$('fThem').addEventListener('submit', e => {
+  e.preventDefault(); let s = $('iThem').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!s) return;
+  if (!/USDT$|USDC$/.test(s) && Object.keys(SAN).length && !SAN[s] && SAN[s + 'USDT']) s += 'USDT';
+  if (Object.keys(SAN).length && !SAN[s]) return toast('Không có hợp đồng vĩnh cửu ' + s + ' trên Binance Futures', true);
+  if (S.qt.watchlist.includes(s)) return toast(s + ' đã có trong bảng');
+  $('iThem').value = ''; luuDs([...S.qt.watchlist, s]);
+});
+async function luuDs(ds) {
+  if (!ds.length) return toast('Bảng giá cần ít nhất 1 cặp', true);
+  try { await api('POST', '/quy-tac', {...S.qt, ...(S.cho ? S.cho.gia_tri : {}), watchlist: ds}); } catch (e) { if (e.message !== 'auth') toast(loiTxt(e), true); }
+}
+const banDo = e => { const d = e.target.closest('[data-dong]'), s = e.target.closest('[data-sua]'), x = e.target.closest('[data-xl]');
+  if (d) moDong(+d.dataset.dong); else if (s) moSua(+s.dataset.sua);
+  else if (x && confirm('Xóa lệnh này khỏi nhật ký? Không hoàn tác được.')) api('DELETE', '/lenh/' + x.dataset.xl).then(() => toast('Đã xóa lệnh')).catch(er => toast(loiTxt(er), true)); };
+$('tbMo').addEventListener('click', banDo); $('tbNk').addEventListener('click', banDo);
+['dRa', 'dPhi', 'dFund'].forEach(i => $(i).addEventListener('input', xemDong));
+$('dRaGia').addEventListener('click', () => { const l = S.lenh.find(x => x.id === dongId); const g = l && giaNay(l.symbol); if (g) { $('dRa').value = g.toFixed(pDec(l.symbol, g)); xemDong(); } });
+$('fDong').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
+  const body = {gia_ra: num($('dRa').value), phi: num($('dPhi').value), funding: num($('dFund').value) || 0, dong_luc: isoTu($('dLuc').value), cam_xuc: $('dCx').value || null, ghi_chu: $('dNote').value.trim() || null, vi_pham_dong: [...$('dVp').querySelectorAll('input:checked')].map(i => i.value)};
+  try { await api('POST', '/lenh/' + dongId + '/dong', body); $('dDong').close(); toast('Đã đóng lệnh'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
+});
+$('fSua').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
+  const l = suaId ? S.lenh.find(x => x.id === suaId) : null, dong = !l || l.trang_thai === 'dong';
+  const body = {symbol: $('sSym').value, huong: $('sHuong').value, gia_vao: num($('sVao').value), so_luong: num($('sKl').value), sl: num($('sSl').value), tp: num($('sTp').value), don_bay: num($('sLev').value), mo_luc: isoTu($('sMo').value), setup: $('sSetup').value.trim() || null, ghi_chu: $('sNote').value.trim() || null};
+  if (dong) Object.assign(body, {gia_ra: num($('sRa').value), dong_luc: isoTu($('sDongLuc').value), phi: num($('sPhi').value), funding: num($('sFund').value) || 0, vi_pham_dong: [...$('sVp').querySelectorAll('input:checked:not(:disabled)')].map(i => i.value)});
+  try { if (l) await api('PUT', '/lenh/' + l.id, body); else await api('POST', '/lenh', {...body, lich_su: true}); $('dSua').close(); toast(l ? 'Đã lưu' : 'Đã ghi lệnh cũ'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
+});
+$('bNhapCu').addEventListener('click', () => moSua(null));
+document.addEventListener('click', e => { const b = e.target.closest('[data-close]'); if (b) b.closest('dialog').close('cancel'); });
+$('bQuyTac').addEventListener('click', () => {
+  const f = $('fQt'), q = {...S.qt, ...(S.cho ? S.cho.gia_tri : {})};
+  for (const el of f.elements) if (el.name) el.value = el.name === 'checklist' ? q.checklist.join('\n') : q[el.name];
+  $('dQt').showModal();
+});
+$('fQt').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
+  const b = {watchlist: S.qt.watchlist}; for (const el of $('fQt').elements) if (el.name) b[el.name] = el.name === 'checklist' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : num(el.value);
+  try { await api('POST', '/quy-tac', b); $('dQt').close(); toast(S.cho ? 'Đã lưu. Phần nới lỏng áp dụng từ 00:00 ngày mai' : 'Đã lưu quy tắc'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
+});
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ky = b.dataset.k; $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); veTongKet(); });
+['nSym', 'nTT', 'nVP'].forEach(i => $(i).addEventListener('input', () => { nkSo = 40; veNhatKy(); }));
+$('nkMore').addEventListener('click', e => { if (e.target.id === 'bThem') { nkSo += 40; veNhatKy(); } });
+$('bCsv').addEventListener('click', () => {
+  const h = ['id', 'symbol', 'huong', 'trang_thai', 'mo_luc', 'dong_luc', 'gia_vao', 'sl', 'tp', 'gia_ra', 'so_luong', 'don_bay', 'rui_ro', 'phi', 'funding', 'pnl', 'r', 'setup', 'cam_xuc', 'ghi_chu', 'vi_pham'];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = S.lenh.map(l => h.map(k => q(k === 'vi_pham' ? (l.vi_pham || []).join(' | ') : l[k])).join(','));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + [h.join(','), ...rows].join('\n')], {type: 'text/csv'}));
+  a.download = 'nhat-ky-futures-' + ngayKey(new Date()) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+const roVon = new ResizeObserver(() => veDuong(locKy(ky))); roVon.observe($('svgVon'));
+
+// Mỗi giây: đếm ngược khóa/funding. Mỗi phút: lấy lại trạng thái từ máy chủ (qua ngày, hết giờ nghỉ…).
+setInterval(() => {
+  vePanel(); veGia();
+  if (ws && cuoi && Date.now() - cuoi > 20000) { cuoi = 0; moWs(); }
+}, 1000);
+setInterval(() => api('GET', '/du-lieu').catch(() => {}), 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { api('GET', '/du-lieu').catch(() => {}); if (!ws && !restT) moWs(); } });
+
+$('fRui').value = S.qt.rui_ro_lenh;
+$('fLev').value = Math.min(5, S.qt.don_bay_max);
+veTatCa();
+moWs();
+napSan();
+}
+</script>
+</body>
+</html>

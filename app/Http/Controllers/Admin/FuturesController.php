@@ -1,0 +1,222 @@
+<?php
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\FuturesLenh;
+use App\Services\FuturesKyLuat;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Trang "Kỷ luật Futures" (/admin/futures). Giá chạy trực tiếp ở trình duyệt (WebSocket Binance),
+ * máy chủ chỉ giữ nhật ký lệnh + quy tắc và là nơi chốt cuối: lệnh phá quy tắc bị trả 422
+ * kèm danh sách vi phạm, trừ khi người dùng xác nhận ghi lại (chap_nhan=1) — khi đó lệnh mang dấu vi phạm.
+ */
+class FuturesController extends Controller
+{
+    public function __construct(private FuturesKyLuat $kl) {}
+
+    public function index()
+    {
+        return response()->view('admin.futures.index', ['duLieu' => $this->goi()])
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function duLieu(): JsonResponse
+    {
+        return response()->json($this->goi());
+    }
+
+    public function luuQuyTac(Request $req): JsonResponse
+    {
+        $d = $req->validate([
+            'von'            => 'required|numeric|gt:0|max:1000000000',
+            'rui_ro_lenh'    => 'required|numeric|min:0.05|max:100',
+            'lo_ngay'        => 'required|numeric|min:0.1|max:100',
+            'lenh_ngay'      => 'required|integer|min:1|max:200',
+            'lenh_mo_max'    => 'required|integer|min:1|max:50',
+            'don_bay_max'    => 'required|integer|min:1|max:125',
+            'rr_min'         => 'required|numeric|min:0|max:20',
+            'thua_lien_tiep' => 'required|integer|min:1|max:20',
+            'nghi_phut'      => 'required|integer|min:0|max:1440',
+            'muc_tieu_ngay'  => 'required|numeric|min:0|max:1000',
+            'phi_taker'      => 'required|numeric|min:0|max:1',
+            'checklist'      => 'present|array|max:12',
+            'checklist.*'    => 'required|string|max:120',
+            'watchlist'      => 'required|array|min:1|max:20',
+            'watchlist.*'    => ['required', 'string', 'regex:/^[A-Z0-9]{2,25}$/'],
+        ]);
+        foreach (['lenh_ngay', 'lenh_mo_max', 'don_bay_max', 'thua_lien_tiep', 'nghi_phut'] as $k) $d[$k] = (int) $d[$k];
+        foreach (['von', 'rui_ro_lenh', 'lo_ngay', 'rr_min', 'muc_tieu_ngay', 'phi_taker'] as $k) $d[$k] = (float) $d[$k];
+        $d['checklist'] = array_values(array_unique(array_map('trim', $d['checklist'])));
+        $d['watchlist'] = array_values(array_unique($d['watchlist']));
+        $this->kl->luu($d);
+        return response()->json($this->goi());
+    }
+
+    public function taoLenh(Request $req): JsonResponse
+    {
+        $req->merge(['symbol' => strtoupper(trim((string) $req->input('symbol')))]);
+        $lichSu = $req->boolean('lich_su');
+        $d = $req->validate($this->luatLenh() + [
+            'checklist'      => 'nullable|array',
+            'checklist.*'    => 'string',
+            'chap_nhan'      => 'nullable|boolean',
+            'lich_su'        => 'nullable|boolean',
+            'gia_ra'         => [Rule::requiredIf($lichSu), 'nullable', 'numeric', 'gt:0'],
+            'phi'            => 'nullable|numeric|min:0',
+            'funding'        => 'nullable|numeric',
+            'dong_luc'       => 'nullable|date',
+            'vi_pham_dong'   => 'nullable|array',
+            'vi_pham_dong.*' => [Rule::in(FuturesKyLuat::VI_PHAM_DONG)],
+        ]);
+        $qt = $this->kl->quyTac()['qt'];
+
+        $viPham = [];
+        if (!$lichSu) {
+            $viPham = $this->kl->kiemLenh($qt, $this->kl->trangThai($qt), $d);
+            if ($viPham && !$req->boolean('chap_nhan')) {
+                return response()->json(['message' => 'Lệnh phá kỷ luật', 'vi_pham' => $viPham], 422);
+            }
+        }
+
+        $l = new FuturesLenh();
+        $this->ganLenh($l, $d, $qt);
+        $l->vi_pham    = $viPham;
+        $l->mo_luc     = $lichSu && !empty($d['mo_luc']) ? $this->gio($d['mo_luc']) : now();
+        $l->trang_thai = 'mo';
+        if ($lichSu) $this->chot($l, $d, $qt);
+        $l->save();
+
+        return response()->json($this->goi() + ['id' => $l->id], 201);
+    }
+
+    public function dongLenh(Request $req, FuturesLenh $lenh): JsonResponse
+    {
+        if ($lenh->trang_thai !== 'mo') return response()->json(['message' => 'Lệnh đã đóng trước đó'], 422);
+        $d = $req->validate([
+            'gia_ra'         => 'required|numeric|gt:0',
+            'phi'            => 'nullable|numeric|min:0',
+            'funding'        => 'nullable|numeric',
+            'dong_luc'       => 'nullable|date',
+            'cam_xuc'        => 'nullable|string|max:30',
+            'ghi_chu'        => 'nullable|string|max:2000',
+            'vi_pham_dong'   => 'nullable|array',
+            'vi_pham_dong.*' => [Rule::in(FuturesKyLuat::VI_PHAM_DONG)],
+        ]);
+        foreach (['cam_xuc', 'ghi_chu'] as $k) if (array_key_exists($k, $d)) $lenh->$k = $d[$k];
+        $this->chot($lenh, $d, $this->kl->quyTac()['qt']);
+        $lenh->save();
+        return response()->json($this->goi());
+    }
+
+    /** Sửa lỗi nhập liệu. Vi phạm lúc vào giữ nguyên (chỉ được khai thêm). */
+    public function suaLenh(Request $req, FuturesLenh $lenh): JsonResponse
+    {
+        $req->merge(['symbol' => strtoupper(trim((string) $req->input('symbol')))]);
+        $d = $req->validate($this->luatLenh() + [
+            'gia_ra'         => [Rule::requiredIf($lenh->trang_thai === 'dong'), 'nullable', 'numeric', 'gt:0'],
+            'phi'            => 'nullable|numeric|min:0',
+            'funding'        => 'nullable|numeric',
+            'dong_luc'       => 'nullable|date',
+            'vi_pham_dong'   => 'nullable|array',
+            'vi_pham_dong.*' => [Rule::in(FuturesKyLuat::VI_PHAM_DONG)],
+        ]);
+        $qt = $this->kl->quyTac()['qt'];
+        $this->ganLenh($lenh, $d, $qt);
+        if (!empty($d['mo_luc'])) $lenh->mo_luc = $this->gio($d['mo_luc']);
+        if ($lenh->trang_thai === 'dong') {
+            $d['dong_luc'] ??= $lenh->dong_luc;
+            $this->chot($lenh, $d, $qt);
+        }
+        $lenh->save();
+        return response()->json($this->goi());
+    }
+
+    public function xoaLenh(FuturesLenh $lenh): JsonResponse
+    {
+        $lenh->delete();
+        return response()->json($this->goi());
+    }
+
+    // ───────────────────────────────────────────────
+
+    private function luatLenh(): array
+    {
+        return [
+            'symbol'   => ['required', 'string', 'regex:/^[A-Z0-9]{2,25}$/'],
+            'huong'    => 'required|in:long,short',
+            'gia_vao'  => 'required|numeric|gt:0',
+            'sl'       => 'nullable|numeric|gt:0',
+            'tp'       => 'nullable|numeric|gt:0',
+            'so_luong' => 'required|numeric|gt:0',
+            'don_bay'  => 'required|integer|min:1|max:125',
+            'setup'    => 'nullable|string|max:160',
+            'cam_xuc'  => 'nullable|string|max:30',
+            'ghi_chu'  => 'nullable|string|max:2000',
+            'mo_luc'   => 'nullable|date',
+        ];
+    }
+
+    private function ganLenh(FuturesLenh $l, array $d, array $qt): void
+    {
+        $l->fill([
+            'symbol'   => $d['symbol'],
+            'huong'    => $d['huong'],
+            'gia_vao'  => (float) $d['gia_vao'],
+            'sl'       => isset($d['sl']) ? (float) $d['sl'] : null,
+            'tp'       => isset($d['tp']) ? (float) $d['tp'] : null,
+            'so_luong' => (float) $d['so_luong'],
+            'don_bay'  => (int) $d['don_bay'],
+        ]);
+        foreach (['setup', 'cam_xuc', 'ghi_chu'] as $k) if (array_key_exists($k, $d)) $l->$k = $d[$k];
+        $long = $l->huong === 'long';
+        $slDung = $l->sl !== null && ($long ? $l->sl < $l->gia_vao : $l->sl > $l->gia_vao);
+        $l->rui_ro = $slDung ? round(FuturesKyLuat::ruiRo($l->gia_vao, $l->sl, $l->so_luong, $qt['phi_taker']), 6) : null;
+    }
+
+    /** Đóng lệnh: phí bỏ trống thì tự tính theo phí taker 2 chiều. */
+    private function chot(FuturesLenh $l, array $d, array $qt): void
+    {
+        $ra   = (float) $d['gia_ra'];
+        $phi  = isset($d['phi']) && $d['phi'] !== '' ? (float) $d['phi'] : FuturesKyLuat::phi($l->gia_vao, $ra, $l->so_luong, $qt['phi_taker']);
+        $fund = (float) ($d['funding'] ?? 0);
+        $pnl  = FuturesKyLuat::pnl($l->huong, $l->gia_vao, $ra, $l->so_luong, $phi, $fund);
+        $dong = !empty($d['dong_luc']) ? $this->gio($d['dong_luc']) : now();
+        if ($l->mo_luc && $dong < $l->mo_luc) {
+            throw ValidationException::withMessages(['dong_luc' => 'Giờ đóng phải sau giờ mở lệnh']);
+        }
+        $l->fill([
+            'trang_thai' => 'dong',
+            'gia_ra'     => $ra,
+            'phi'        => round($phi, 6),
+            'funding'    => round($fund, 6),
+            'pnl'        => round($pnl, 6),
+            'r'          => $l->rui_ro > 0 ? round($pnl / $l->rui_ro, 4) : null,
+            'dong_luc'   => $dong,
+            'vi_pham'    => array_values(array_unique(array_merge($l->vi_pham ?? [], $d['vi_pham_dong'] ?? []))),
+        ]);
+    }
+
+    /** Giờ từ trình duyệt (ISO có múi giờ, hoặc giờ trơn = giờ Việt Nam) -> giờ app để so sánh/lưu đúng. */
+    private function gio($v): Carbon
+    {
+        return Carbon::parse($v, config('app.timezone'))->setTimezone(config('app.timezone'));
+    }
+
+    private function goi(): array
+    {
+        ['qt' => $qt, 'cho' => $cho] = $this->kl->quyTac();
+        return [
+            'qt'           => $qt,
+            'cho'          => $cho,
+            'tt'           => $this->kl->trangThai($qt),
+            'lenh'         => FuturesLenh::orderByDesc('mo_luc')->orderByDesc('id')->get(),
+            'vi_pham_dong' => FuturesKyLuat::VI_PHAM_DONG,
+            'mmr'          => FuturesKyLuat::MMR,
+        ];
+    }
+}

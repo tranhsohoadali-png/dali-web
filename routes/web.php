@@ -322,4 +322,15 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
     Route::post('settings/sizes', [SettingsController::class, 'updateSizes'])->name('settings.sizes');
     Route::post('settings/sizes/add', [SettingsController::class, 'addSize'])->name('settings.sizes.add');
     Route::delete('settings/sizes/{size}', [SettingsController::class, 'deleteSize'])->name('settings.sizes.delete');
+
+    // ─── Kỷ luật Futures: bảng giá Binance trực tiếp + nhật ký lệnh + khóa theo quy tắc ───
+    Route::prefix('futures')->name('futures.')->controller(\App\Http\Controllers\Admin\FuturesController::class)->group(function () {
+        Route::get('/',                'index')->name('index');
+        Route::get('du-lieu',          'duLieu')->name('du-lieu');
+        Route::post('quy-tac',         'luuQuyTac')->name('quy-tac');
+        Route::post('lenh',            'taoLenh')->name('lenh.tao');
+        Route::post('lenh/{lenh}/dong', 'dongLenh')->name('lenh.dong');
+        Route::put('lenh/{lenh}',      'suaLenh')->name('lenh.sua');
+        Route::delete('lenh/{lenh}',   'xoaLenh')->name('lenh.xoa');
+    });
 });
