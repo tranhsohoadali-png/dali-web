@@ -228,7 +228,11 @@ class FuturesController extends Controller
         $pnl  = FuturesKyLuat::pnl($l->huong, $l->gia_vao, $ra, $l->so_luong, $phi, $fund);
         $dong = !empty($d['dong_luc']) ? $this->gio($d['dong_luc']) : now();
         if ($l->mo_luc && $dong < $l->mo_luc) {
-            throw ValidationException::withMessages(['dong_luc' => 'Giờ đóng phải sau giờ mở lệnh']);
+            // Ô giờ trên trình duyệt chỉ chính xác tới phút: đóng cùng phút với lúc mở là hợp lệ
+            if ($dong < $l->mo_luc->copy()->startOfMinute()) {
+                throw ValidationException::withMessages(['dong_luc' => 'Giờ đóng phải sau giờ mở lệnh']);
+            }
+            $dong = now()->between($l->mo_luc, $l->mo_luc->copy()->startOfMinute()->addMinute()) ? now() : $l->mo_luc->copy();
         }
         $l->fill([
             'trang_thai' => 'dong',

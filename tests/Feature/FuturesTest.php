@@ -229,4 +229,18 @@ class FuturesTest extends TestCase
         $this->assertSame(0, $r->json('cho.gia_tri.gio_chot'));
         $this->assertEquals(5, $r->json('qt.lo_thang'));            // siết lỗ tháng: áp dụng ngay
     }
+
+    /** Ô giờ trên điện thoại chỉ tới phút: mở 10:15:40, đóng nhập "10:15" vẫn hợp lệ; "10:14" thì không. */
+    public function test_dong_lenh_cung_phut_voi_luc_mo(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-11 10:15:40', config('app.timezone')));
+        $id = $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan())->assertCreated()->json('id');
+        $this->travel(5)->seconds();
+        $this->admin()->postJson("/admin/futures/lenh/$id/dong", ['gia_ra' => 100500, 'dong_luc' => '2026-12-11T10:14:00+07:00'])
+            ->assertStatus(422)->assertJsonValidationErrors('dong_luc');
+        $this->admin()->postJson("/admin/futures/lenh/$id/dong", ['gia_ra' => 100500, 'dong_luc' => '2026-12-11T10:15:00+07:00'])->assertOk();
+        $l = FuturesLenh::findOrFail($id);
+        $this->assertSame('dong', $l->trang_thai);
+        $this->assertTrue($l->dong_luc->gte($l->mo_luc));
+    }
 }
