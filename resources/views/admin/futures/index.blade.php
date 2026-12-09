@@ -165,6 +165,8 @@ dialog form{display:grid;gap:12px;padding:18px 20px}
 .mst,.bnav,.l-ngan{display:none}
 button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .inl .pm{flex:none;min-width:46px;font-size:17px;font-weight:800}
+.klq{font-size:12px;font-weight:500;color:var(--ink3);min-height:1.2em}.klq b{color:var(--ink);font-weight:700}
+.chi-the{display:none}.kl2d{display:block;font-size:12px;color:var(--ink3)}
 @media(max-width:820px){
   :root{--nav:60px;--sb:env(safe-area-inset-bottom)}
   body:has(dialog[open]){overflow:hidden}
@@ -231,7 +233,7 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
   table.the td.hide-s{display:block}
   table.the td[data-l]::before{content:attr(data-l);display:block;font-size:11px;font-weight:600;color:var(--ink3);margin-bottom:1px;white-space:nowrap}
   table.the td.empty{grid-column:1/-1;text-align:center;padding:14px 0}
-  table.the .a-cap{grid-area:cap;align-self:center}table.the .a-pnl{grid-area:pnl;text-align:right}table.the .a-pnl b{font-size:18px}
+  table.the .a-cap{grid-area:cap;align-self:center}table.the .chi-the{display:block;font-size:12px;color:var(--ink3);margin-top:2px}table.the .a-pnl{grid-area:pnl;text-align:right}table.the .a-pnl b{font-size:18px}
   table.the .a-act{grid-area:act;display:flex;gap:8px;justify-content:flex-end;align-items:center}
   table.the .a-act .hide-s{display:block}
   table.the .a-vao{grid-area:vao}table.the .a-mark{grid-area:mark}table.the .a-sltp{grid-area:sltp}table.the .a-cach{grid-area:cach}
@@ -293,7 +295,7 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
             <label class="f">Stop Loss<input type="text" id="fSl" enterkeyhint="next" inputmode="decimal"></label>
             <label class="f">Take Profit<input type="text" id="fTp" enterkeyhint="next" inputmode="decimal"></label>
             <label class="f">Rủi ro (% vốn)<input type="text" id="fRui" enterkeyhint="next" inputmode="decimal"></label>
-            <label class="f">Khối lượng vào<input type="text" id="fKl" enterkeyhint="next" inputmode="decimal" placeholder="Trống = theo đề xuất"></label>
+            <label class="f">Kích thước (USDT)<input type="text" id="fKl" enterkeyhint="next" inputmode="decimal" placeholder="Trống = theo đề xuất"></label>
             <label class="f full">Lý do / setup<input id="fSetup" maxlength="160" enterkeyhint="done" placeholder="Ví dụ: Breakout H4 + retest, volume tăng"></label>
           </div>
           <div class="kq" id="kq"></div>
@@ -392,8 +394,8 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
   <div class="fg">
     <label class="f">Cặp<input id="sSym" required></label>
     <label class="f">Hướng<select id="sHuong"><option value="long">Long</option><option value="short">Short</option></select></label>
-    <label class="f">Giá vào<input inputmode="decimal" type="text" id="sVao" required></label>
-    <label class="f">Khối lượng<input inputmode="decimal" type="text" id="sKl" required></label>
+    <label class="f" style="align-self:start">Giá vào<input inputmode="decimal" type="text" id="sVao" required></label>
+    <label class="f" style="align-self:start">Kích thước (USDT)<input inputmode="decimal" type="text" id="sKl" required placeholder="Như trên Binance"><span class="klq" id="sKlQ"></span></label>
     <label class="f">Stop Loss<input inputmode="decimal" type="text" id="sSl"></label>
     <label class="f">Take Profit<input inputmode="decimal" type="text" id="sTp"></label>
     <label class="f">Đòn bẩy<input inputmode="numeric" id="sLev" type="number" min="1" max="125" required></label>
@@ -494,6 +496,8 @@ const num = v => {
 const DT = matchMedia('(max-width: 820px)'), CHAM = matchMedia('(pointer: coarse)');
 const pDec = (s, x) => SAN[s] ? SAN[s][0] : (x >= 1000 ? 2 : x >= 10 ? 3 : x >= 1 ? 4 : x >= 0.01 ? 5 : 7);
 const qDec = (s, x) => SAN[s] ? SAN[s][1] : (x >= 5000 ? 3 : x >= 100 ? 2 : x >= 1 ? 1 : 0);
+// Kích thước USDT -> số coin, làm tròn theo bước khối lượng (BTC: 0,001)
+const quyKl = (usdt, gia, s) => { if (!(usdt > 0) || !(gia > 0)) return null; const m = 10 ** qDec(s, gia), q = Math.round(usdt / gia * m) / m; return q > 0 ? q : null; };
 const gia = (s, x) => x ? so(x, pDec(s, x)) : '—';
 const ngan = s => s.replace(/USDT$|USDC$/, '');
 const TEN_TS = {XAUUSDT: 'Vàng', XAGUSDT: 'Bạc', PAXGUSDT: 'Vàng token'};
@@ -508,7 +512,7 @@ const ngayGd = d => ngayKey(lui(d));
 const thangKey = d => ngayGd(d).slice(0, 7);
 const dem = ms => { if (ms <= 0) return '0:00'; const s = Math.floor(ms / 1000), ng = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (ng ? ng + ' ngày ' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') : h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
 
-let dongMd = '', huong = 'long', klTay = false, ky = '30', nkSo = 40, lenhCho = null, dongId = null, suaId = null;
+let suaKl0 = '', dongMd = '', huong = 'long', klTay = false, ky = '30', nkSo = 40, lenhCho = null, dongId = null, suaId = null;
 
 function toast(t, loi) { const e = $('toast'); e.textContent = t; e.className = 'toast on' + (loi ? ' loi' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => e.className = 'toast', 3200); }
 
@@ -646,7 +650,7 @@ async function napSan() {
 function docLenh() {
   const s = $('fSym').value, p = P[s] || {};
   const vao = num($('fVao').value) ?? p.c ?? null;
-  return {symbol: s, huong, gia_vao: vao, sl: num($('fSl').value), tp: num($('fTp').value), don_bay: Math.max(1, Math.round(num($('fLev').value) || 1)), rui: num($('fRui').value) ?? S.qt.rui_ro_lenh, so_luong: num($('fKl').value), setup: $('fSetup').value.trim(), checklist: [...$('ckl').querySelectorAll('input:checked')].map(i => i.value)};
+  return {symbol: s, huong, gia_vao: vao, sl: num($('fSl').value), tp: num($('fTp').value), don_bay: Math.max(1, Math.round(num($('fLev').value) || 1)), rui: num($('fRui').value) ?? S.qt.rui_ro_lenh, so_luong: klTay ? quyKl(num($('fKl').value), vao, s) : null, setup: $('fSetup').value.trim(), checklist: [...$('ckl').querySelectorAll('input:checked')].map(i => i.value)};
 }
 function kiem(d) {
   const q = S.qt, t = S.tt, v = khoaCon().map(k => k.text), long = d.huong === 'long', vao = d.gia_vao, sl = d.sl, tp = d.tp, lev = d.don_bay, qty = d.so_luong || 0, f = q.phi_taker / 100;
@@ -679,7 +683,7 @@ function tinhLenh() {
   const R = S.tt.von_hien_tai * d.rui / 100;
   const qd = qDec(d.symbol, vao), m = 10 ** qd;
   const goiY = slDung ? Math.floor(R / (Math.abs(vao - d.sl) + (vao + d.sl) * f) * m) / m : null;
-  if (!klTay) { $('fKl').value = goiY ? goiY.toFixed(qd) : ''; d.so_luong = goiY; }
+  if (!klTay) { $('fKl').value = goiY ? (goiY * vao).toFixed(2) : ''; d.so_luong = goiY; }
   const qty = d.so_luong || 0, noti = vao * qty, kyQuy = noti / d.don_bay;
   const rui = slDung ? Math.abs(vao - d.sl) * qty + (vao + d.sl) * qty * f : null;
   const laiTp = d.tp != null ? ((long ? d.tp - vao : vao - d.tp) * qty - (vao + d.tp) * qty * f) : null;
@@ -687,7 +691,7 @@ function tinhLenh() {
   const liq = long ? vao * (1 - 1 / d.don_bay + S.mmr) : vao * (1 + 1 / d.don_bay - S.mmr);
   const base = ngan(d.symbol);
   $('kq').innerHTML = [
-    ['big', klTay ? 'Khối lượng đã nhập' + (goiY ? ' · đề xuất ' + so(goiY, qd) : '') : 'Khối lượng đề xuất', qty ? so(qty, 8) + ' ' + esc(base) + ' <span class="mu" style="font-size:15px;font-weight:600">≈ ' + so(noti) + ' USDT</span>' : (slDung ? '—' : 'Nhập Stop Loss để tính')],
+    ['big', klTay ? 'Kích thước đã nhập' + (goiY ? ' · đề xuất ' + so(goiY * vao, 0) + ' USDT' : '') : 'Khối lượng đề xuất', qty ? so(qty, 8) + ' ' + esc(base) + ' <span class="mu" style="font-size:15px;font-weight:600">≈ ' + so(noti) + ' USDT</span>' : (slDung ? '—' : 'Nhập Stop Loss để tính')],
     ['', 'Mất nếu chạm SL', rui != null ? '<span class="dn">−' + so(rui) + '</span>' : '—'],
     ['', 'Lãi tại TP', laiTp != null ? '<span class="' + cls(laiTp) + '">' + dau(laiTp) + '</span>' : '—'],
     ['', 'R:R', rr != null ? '1 : ' + so2(rr) : '—'],
@@ -698,7 +702,7 @@ function tinhLenh() {
   const v = kiem(d); lenhCho = {d, v};
   $('gate').innerHTML = v.length ? '<div class="gate bad"><b>Chưa đạt ' + v.length + ' quy tắc</b><ul>' + v.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="gate ok">Đạt mọi quy tắc — được vào lệnh</div>';
   const b = $('bVao'); b.textContent = v.length ? 'Ghi lệnh phá kỷ luật…' : 'Ghi lệnh vào'; b.className = 'btn' + (v.length ? ' red' : '');
-  $('fTom').innerHTML = (qty ? so(qty, 8) + ' ' + esc(base) + (rui != null ? ' · mất <span class="dn">−' + so(rui) + '</span> nếu chạm SL' : '') : 'Nhập Stop Loss để tính khối lượng')
+  $('fTom').innerHTML = (qty ? so(qty, 8) + ' ' + esc(base) + ' · ' + so(noti, 0) + ' USDT' + (rui != null ? ' · mất <span class="dn">−' + so(rui) + '</span> nếu chạm SL' : '') : klTay ? 'Kích thước quá nhỏ hoặc chưa có giá vào' : 'Nhập Stop Loss để tính khối lượng')
     + '<br>' + (v.length ? '<b class="dn">Chưa đạt ' + v.length + ' quy tắc</b>' : '<b class="up">Đạt mọi quy tắc</b>');
 }
 function veChecklist() {
@@ -732,9 +736,10 @@ function veMo() {
   $('tbMo').innerHTML = ds.map(l => {
     const p = P[l.symbol] || {}, g = p.mark || p.c, u = upnl(l), r = u != null && l.rui_ro ? u / l.rui_ro : null;
     const cach = g && l.sl ? (l.huong === 'long' ? (g - l.sl) / g : (l.sl - g) / g) * 100 : null;
-    return '<tr><td class="a-cap"><span class="sym">' + esc(ngan(l.symbol)) + '</span> <span class="tag ' + l.huong + '">' + (l.huong === 'long' ? 'Long' : 'Short') + ' ' + l.don_bay + 'x</span>' + ((l.vi_pham || []).length ? ' <span class="tag vp" title="' + esc(l.vi_pham.join('\n')) + '">⚠ ' + l.vi_pham.length + '</span>' : '') + '</td>'
+    const klTxt = so(l.so_luong, 8) + ' ' + esc(ngan(l.symbol)) + ' · ' + so(l.so_luong * (g || l.gia_vao)) + ' USDT';
+    return '<tr><td class="a-cap"><span class="sym">' + esc(ngan(l.symbol)) + '</span> <span class="tag ' + l.huong + '">' + (l.huong === 'long' ? 'Long' : 'Short') + ' ' + l.don_bay + 'x</span>' + ((l.vi_pham || []).length ? ' <span class="tag vp" title="' + esc(l.vi_pham.join('\n')) + '">⚠ ' + l.vi_pham.length + '</span>' : '') + '<span class="chi-the">' + klTxt + '</span></td>'
       + '<td class="r num a-vao" data-l="Vào">' + gia(l.symbol, l.gia_vao) + '</td><td class="r num a-sltp" data-l="SL / TP">' + (l.sl ? '<span class="dn">' + gia(l.symbol, l.sl) + '</span>' : '<b class="dn">Không SL</b>') + '<br>' + (l.tp ? '<span class="up">' + gia(l.symbol, l.tp) + '</span>' : '—') + '</td>'
-      + '<td class="r num hide-s an-the">' + so(l.so_luong, 8) + '</td><td class="r num hide-s a-mark" data-l="Giá mark">' + gia(l.symbol, g) + '</td>'
+      + '<td class="r num hide-s an-the">' + so(l.so_luong, 8) + '<span class="kl2d">' + so(l.so_luong * (g || l.gia_vao)) + ' USDT</span></td><td class="r num hide-s a-mark" data-l="Giá mark">' + gia(l.symbol, g) + '</td>'
       + '<td class="r num a-pnl"><b class="' + cls(u) + '">' + dau(u) + '</b>' + (r != null ? '<br><span class="mu">' + dau(r, 2) + 'R</span>' : '') + '</td>'
       + '<td class="r num hide-s a-cach ' + (cach != null && cach < 0 ? 'dn' : '') + '" data-l="Cách SL">' + (cach != null ? so(cach, 2) + '%' : '—') + '</td>'
       + '<td class="r a-act" style="white-space:nowrap"><button class="btn" style="min-height:34px;padding:6px 12px" data-dong="' + l.id + '">Đóng lệnh</button> <button class="ghost sm hide-s" data-sua="' + l.id + '">Sửa</button></td></tr>';
@@ -811,7 +816,7 @@ function veNhatKy() {
   $('tbNk').innerHTML = ds.slice(0, nkSo).map(l => {
     const v = l.vi_pham || [];
     return '<tr><td class="num a-luc" data-l="Mở lúc">' + hhmm(new Date(l.mo_luc)) + '</td><td class="a-cap"><span class="sym">' + esc(ngan(l.symbol)) + '</span> <span class="tag ' + l.huong + '">' + (l.huong === 'long' ? 'L' : 'S') + ' ' + l.don_bay + 'x</span></td>'
-      + '<td class="r num a-gia" data-l="Vào → Ra">' + gia(l.symbol, l.gia_vao) + ' → ' + (l.gia_ra ? gia(l.symbol, l.gia_ra) : '<span class="mu">đang mở</span>') + '</td><td class="r num an-the">' + so(l.so_luong, 8) + '</td>'
+      + '<td class="r num a-gia" data-l="Vào → Ra">' + gia(l.symbol, l.gia_vao) + ' → ' + (l.gia_ra ? gia(l.symbol, l.gia_ra) : '<span class="mu">đang mở</span>') + '</td><td class="r num an-the">' + so(l.so_luong, 8) + '<span class="kl2d">' + so(l.so_luong * l.gia_vao, 0) + ' USDT</span></td>'
       + '<td class="r num a-pnl"><b class="' + cls(l.pnl) + '">' + (l.pnl != null ? dau(l.pnl) : '—') + '</b></td><td class="r num a-r ' + cls(l.r) + '" data-l="R">' + (l.r != null ? dau(l.r, 2) : '—') + '</td>'
       + '<td class="a-vp">' + (v.length ? '<span class="tag vp" title="' + esc(v.join('\n')) + '">⚠ ' + v.length + ' lỗi</span>' : '<span class="tag okk">Đúng</span>') + '</td>'
       + '<td class="hide-s a-set" style="max-width:260px">' + esc(l.setup || '') + (l.ghi_chu ? '<div class="mu" style="font-size:12px">' + esc(l.ghi_chu) + '</div>' : '') + (l.cam_xuc ? '<div class="mu" style="font-size:12px">Cảm xúc: ' + esc(l.cam_xuc) + '</div>' : '') + '</td>'
@@ -1030,12 +1035,22 @@ function moSua(id) {
   document.querySelectorAll('.sDong').forEach(e => e.style.display = dong ? '' : 'none');
   $('sRa').required = dong;
   const set = (i, v) => $(i).value = v ?? '';
-  set('sSym', l ? l.symbol : $('fSym').value); set('sHuong', l ? l.huong : 'long'); set('sVao', l?.gia_vao); set('sKl', l?.so_luong); set('sSl', l?.sl); set('sTp', l?.tp); set('sLev', l ? l.don_bay : 5);
+  set('sSym', l ? l.symbol : $('fSym').value); set('sHuong', l ? l.huong : 'long'); set('sVao', l?.gia_vao); set('sKl', l ? +(l.so_luong * l.gia_vao).toFixed(2) : ''); suaKl0 = $('sKl').value; set('sSl', l?.sl); set('sTp', l?.tp); set('sLev', l ? l.don_bay : 5);
   set('sMo', dLocal(l ? new Date(l.mo_luc) : new Date(Date.now() - 36e5))); set('sRa', l?.gia_ra); set('sDongLuc', dLocal(l && l.dong_luc ? new Date(l.dong_luc) : new Date()));
   set('sPhi', l ? l.phi : ''); set('sFund', l ? l.funding : 0); set('sSetup', l?.setup); set('sNote', l?.ghi_chu);
   const co = new Set(l ? l.vi_pham || [] : []);
   $('sVp').innerHTML = S.vi_pham_dong.map(x => '<label class="ck"><input type="checkbox" value="' + esc(x) + '"' + (co.has(x) ? ' checked disabled' : '') + '><span>' + esc(x) + '</span></label>').join('');
-  $('dSua').showModal();
+  xemSuaKl(); $('dSua').showModal();
+}
+// Số coin của ô Kích thước (USDT) trong hộp thoại sửa: chưa đụng tới ô thì giữ đúng số cũ
+function klSua() {
+  const l = suaId ? S.lenh.find(x => x.id === suaId) : null, g = num($('sVao').value);
+  if (l && $('sKl').value === suaKl0 && g === l.gia_vao) return l.so_luong;
+  return quyKl(num($('sKl').value), g, $('sSym').value.trim().toUpperCase());
+}
+function xemSuaKl() {
+  const s = $('sSym').value.trim().toUpperCase(), q = klSua(), g = num($('sVao').value), lev = num($('sLev').value) || 1;
+  $('sKlQ').innerHTML = q ? '= <b>' + so(q, 8) + ' ' + esc(ngan(s) || 'coin') + '</b> · ký quỹ ' + so(q * g / lev) + ' USDT' : num($('sKl').value) && g ? 'Quá nhỏ so với bước khối lượng' : 'Nhập giá vào và kích thước';
 }
 
 // ── Điện thoại: tab dưới đáy ──
@@ -1101,11 +1116,12 @@ $('fDong').addEventListener('submit', async e => {
 $('fSua').addEventListener('submit', async e => {
   if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
   const l = suaId ? S.lenh.find(x => x.id === suaId) : null, dong = !l || l.trang_thai === 'dong';
-  const body = {symbol: $('sSym').value, huong: $('sHuong').value, gia_vao: num($('sVao').value), so_luong: num($('sKl').value), sl: num($('sSl').value), tp: num($('sTp').value), don_bay: num($('sLev').value), mo_luc: isoTu($('sMo').value), setup: $('sSetup').value.trim() || null, ghi_chu: $('sNote').value.trim() || null};
+  const body = {symbol: $('sSym').value, huong: $('sHuong').value, gia_vao: num($('sVao').value), so_luong: klSua(), sl: num($('sSl').value), tp: num($('sTp').value), don_bay: num($('sLev').value), mo_luc: isoTu($('sMo').value), setup: $('sSetup').value.trim() || null, ghi_chu: $('sNote').value.trim() || null};
   if (dong) Object.assign(body, {gia_ra: num($('sRa').value), dong_luc: isoTu($('sDongLuc').value), phi: num($('sPhi').value), funding: num($('sFund').value) || 0, vi_pham_dong: [...$('sVp').querySelectorAll('input:checked:not(:disabled)')].map(i => i.value)});
   try { if (l) await api('PUT', '/lenh/' + l.id, body); else await api('POST', '/lenh', {...body, lich_su: true}); $('dSua').close(); toast(l ? 'Đã lưu' : 'Đã ghi lệnh cũ'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
 });
 $('bNhapCu').addEventListener('click', () => moSua(null));
+['sKl', 'sVao', 'sSym', 'sLev'].forEach(i => $(i).addEventListener('input', xemSuaKl));
 $('bTruoc').addEventListener('click', () => {
   $('tNgay').value = ngayKey(new Date(lui(new Date()).getTime() - 864e5)); $('tTien').value = ''; $('tDan').value = ''; $('tNote').value = '';
   xemTruoc(); $('dTruoc').showModal();
