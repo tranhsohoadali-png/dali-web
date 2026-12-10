@@ -78,6 +78,7 @@ class FuturesController extends Controller
             'gia_ra'         => [Rule::requiredIf($lichSu), 'nullable', 'numeric', 'gt:0'],
             'phi'            => 'nullable|numeric|min:0',
             'funding'        => 'nullable|numeric',
+            'pnl_thuc'       => 'nullable|numeric|between:-1000000000,1000000000',
             'dong_luc'       => 'nullable|date',
             'vi_pham_dong'   => 'nullable|array',
             'vi_pham_dong.*' => [Rule::in(FuturesKyLuat::VI_PHAM_DONG)],
@@ -110,6 +111,7 @@ class FuturesController extends Controller
             'gia_ra'         => 'required|numeric|gt:0',
             'phi'            => 'nullable|numeric|min:0',
             'funding'        => 'nullable|numeric',
+            'pnl_thuc'       => 'nullable|numeric|between:-1000000000,1000000000',
             'dong_luc'       => 'nullable|date',
             'cam_xuc'        => 'nullable|string|max:30',
             'ghi_chu'        => 'nullable|string|max:2000',
@@ -130,6 +132,7 @@ class FuturesController extends Controller
             'gia_ra'         => [Rule::requiredIf($lenh->trang_thai === 'dong'), 'nullable', 'numeric', 'gt:0'],
             'phi'            => 'nullable|numeric|min:0',
             'funding'        => 'nullable|numeric',
+            'pnl_thuc'       => 'nullable|numeric|between:-1000000000,1000000000',
             'dong_luc'       => 'nullable|date',
             'vi_pham_dong'   => 'nullable|array',
             'vi_pham_dong.*' => [Rule::in(FuturesKyLuat::VI_PHAM_DONG)],
@@ -141,6 +144,19 @@ class FuturesController extends Controller
             $d['dong_luc'] ??= $lenh->dong_luc;
             $this->chot($lenh, $d, $qt);
         }
+        $lenh->save();
+        return response()->json($this->goi());
+    }
+
+    /**
+     * Funding đã nhận/trả của lệnh đang mở (trang tự tính từ lịch sử funding Binance mỗi kỳ, hoặc nhập tay).
+     * Binance trừ/cộng funding thẳng vào số dư ví, nên Vốn hiện tại tính cả khoản này.
+     */
+    public function luuFunding(Request $req, FuturesLenh $lenh): JsonResponse
+    {
+        if ($lenh->trang_thai !== 'mo') return response()->json(['message' => 'Lệnh đã đóng: sửa funding trong mục Sửa lệnh'], 422);
+        $d = $req->validate(['funding' => 'required|numeric|between:-1000000000,1000000000']);
+        $lenh->funding = round((float) $d['funding'], 6);
         $lenh->save();
         return response()->json($this->goi());
     }
@@ -164,10 +180,12 @@ class FuturesController extends Controller
         ]);
         foreach ($d['muc'] as $m) {
             $ngay = $m['ky'] === 'thang' ? substr($m['ngay'], 0, 7) . '-01' : $m['ngay'];
-            FuturesPnlTruoc::updateOrCreate(
+            $r = FuturesPnlTruoc::updateOrCreate(
                 ['loai' => $m['loai'], 'ky' => $m['ky'], 'ngay' => $ngay],
                 ['so_tien' => round((float) $m['so_tien'], 4), 'ghi_chu' => $d['ghi_chu'] ?? null]
             );
+            // Lúc chép là mốc: lệnh đóng sau mốc mới được cộng thêm vào số Binance
+            if (!$r->wasRecentlyCreated && !$r->wasChanged()) $r->touch();
         }
         return response()->json($this->goi());
     }
@@ -264,8 +282,16 @@ class FuturesController extends Controller
     {
         $ra   = (float) $d['gia_ra'];
         $phi  = isset($d['phi']) && $d['phi'] !== '' ? (float) $d['phi'] : FuturesKyLuat::phi($l->gia_vao, $ra, $l->so_luong, $qt['phi_taker']);
-        $fund = (float) ($d['funding'] ?? 0);
+        // Không gửi funding: dùng số đã cộng dồn khi lệnh còn mở
+        $fund = isset($d['funding']) && $d['funding'] !== '' ? (float) $d['funding'] : (float) ($l->funding ?? 0);
         $pnl  = FuturesKyLuat::pnl($l->huong, $l->gia_vao, $ra, $l->so_luong, $phi, $fund);
+        if (isset($d['pnl_thuc']) && $d['pnl_thuc'] !== '') {
+            // Lãi/lỗ ròng chép từ Binance: giữ đúng số đó, phần chênh dồn vào phí (không âm), còn lại vào funding
+            $thuc = (float) $d['pnl_thuc'];
+            $phi  = $pnl + $phi - $thuc;
+            if ($phi < 0) { $fund -= $phi; $phi = 0.0; }
+            $pnl  = $thuc;
+        }
         $dong = !empty($d['dong_luc']) ? $this->gio($d['dong_luc']) : now();
         if ($l->mo_luc && $dong < $l->mo_luc) {
             // Ô giờ trên trình duyệt chỉ chính xác tới phút: đóng cùng phút với lúc mở là hợp lệ
@@ -300,7 +326,7 @@ class FuturesController extends Controller
             'cho'          => $cho,
             'tt'           => $this->kl->trangThai($qt),
             'lenh'         => FuturesLenh::orderByDesc('mo_luc')->orderByDesc('id')->get(),
-            'truoc'        => FuturesPnlTruoc::orderByDesc('ngay')->orderBy('loai')->get(['id', 'loai', 'ky', 'ngay', 'so_tien', 'ghi_chu']),
+            'truoc'        => FuturesPnlTruoc::orderByDesc('ngay')->orderBy('loai')->get(['id', 'loai', 'ky', 'ngay', 'so_tien', 'ghi_chu', 'updated_at']),
             'dai_han'      => $this->kl->daiHan($qt),
             'kh'           => $this->kl->keHoach(),
             'vi_pham_dong' => FuturesKyLuat::VI_PHAM_DONG,

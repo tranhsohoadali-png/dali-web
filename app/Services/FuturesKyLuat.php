@@ -130,18 +130,27 @@ class FuturesKyLuat
             ->orderBy('dong_luc')->orderBy('id')->get(['id', 'pnl', 'dong_luc']);
 
         $tongPnl   = (float) $daDong->sum('pnl');
-        $pnlHomNay = (float) $daDong->filter(fn ($l) => $l->dong_luc >= $dau)->sum('pnl');
-        $moLenh    = FuturesLenh::where('trang_thai', 'mo')->get(['symbol', 'gia_vao', 'so_luong', 'don_bay']);
-        // Binance trừ phí mở vào số dư ví ngay khi vào lệnh; app tính phí 2 chiều lúc đóng.
-        // Trừ trước phí mở của lệnh đang mở để Vốn hiện tại luôn khớp số dư ví trên sàn.
+        $ngayNay   = self::ngayGd($luc, $g);
+        // Có số "PNL hôm nay" chép từ Binance thì dùng số đó (+ lệnh đóng sau lúc chép), không thì cộng nhật ký
+        $pnlHomNay = self::congKy(
+            FuturesPnlTruoc::where('ky', 'ngay')->whereDate('ngay', $ngayNay)->get(),
+            $daDong->filter(fn ($l) => $l->dong_luc >= $dau)
+        );
+        $moLenh    = FuturesLenh::where('trang_thai', 'mo')->get(['symbol', 'gia_vao', 'so_luong', 'don_bay', 'funding']);
+        // Binance trừ phí mở vào số dư ví ngay khi vào lệnh và trừ/cộng funding mỗi kỳ; app chốt cả hai lúc đóng.
+        // Trừ trước phí mở + funding của lệnh đang mở để Vốn hiện tại luôn khớp số dư ví trên sàn.
         $phiMo     = (float) $moLenh->sum(fn ($l) => $l->gia_vao * $l->so_luong) * $qt['phi_taker'] / 100;
+        $fundMo    = (float) $moLenh->sum('funding');
         // Nạp/rút: cộng vào vốn ngay, nhưng hạn mức lỗ ngày/tháng chỉ tính tiền có từ đầu kỳ
         // (nạp thêm giữa ngày không nới được hạn mức lỗ hôm nay)
         $napRut    = FuturesNapRut::where('luc', '<=', $luc)->get(['loai', 'so_tien', 'luc']);
         $napRong   = (float) $napRut->sum(fn ($x) => $x->rong);
         $napTruoc  = fn (Carbon $moc) => (float) $napRut->filter(fn ($x) => $x->luc < $moc)->sum(fn ($x) => $x->rong);
-        $vonDau    = $qt['von'] + $napTruoc($dau) + $tongPnl - $pnlHomNay;
-        $vonNay    = $qt['von'] + $napRong + $tongPnl - $phiMo;
+        $vonChot   = $qt['von'] + $napRong + $tongPnl; // vốn theo lệnh đã chốt
+        // Vốn đầu kỳ = vốn bây giờ − lãi/lỗ trong kỳ − nạp trong kỳ (cùng nguồn số với lãi/lỗ kỳ đó)
+        $vonDau    = $vonChot - $pnlHomNay - ($napRong - $napTruoc($dau));
+        if ($vonDau <= 0) $vonDau = $qt['von'] + $napTruoc($dau) + $tongPnl - (float) $daDong->filter(fn ($l) => $l->dong_luc >= $dau)->sum('pnl');
+        $vonNay    = $vonChot - $phiMo + $fundMo;
         $lenhNay   = FuturesLenh::whereBetween('mo_luc', [$dau, $luc])->count();
         $dangMo    = $moLenh->count();
 
@@ -173,12 +182,13 @@ class FuturesKyLuat
         if ($nghiDen) {
             $khoa[] = ['ma' => 'nghi', 'text' => "Thua {$chuoi} lệnh liên tiếp — nghỉ {$qt['nghi_phut']} phút", 'den' => $nghiDen->toIso8601String()];
         }
-        $pnlThang = 0.0;
+        $m = $this->daiHan($qt)['thang'][$thang] ?? [];
+        $pnlThang = (float) (($m['usdm']['v'] ?? 0) + ($m['coinm']['v'] ?? 0));
+        $vonDauThang = $vonChot - $pnlThang - ($napRong - $napTruoc($dauThang));
+        if ($vonDauThang <= 0) $vonDauThang = $qt['von'] + $napTruoc($dauThang) + (float) $daDong->filter(fn ($l) => $l->dong_luc < $dauThang)->sum('pnl');
         $gioiHanThang = 0.0;
         if ($qt['lo_thang'] > 0) {
-            $m = $this->daiHan($qt)['thang'][$thang] ?? [];
-            $pnlThang = (float) (($m['usdm']['v'] ?? 0) + ($m['coinm']['v'] ?? 0));
-            $gioiHanThang = ($qt['von'] + $napTruoc($dauThang) + (float) $daDong->filter(fn ($l) => $l->dong_luc < $dauThang)->sum('pnl')) * $qt['lo_thang'] / 100;
+            $gioiHanThang = $vonDauThang * $qt['lo_thang'] / 100;
             if ($pnlThang <= -$gioiHanThang) {
                 $khoa[] = ['ma' => 'lo_thang', 'text' => 'Đã chạm lỗ tối đa tháng (' . self::so($qt['lo_thang']) . '% vốn) — nghỉ tới tháng sau', 'den' => $dauThang->copy()->addMonthNoOverflow()->toIso8601String()];
             }
@@ -194,6 +204,7 @@ class FuturesKyLuat
             'nap_hom_nay'  => round($napRong - $napTruoc($dau), 6),
             'tong_pnl'     => round($tongPnl, 6),
             'phi_mo'       => round($phiMo, 6),
+            'funding_mo'   => round($fundMo, 6),
             'ky_quy_mo'    => round((float) $moLenh->sum(fn ($l) => $l->gia_vao * $l->so_luong / max(1, $l->don_bay)), 6),
             'mm_mo'        => round((float) $moLenh->sum(fn ($l) => $l->gia_vao * $l->so_luong * self::mmr($l->symbol)), 6),
             'von_hien_tai' => round($vonNay, 6),
@@ -205,6 +216,7 @@ class FuturesKyLuat
             'dang_mo'      => $dangMo,
             'chuoi_thua'   => $chuoi,
             'pnl_thang'    => round($pnlThang, 6),
+            'von_dau_thang' => round($vonDauThang, 6),
             'gioi_han_thang' => round($gioiHanThang, 6),
             'dau_ngay'     => $dau->toIso8601String(),
             'khoa'         => $khoa,
@@ -235,14 +247,18 @@ class FuturesKyLuat
     {
         $g = (int) $qt['gio_chot'];
         $rows = FuturesPnlTruoc::orderBy('ngay')->get();
+        $dong = FuturesLenh::where('trang_thai', 'dong')->get(['pnl', 'dong_luc']);
         $ngay = [];
-        foreach (FuturesLenh::where('trang_thai', 'dong')->get(['pnl', 'dong_luc']) as $l) {
+        foreach ($dong as $l) {
             $d = self::ngayGd($l->dong_luc, $g);
             $ngay[$d]['usdm'] ??= ['v' => 0.0, 'n' => 'nhat_ky'];
             $ngay[$d]['usdm']['v'] += $l->pnl;
         }
         foreach ($rows->where('ky', 'ngay') as $r) {
-            $ngay[$r->ngay->toDateString()][$r->loai] = ['v' => $r->so_tien, 'n' => 'binance'];
+            $d = $r->ngay->toDateString();
+            // Số Binance là ảnh chụp lúc chép: lệnh trong ngày đóng sau lúc đó vẫn được cộng thêm
+            $sau = $r->loai === 'usdm' ? self::congSau($r, $dong->filter(fn ($l) => self::ngayGd($l->dong_luc, $g) === $d)) : 0.0;
+            $ngay[$d][$r->loai] = ['v' => $r->so_tien + $sau, 'n' => 'binance', 'sau' => round($sau, 6)];
         }
         ksort($ngay);
 
@@ -256,7 +272,9 @@ class FuturesKyLuat
             }
         }
         foreach ($rows->where('ky', 'thang') as $r) {
-            $thang[$r->ngay->format('Y-m')][$r->loai] = ['v' => $r->so_tien, 'n' => 'binance_thang'];
+            $m = $r->ngay->format('Y-m');
+            $sau = $r->loai === 'usdm' ? self::congSau($r, $dong->filter(fn ($l) => substr(self::ngayGd($l->dong_luc, $g), 0, 7) === $m)) : 0.0;
+            $thang[$m][$r->loai] = ['v' => $r->so_tien + $sau, 'n' => 'binance_thang', 'sau' => round($sau, 6)];
         }
         ksort($thang);
 
@@ -278,6 +296,21 @@ class FuturesKyLuat
         $tronDoi['tong'] = $tronDoi['usdm'] + $tronDoi['coinm'];
 
         return ['ngay' => $ngay, 'thang' => $thang, 'tron_doi' => $tronDoi];
+    }
+
+    /** Lãi/lỗ một kỳ: có số Binance thì số đó + lệnh (USDⓈ-M) đóng sau lúc chép; không thì tổng nhật ký. */
+    public static function congKy($rows, $lenh): float
+    {
+        if ($rows->isEmpty()) return (float) $lenh->sum('pnl');
+        $u = $rows->firstWhere('loai', 'usdm');
+        return (float) $rows->sum('so_tien') + ($u ? self::congSau($u, $lenh) : (float) $lenh->sum('pnl'));
+    }
+
+    /** Tổng lệnh đóng sau thời điểm chép số Binance $r. */
+    private static function congSau(FuturesPnlTruoc $r, $lenh): float
+    {
+        $moc = $r->updated_at ?? $r->created_at;
+        return $moc ? (float) $lenh->filter(fn ($l) => $l->dong_luc > $moc)->sum('pnl') : 0.0;
     }
 
     public function keHoach(): array

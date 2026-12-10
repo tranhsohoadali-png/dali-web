@@ -189,6 +189,11 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
 .inl .pm{flex:none;min-width:46px;font-size:17px;font-weight:800}
 .klq{font-size:12px;font-weight:500;color:var(--ink3);min-height:1.2em}.klq b{color:var(--ink);font-weight:700}.klq b.dn{color:var(--dn)}
 .lk{background:none;border:0;text-align:left;padding:6px 0 2px;font:inherit;font-weight:700;color:var(--brd);cursor:pointer;text-decoration:underline;text-underline-offset:2px}#meters .lk{color:#D9F99D}
+.mt.bam{cursor:pointer;transition:background .15s}.mt.bam:hover{background:#ffffff22}.mt.bam:focus-visible{outline:2px solid #D9F99D;outline-offset:2px}.mt-k i{font-style:normal;color:#D9F99D;font-weight:800;margin-left:3px}
+.bk{display:grid;gap:7px;margin:2px 0 12px}.bk>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}.bk>div>span:first-child{color:var(--ink2);flex:1 1 0;min-width:0}.bk>div>:last-child{flex:none;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bk .tong{border-top:1px solid var(--line);padding-top:8px;font-weight:800}.bk .tong>span:first-child{color:var(--ink)}.bk small{display:block;font-size:12px;color:var(--ink3);font-weight:500;white-space:normal}
+td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;color:var(--ink3);white-space:nowrap}td.a-pnl .xct{display:block;font-size:11px;font-weight:700;color:var(--brd)}
+.pl{display:grid;margin:0 0 12px;max-height:44vh;overflow:auto;border-top:1px solid var(--line)}.pl>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}.pl .mu{font-size:12px}.pl .bo{opacity:.55}
+.pl[hidden]{display:none}.nguon{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:20px;background:#EEF4E8;color:var(--ink2);margin-left:4px}.nguon.bn{background:#FEF3C7;color:#92400E}
 .chi-the{display:none}.kl2d{display:block;font-size:12px;color:var(--ink3)}
 @media(max-width:820px){
   :root{--nav:60px;--sb:env(safe-area-inset-bottom)}
@@ -422,8 +427,9 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
   <div class="fg">
     <label class="f">Giá ra<div class="inl"><input type="text" id="dRa" required inputmode="decimal"><button class="ghost" type="button" id="dRaGia">Giá</button></div></label>
     <label class="f">Giờ đóng<input id="dLuc" type="datetime-local"></label>
-    <label class="f">Phí (USDT, trống = tự tính)<input type="text" id="dPhi" inputmode="decimal"></label>
-    <label class="f">Funding (USDT, âm = đã trả)<div class="inl"><input type="text" id="dFund" inputmode="decimal" value="0"><button class="ghost pm" type="button" data-pm="dFund" aria-label="Đổi dấu âm/dương">±</button></div></label>
+    <label class="f" style="align-self:start">Phí (USDT, trống = tự tính)<input type="text" id="dPhi" inputmode="decimal"></label>
+    <label class="f" style="align-self:start">Funding (USDT, âm = đã trả)<div class="inl"><input type="text" id="dFund" inputmode="decimal" value="0"><button class="ghost pm" type="button" data-pm="dFund" aria-label="Đổi dấu âm/dương">±</button><button class="ghost" type="button" data-fbn="d">Binance</button></div><span class="klq" id="dFundQ"></span></label>
+    <label class="f" style="align-self:start">Lãi/lỗ ròng trên Binance<div class="inl"><input type="text" id="dThuc" inputmode="decimal" placeholder="Trống = app tự tính"><button class="ghost pm" type="button" data-pm="dThuc" aria-label="Đổi dấu âm/dương">±</button></div><span class="klq">Lịch sử vị thế → Lãi/lỗ đã thực hiện</span></label>
     <label class="f full">Cảm xúc lúc đóng<select id="dCx"><option value="">—</option><option>Bình tĩnh</option><option>Tự tin</option><option>Sợ hãi</option><option>Tham</option><option>FOMO</option><option>Muốn gỡ</option><option>Chán nản</option></select></label>
   </div>
   <div class="h3">Tự khai lỗi trong lệnh</div><div class="chk2" id="dVp"></div>
@@ -445,8 +451,9 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
     <label class="f">Mở lúc<input id="sMo" type="datetime-local"></label>
     <label class="f sDong">Giá ra<input inputmode="decimal" type="text" id="sRa"></label>
     <label class="f sDong">Đóng lúc<input id="sDongLuc" type="datetime-local"></label>
-    <label class="f sDong">Phí (trống = tự tính)<input inputmode="decimal" type="text" id="sPhi"></label>
-    <label class="f sDong">Funding<div class="inl"><input inputmode="decimal" type="text" id="sFund"><button class="ghost pm" type="button" data-pm="sFund" aria-label="Đổi dấu âm/dương">±</button></div></label>
+    <label class="f sDong" style="align-self:start">Phí (trống = tự tính)<input inputmode="decimal" type="text" id="sPhi"></label>
+    <label class="f sDong" style="align-self:start">Funding<div class="inl"><input inputmode="decimal" type="text" id="sFund"><button class="ghost pm" type="button" data-pm="sFund" aria-label="Đổi dấu âm/dương">±</button><button class="ghost" type="button" data-fbn="s">Binance</button></div><span class="klq" id="sFundQ"></span></label>
+    <label class="f sDong" style="align-self:start">Lãi/lỗ ròng trên Binance<div class="inl"><input inputmode="decimal" type="text" id="sThuc" placeholder="Trống = tính từ giá, phí"><button class="ghost pm" type="button" data-pm="sThuc" aria-label="Đổi dấu âm/dương">±</button></div><span class="klq" id="sThucQ"></span></label>
     <label class="f full">Setup<input id="sSetup" maxlength="160"></label>
     <label class="f full">Ghi chú<textarea id="sNote" maxlength="2000"></textarea></label>
   </div>
@@ -528,6 +535,27 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
   <div class="foot"><button class="btn" value="ok">Lưu kế hoạch</button><button class="ghost" value="cancel" formnovalidate>Hủy</button></div>
 </form></dialog>
 
+<dialog id="dLai"><form method="dialog" id="fLai">
+  <div class="dh"><div class="dt" id="laiT">Lãi/lỗ lệnh đang mở</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
+  <div class="bk" id="laiCt"></div>
+  <div class="fg">
+    <label class="f full">Funding đã nhận/trả từ lúc mở (USDT, âm = đã trả)<div class="inl"><input type="text" id="laiFund" inputmode="decimal" autocomplete="off"><button class="ghost pm" type="button" data-pm="laiFund" aria-label="Đổi dấu âm/dương">±</button><button class="ghost" type="button" id="laiFundBn">Lấy lại</button></div><span class="klq" id="laiFundQ"></span></label>
+  </div>
+  <div class="foot"><button class="btn" value="ok">Lưu funding</button><button class="ghost" type="button" id="laiSua">Sửa lệnh</button><button class="ghost" type="button" id="laiDong">Đóng lệnh</button></div>
+</form></dialog>
+
+<dialog id="dPnl"><form method="dialog" id="fPnl">
+  <div class="dh"><div class="dt" id="pnlT">Lãi/lỗ</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
+  <div class="bk" id="pnlCt"></div>
+  <div class="h3" id="pnlH" style="margin-bottom:6px"></div>
+  <div class="pl" id="pnlDs"></div>
+  <div class="fg">
+    <label class="f full"><span id="pnlLb">PnL trên Binance (USDT)</span><div class="inl"><input type="text" id="pnlBn" inputmode="decimal" autocomplete="off"><button class="ghost pm" type="button" data-pm="pnlBn" aria-label="Đổi dấu âm/dương">±</button></div><span class="klq" id="pnlQ"></span></label>
+  </div>
+  <p class="note" id="pnlHd"></p>
+  <div class="foot"><button class="btn" value="ok" id="pnlOk">Dùng số Binance</button><button class="ghost" value="cancel" formnovalidate>Đóng</button></div>
+</form></dialog>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -600,9 +628,14 @@ const loiTxt = e => e.j && e.j.errors ? Object.values(e.j.errors).flat().join(' 
 // ── Trạng thái kỷ luật ──
 function khoaCon() { const now = Date.now(); return S.tt.khoa.filter(k => !k.den || new Date(k.den).getTime() > now); }
 function mo() { return S.lenh.filter(l => l.trang_thai === 'mo'); }
+// Funding của lệnh mở: số vừa tính từ lịch sử funding Binance, chưa có thì số đã lưu trên máy chủ
+const FUND = {};
+const fundOf = l => FUND[l.id] && FUND[l.id].v != null ? FUND[l.id].v : (l.funding || 0);
+const laiGia = (l, g) => (l.huong === 'long' ? g - l.gia_vao : l.gia_vao - g) * l.so_luong;
+// Ròng nếu đóng bây giờ: lãi theo giá mark − phí 2 chiều + funding đã nhận/trả
 function upnl(l) {
   const p = P[l.symbol]; const g = p && (p.mark || p.c); if (!g) return null;
-  return (l.huong === 'long' ? g - l.gia_vao : l.gia_vao - g) * l.so_luong - (l.gia_vao + g) * l.so_luong * S.qt.phi_taker / 100;
+  return laiGia(l, g) - (l.gia_vao + g) * l.so_luong * S.qt.phi_taker / 100 + fundOf(l);
 }
 function vePanel() {
   const t = S.tt, q = S.qt, k = khoaCon(), now = Date.now();
@@ -621,13 +654,13 @@ function vePanel() {
     : '<b>Được giao dịch</b><span>Hôm nay <i class="' + cls(pn) + '">' + dau(pn) + '</i>' + (ms.length ? ' · đang mở <i class="' + cls(u) + '">' + (co ? dau(u) : '…') + '</i>' : '') + ' · ' + t.lenh_hom_nay + '/' + q.lenh_ngay + ' lệnh</span>';
   $('bdMo').hidden = !ms.length; $('bdMo').textContent = ms.length; $('bdKhoa').hidden = !k.length;
   $('meters').innerHTML = [
-    ['Vốn hiện tại', '<span class="num">' + so(t.von_hien_tai) + '</span>', 'Gốc ' + so(t.von_goc) + ' · đã chốt <span class="' + cls(t.tong_pnl) + '">' + dau(t.tong_pnl) + '</span>' + (t.phi_mo >= .005 ? ' · phí mở −' + so(t.phi_mo) : '') + '<br><button type="button" class="lk" data-nap>Nạp / rút vốn ›</button><br><button type="button" class="lk" data-khop>Khớp với số dư Binance ›</button>', ''],
-    ['Lãi/lỗ hôm nay', '<span class="num ' + cls(pn) + '">' + dau(pn) + '</span>', 'Hạn mức lỗ −' + so(t.gioi_han_lo) + (t.muc_tieu ? ' · mục tiêu +' + so(t.muc_tieu) : ''), bar(dung)],
+    ['Vốn hiện tại', '<span class="num">' + so(t.von_hien_tai) + '</span>', 'Gốc ' + so(t.von_goc) + ' · đã chốt <span class="' + cls(t.tong_pnl) + '">' + dau(t.tong_pnl) + '</span>' + (t.phi_mo >= .005 ? ' · phí mở −' + so(t.phi_mo) : '') + (Math.abs(t.funding_mo || 0) >= .005 ? ' · funding ' + dau(t.funding_mo) : '') + '<br><button type="button" class="lk" data-nap>Nạp / rút vốn ›</button><br><button type="button" class="lk" data-khop>Khớp với số dư Binance ›</button>', ''],
+    ['Lãi/lỗ hôm nay', '<span class="num ' + cls(pn) + '">' + dau(pn) + '</span>', 'Hạn mức lỗ −' + so(t.gioi_han_lo) + (t.muc_tieu ? ' · mục tiêu +' + so(t.muc_tieu) : ''), bar(dung), 'ngay'],
     ['Lệnh hôm nay', '<span class="num">' + t.lenh_hom_nay + ' / ' + q.lenh_ngay + '</span>', 'Đếm cả lệnh phá kỷ luật', bar(t.lenh_hom_nay / q.lenh_ngay)],
     ['Thua liên tiếp', '<span class="num">' + t.chuoi_thua + ' / ' + q.thua_lien_tiep + '</span>', nghi && new Date(nghi.den) > now ? 'Nghỉ còn ' + dem(new Date(nghi.den) - now) : 'Chạm thì nghỉ ' + q.nghi_phut + ' phút', bar(t.chuoi_thua / q.thua_lien_tiep)],
-    ['Đang mở', '<span class="num">' + ms.length + ' / ' + q.lenh_mo_max + '</span>', co ? 'Tạm tính <span class="' + cls(u) + '">' + dau(u) + '</span>' : 'Không có lệnh mở', bar(ms.length / q.lenh_mo_max)],
-    ['Lãi/lỗ tháng', '<span class="num ' + cls(t.pnl_thang) + '">' + dau(t.pnl_thang) + '</span>', q.lo_thang > 0 ? 'Hạn mức lỗ tháng −' + so(t.gioi_han_thang) : 'Khóa lỗ tháng đang tắt', bar(q.lo_thang > 0 && t.pnl_thang < 0 ? -t.pnl_thang / (t.gioi_han_thang || 1) : 0)],
-  ].map(([k1, v, s, b]) => '<div class="mt"><div class="mt-k">' + k1 + '</div><div class="mt-v">' + v + '</div>' + b + '<div class="mt-s">' + s + '</div></div>').join('');
+    ['Đang mở', '<span class="num">' + ms.length + ' / ' + q.lenh_mo_max + '</span>', co ? 'Tạm tính <span class="' + cls(u) + '">' + dau(u) + '</span>' : 'Không có lệnh mở', bar(ms.length / q.lenh_mo_max), ms.length ? 'mo' : ''],
+    ['Lãi/lỗ tháng', '<span class="num ' + cls(t.pnl_thang) + '">' + dau(t.pnl_thang) + '</span>', q.lo_thang > 0 ? 'Hạn mức lỗ tháng −' + so(t.gioi_han_thang) : 'Khóa lỗ tháng đang tắt', bar(q.lo_thang > 0 && t.pnl_thang < 0 ? -t.pnl_thang / (t.gioi_han_thang || 1) : 0), 'thang'],
+  ].map(([k1, v, s, b, a]) => '<div class="mt' + (a ? ' bam" data-pnl="' + a + '" role="button" tabindex="0" title="Chạm để xem chi tiết và sửa cho khớp Binance' : '') + '"><div class="mt-k">' + k1 + (a ? '<i aria-hidden="true">›</i>' : '') + '</div><div class="mt-v">' + v + '</div>' + b + '<div class="mt-s">' + s + '</div></div>').join('');
 }
 const TEN = {gio_chot: 'giờ chốt ngày', lo_thang: 'lỗ tháng', rui_ro_lenh: 'rủi ro/lệnh', lo_ngay: 'lỗ ngày', lenh_ngay: 'số lệnh/ngày', lenh_mo_max: 'lệnh mở cùng lúc', don_bay_max: 'đòn bẩy', rr_min: 'R:R', thua_lien_tiep: 'thua liên tiếp', nghi_phut: 'thời gian nghỉ', muc_tieu_ngay: 'mục tiêu ngày', checklist: 'checklist'};
 
@@ -667,7 +700,7 @@ function nhan(d) {
   hen();
 }
 let ban = false;
-function hen() { if (ban) return; ban = true; requestAnimationFrame(() => { ban = false; veGia(); veMo(); vePanel(); tinhLenh(); }); }
+function hen() { if (ban) return; ban = true; requestAnimationFrame(() => { ban = false; veGia(); veMo(); vePanel(); tinhLenh(); if ($('dLai').open) veLai(); }); }
 
 // Kết nối: /market (đường mới của Binance) → /stream (cũ) → dự phòng REST 3 giây/lần, thử lại WS sau 30 giây.
 const BASES = ['wss://fstream.binance.com/market/stream', 'wss://fstream.binance.com/stream'];
@@ -715,6 +748,33 @@ async function napSan() {
     SAN = m; try { localStorage.setItem('fx_san2', JSON.stringify({t: Date.now(), m})); } catch (e) {}
     veGia(true);
   } catch (e) {}
+}
+
+// ── Funding: Binance trừ/cộng vào ví mỗi kỳ (8h/4h/1h) = khối lượng × giá mark lúc chốt × funding rate ──
+// Long trả khi rate dương, Short nhận (và ngược lại). Lịch sử funding là dữ liệu công khai, không cần khóa API.
+async function layFunding(s, huong, qty, tu, den, gDu) {
+  const r = await fetch('https://fapi.binance.com/fapi/v1/fundingRate?symbol=' + s + '&startTime=' + Math.floor(tu) + '&endTime=' + Math.floor(den) + '&limit=1000');
+  const a = await r.json(); if (!Array.isArray(a)) throw new Error('funding');
+  const side = huong === 'long' ? 1 : -1; let v = 0, n = 0;
+  for (const x of a) { const t = +x.fundingTime; if (!(t > tu && t <= den)) continue; v -= side * qty * (+x.markPrice || gDu) * +x.fundingRate; n++; }
+  return {v: Math.round(v * 1e6) / 1e6, n};
+}
+let fundChay = false;
+async function capFunding(chiId) {
+  if (fundChay && !chiId) return; fundChay = true;
+  try {
+    for (const l of mo()) {
+      if (chiId && l.id !== chiId) continue;
+      const now = Date.now(), f = FUND[l.id], p = P[l.symbol] || {}, khoa = l.symbol + l.huong + l.so_luong + l.mo_luc;
+      if (!chiId && f && f.khoa === khoa && now < f.han) continue;
+      try {
+        const k = await layFunding(l.symbol, l.huong, l.so_luong, new Date(l.mo_luc).getTime(), now, p.mark || p.c || l.gia_vao);
+        // Hỏi lại ngay sau kỳ funding tới (Binance ghi sổ trễ vài giây), muộn nhất 30 phút/lần
+        FUND[l.id] = {v: k.v, n: k.n, t: now, khoa, han: p.ft > now ? Math.min(p.ft + 6e4, now + 18e5) : now + 3e5};
+        if (Math.abs(k.v - (l.funding || 0)) >= 1e-6) await api('PUT', '/lenh/' + l.id + '/funding', {funding: k.v}).catch(() => {});
+      } catch (e) { FUND[l.id] = {...(f || {}), loi: true, khoa, han: now + 3e5}; }
+    }
+  } finally { fundChay = false; }
 }
 
 // ── Lệnh mới: tính khối lượng + cổng kỷ luật (cùng câu chữ với máy chủ) ──
@@ -908,7 +968,7 @@ function veMo() {
     return '<tr><td class="a-cap"><span class="sym">' + esc(ngan(l.symbol)) + '</span> <span class="tag ' + l.huong + '">' + (l.huong === 'long' ? 'Long' : 'Short') + ' ' + l.don_bay + 'x</span>' + ((l.vi_pham || []).length ? ' <span class="tag vp" title="' + esc(l.vi_pham.join('\n')) + '">⚠ ' + l.vi_pham.length + '</span>' : '') + '<span class="chi-the">' + klTxt + '</span></td>'
       + '<td class="r num a-vao" data-l="Vào">' + gia(l.symbol, l.gia_vao) + '</td><td class="r num a-sltp" data-l="SL / TP">' + (l.sl ? '<span class="dn">' + gia(l.symbol, l.sl) + '</span>' : '<b class="dn">Không SL</b>') + '<br>' + (l.tp ? '<span class="up">' + gia(l.symbol, l.tp) + '</span>' : '—') + '</td>'
       + '<td class="r num hide-s an-the">' + so(l.so_luong, 8) + '<span class="kl2d">' + so(l.so_luong * (g || l.gia_vao)) + ' USDT</span></td><td class="r num hide-s a-mark" data-l="Giá mark">' + gia(l.symbol, g) + '</td>'
-      + '<td class="r num a-pnl"><b class="' + cls(u) + '">' + dau(u) + '</b>' + (r != null ? '<br><span class="mu">' + dau(r, 2) + 'R</span>' : '') + '</td>'
+      + '<td class="r num a-pnl" data-lai="' + l.id + '" title="Chạm để xem chi tiết: lãi theo giá, phí, funding"><b class="' + cls(u) + '">' + dau(u) + '</b>' + (r != null ? '<br><span class="mu">' + dau(r, 2) + 'R</span>' : '') + (Math.abs(fundOf(l)) >= .005 ? '<span class="fd">funding ' + dau(fundOf(l)) + '</span>' : '') + '<span class="xct">Chi tiết ›</span></td>'
       + '<td class="r num hide-s a-cach ' + (cach != null && cach < 0 ? 'dn' : '') + '" data-l="' + (l.sl ? 'Cách SL' : 'Cách thanh lý') + '">' + (l.sl ? (cach != null ? so(cach, 2) + '%' : '—') + (cTl != null ? '<br><span class="mu">TL ' + so(cTl, 2) + '%' + (tlA != null ? ' · ' + so(tlA, 1) + ' ATR' : '') + '</span>' : '') : cTl != null ? '<b class="dn">' + so(cTl, 2) + '%</b>' + (tlA != null ? '<br><span class="mu">' + so(tlA, 1) + ' ATR ' + tfAtr + '</span>' : '') : '—') + '</td>'
       + '<td class="r a-act" style="white-space:nowrap"><button class="btn" style="min-height:34px;padding:6px 12px" data-dong="' + l.id + '">Đóng lệnh</button> <button class="ghost sm hide-s" data-sua="' + l.id + '">Sửa</button></td></tr>';
   }).join('');
@@ -1242,7 +1302,7 @@ function xemKh() {
     + (k.tb3 != null ? '<div class="mu">3 tháng gần nhất thực tế: ' + dau(k.tb3) + '/tháng</div>' : '') : 'Nhập mục tiêu để xem số cần đạt mỗi tháng';
 }
 
-function veTatCa() { dungBangGia(); veChecklist(); vePanel(); veMo(); tinhLenh(); veTongKet(); veDaiHan(); veNhatKy(); }
+function veTatCa() { dungBangGia(); veChecklist(); vePanel(); veMo(); tinhLenh(); veTongKet(); veDaiHan(); veNhatKy(); if ($('dLai').open) veLai(); if ($('dPnl').open) vePnl(); }
 
 // ── Hộp thoại đóng / sửa ──
 function giaNay(s) { const p = P[s]; return p ? (p.c || p.mark) : null; }
@@ -1250,16 +1310,43 @@ function moDong(id) {
   const l = S.lenh.find(x => x.id === id); if (!l) return; dongId = id;
   $('dDongT').textContent = 'Đóng ' + l.symbol + ' ' + (l.huong === 'long' ? 'Long' : 'Short');
   const g = giaNay(l.symbol); $('dRa').value = g ? g.toFixed(pDec(l.symbol, g)) : '';
-  $('dLuc').value = dongMd = dLocal(new Date()); $('dPhi').value = ''; $('dFund').value = 0; $('dCx').value = ''; $('dNote').value = '';
+  $('dLuc').value = dongMd = dLocal(new Date()); $('dPhi').value = ''; $('dFund').value = +fundOf(l).toFixed(4); $('dThuc').value = ''; $('dCx').value = ''; $('dNote').value = '';
+  const f = FUND[l.id]; $('dFundQ').innerHTML = f && f.tay ? 'Số funding đã sửa tay · bấm Binance để tính lại' : f && !f.loi && f.t ? 'Tự lấy từ Binance: ' + f.n + ' kỳ funding từ lúc mở' : f && f.loi ? 'Chưa tải được lịch sử funding — bấm Binance để thử lại' : 'Số đã lưu · bấm Binance để tính lại';
   $('dVp').innerHTML = S.vi_pham_dong.map(x => '<label class="ck"><input type="checkbox" value="' + esc(x) + '"><span>' + esc(x) + '</span></label>').join('');
   xemDong(); $('dDong').showModal();
 }
 function xemDong() {
   const l = S.lenh.find(x => x.id === dongId); if (!l) return; const ra = num($('dRa').value);
   if (!ra) { $('dPrev').textContent = 'Nhập giá ra để xem lãi/lỗ'; return; }
-  const phi = num($('dPhi').value) ?? (l.gia_vao + ra) * l.so_luong * S.qt.phi_taker / 100, fund = num($('dFund').value) || 0;
-  const p = (l.huong === 'long' ? ra - l.gia_vao : l.gia_vao - ra) * l.so_luong - phi + fund;
-  $('dPrev').innerHTML = 'Lãi/lỗ ròng <b class="' + cls(p) + '">' + dau(p) + ' USDT</b>' + (l.rui_ro ? ' · <b class="' + cls(p) + '">' + dau(p / l.rui_ro, 2) + 'R</b>' : '') + '<br><span class="mu">Phí ' + so(phi, 4) + (fund ? ' · funding ' + dau(fund, 4) : '') + '</span>';
+  const uoc = (l.gia_vao + ra) * l.so_luong * S.qt.phi_taker / 100, fund0 = num($('dFund').value) || 0;
+  const k = khopThuc(l, ra, num($('dPhi').value) ?? uoc, fund0, num($('dThuc').value)), p = k.pnl;
+  $('dPrev').innerHTML = 'Lãi/lỗ ròng <b class="' + cls(p) + '">' + dau(p) + ' USDT</b>' + (l.rui_ro ? ' · <b class="' + cls(p) + '">' + dau(p / l.rui_ro, 2) + 'R</b>' : '') + (k.thuc ? ' <span class="nguon bn">theo Binance</span>' : '')
+    + '<br><span class="mu">Lãi theo giá ' + dau(k.gop, 4) + ' · phí ' + (k.phi ? '−' + so(k.phi, 4) : '0') + ' · funding ' + dau(k.fund, 4) + '</span>' + lechThuc(k, uoc, fund0);
+}
+// Giống máy chủ: có lãi/lỗ ròng chép từ Binance thì giữ đúng số đó, chênh lệch dồn vào phí (không âm), dư thì vào funding
+function khopThuc(l, ra, phi, fund, thuc) {
+  const gop = (l.huong === 'long' ? ra - l.gia_vao : l.gia_vao - ra) * l.so_luong;
+  if (thuc == null) return {gop, phi, fund, pnl: gop - phi + fund, thuc: false};
+  let ph = gop + fund - thuc, fu = fund; if (ph < 0) { fu -= ph; ph = 0; }
+  return {gop, phi: ph, fund: fu, pnl: thuc, thuc: true};
+}
+// Số thực tế lệch xa so với giá vào/ra (phí > 3 lần phí ước tính hoặc phải đẩy dư vào funding) -> nhắc kiểm tra
+function lechThuc(k, phiUoc, fund) {
+  if (!k.thuc || (k.phi <= phiUoc * 3 + .01 && Math.abs(k.fund - fund) <= .01)) return '';
+  return '<br><b class="dn">Chênh ' + dau(k.pnl - (k.gop - phiUoc + fund)) + ' USDT so với giá vào/ra: kiểm tra lại giá, kích thước, funding trước khi lưu.</b>';
+}
+// Nút "Binance" cạnh ô funding: tính funding từ lúc mở tới lúc đóng theo lịch sử funding công khai
+async function fundTuBinance(o) {
+  const dong = o === 'd', l = S.lenh.find(x => x.id === (dong ? dongId : suaId)), s = dong ? l?.symbol : $('sSym').value.trim().toUpperCase();
+  const tu = dong ? (l && new Date(l.mo_luc).getTime()) : new Date($('sMo').value).getTime(), den = new Date($(dong ? 'dLuc' : 'sDongLuc').value || Date.now()).getTime();
+  const qty = dong ? l?.so_luong : klSua(), h = dong ? l?.huong : $('sHuong').value, q = $(o + 'FundQ');
+  if (!s || !qty || !(tu < den)) { q.textContent = 'Cần cặp, kích thước, giờ mở và giờ đóng'; return; }
+  q.textContent = 'Đang tải lịch sử funding…';
+  try {
+    const k = await layFunding(s, h, qty, tu, den, (num($(dong ? 'dRa' : 'sRa').value) || (dong ? l.gia_vao : num($('sVao').value))));
+    $(o + 'Fund').value = +k.v.toFixed(4); $(o + 'Fund').dispatchEvent(new Event('input', {bubbles: true}));
+    q.textContent = k.n ? 'Tính từ ' + k.n + ' kỳ funding trong lúc giữ lệnh' : 'Không qua kỳ funding nào: funding = 0';
+  } catch (e) { q.textContent = 'Không tải được từ Binance — nhập tay theo Lịch sử giao dịch → Funding'; }
 }
 function moSua(id) {
   const l = id ? S.lenh.find(x => x.id === id) : null; suaId = id || null;
@@ -1270,7 +1357,7 @@ function moSua(id) {
   const set = (i, v) => $(i).value = v ?? '';
   set('sSym', l ? l.symbol : $('fSym').value); set('sHuong', l ? l.huong : 'long'); set('sVao', l?.gia_vao); set('sKl', l ? +(l.so_luong * l.gia_vao).toFixed(2) : ''); suaKl0 = $('sKl').value; set('sSl', l?.sl); set('sTp', l?.tp); set('sLev', l ? l.don_bay : 5);
   set('sMo', dLocal(l ? new Date(l.mo_luc) : new Date(Date.now() - 36e5))); set('sRa', l?.gia_ra); set('sDongLuc', dLocal(l && l.dong_luc ? new Date(l.dong_luc) : new Date()));
-  set('sPhi', l ? l.phi : ''); set('sFund', l ? l.funding : 0); set('sSetup', l?.setup); set('sNote', l?.ghi_chu);
+  set('sPhi', l ? l.phi : ''); set('sFund', l ? l.funding : 0); set('sThuc', ''); set('sSetup', l?.setup); set('sNote', l?.ghi_chu); $('sFundQ').textContent = ''; xemThuc();
   const co = new Set(l ? l.vi_pham || [] : []);
   $('sVp').innerHTML = S.vi_pham_dong.map(x => '<label class="ck"><input type="checkbox" value="' + esc(x) + '"' + (co.has(x) ? ' checked disabled' : '') + '><span>' + esc(x) + '</span></label>').join('');
   xemSuaKl(); $('dSua').showModal();
@@ -1281,10 +1368,136 @@ function klSua() {
   if (l && $('sKl').value === suaKl0 && g === l.gia_vao) return l.so_luong;
   return quyKl(num($('sKl').value), g, $('sSym').value.trim().toUpperCase());
 }
+function xemThuc() {
+  const l = suaId ? S.lenh.find(x => x.id === suaId) : null, ra = num($('sRa').value), vao = num($('sVao').value), qty = klSua(), thuc = num($('sThuc').value);
+  if (!ra || !vao || !qty) { $('sThucQ').textContent = l && l.pnl != null ? 'Đang ghi ' + dau(l.pnl) + ' USDT' : ''; return; }
+  const uoc = (vao + ra) * qty * S.qt.phi_taker / 100, fund0 = num($('sFund').value) || 0, ll = {huong: $('sHuong').value, gia_vao: vao, so_luong: qty}, k = khopThuc(ll, ra, num($('sPhi').value) ?? uoc, fund0, thuc);
+  $('sThucQ').innerHTML = (thuc == null ? 'App tính <b class="' + cls(k.pnl) + '">' + dau(k.pnl) + '</b>' : '→ phí ' + so(k.phi, 4) + ' · funding ' + dau(k.fund, 4)) + (l && l.pnl != null && thuc == null ? ' · đang ghi ' + dau(l.pnl) : '') + lechThuc(k, uoc, fund0);
+}
 function xemSuaKl() {
   const s = $('sSym').value.trim().toUpperCase(), q = klSua(), g = num($('sVao').value), lev = num($('sLev').value) || 1;
   $('sKlQ').innerHTML = q ? '= <b>' + so(q, 8) + ' ' + esc(ngan(s) || 'coin') + '</b> · ký quỹ ' + so(q * g / lev) + ' USDT' : num($('sKl').value) && g ? 'Quá nhỏ so với bước khối lượng' : 'Nhập giá vào và kích thước';
 }
+
+// ── Chi tiết lãi/lỗ lệnh đang mở (chạm vào ô lãi/lỗ) ──
+let laiId = null;
+function moLai(id) {
+  const l = S.lenh.find(x => x.id === id && x.trang_thai === 'mo'); if (!l) return; laiId = id;
+  $('laiT').textContent = ngan(l.symbol) + ' ' + (l.huong === 'long' ? 'Long' : 'Short') + ' ' + l.don_bay + 'x · lãi/lỗ tạm tính';
+  $('laiFund').value = +fundOf(l).toFixed(4); veLai(); $('dLai').showModal();
+  if (!FUND[id] || FUND[id].loi) capFunding(id).then(() => { if ($('dLai').open && laiId === id && !$('laiFund').matches(':focus')) { $('laiFund').value = +fundOf(l).toFixed(4); veLai(); } });
+}
+function veLai() {
+  const l = S.lenh.find(x => x.id === laiId && x.trang_thai === 'mo'); if (!l) { $('dLai').close(); return; }
+  const p = P[l.symbol] || {}, g = p.mark || p.c, fee = S.qt.phi_taker / 100, f = FUND[l.id], fd = fundOf(l);
+  const pm = l.gia_vao * l.so_luong * fee, gl = g ? laiGia(l, g) : null, pd = g ? g * l.so_luong * fee : null, kq = l.gia_vao * l.so_luong / l.don_bay;
+  const rong = gl != null ? gl - pm - pd + fd : null;
+  const dong = (k, v, sub, c) => '<div' + (c ? ' class="' + c + '"' : '') + '><span>' + k + (sub ? '<small>' + sub + '</small>' : '') + '</span><b class="' + (typeof v === 'number' ? cls(v) : '') + '">' + (typeof v === 'number' ? dau(v, Math.abs(v) < 1 ? 4 : 2) : v) + '</b></div>';
+  $('laiCt').innerHTML = dong('Giá vào → giá mark', gia(l.symbol, l.gia_vao) + ' → ' + gia(l.symbol, g), so(l.so_luong, 8) + ' ' + esc(ngan(l.symbol)) + ' · ký quỹ ' + so(kq) + ' USDT')
+    + dong('Lãi/lỗ theo giá', gl ?? '—', 'Bằng “Lãi/lỗ chưa thực hiện” trên Binance' + (gl != null ? ' · ROI ' + dau(gl / kq * 100) + '%' : ''))
+    + dong('Phí mở', -pm, 'Binance đã trừ vào ví lúc vào lệnh')
+    + dong('Funding', fd, f && f.tay ? 'Đã sửa tay · tự tính lại sau kỳ funding tới' : f && f.t && !f.loi ? f.n + ' kỳ từ lúc mở · cập nhật ' + new Date(f.t).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}) : f && f.loi ? 'Chưa tải được từ Binance · số đã lưu' : 'Đang tải lịch sử funding…')
+    + dong('Phí đóng ước tính', pd != null ? -pd : '—', 'Taker ' + so(S.qt.phi_taker, 3) + '% theo giá mark')
+    + dong('Ròng nếu đóng bây giờ', rong ?? '—', l.rui_ro && rong != null ? dau(rong / l.rui_ro, 2) + 'R · rủi ro ' + so(l.rui_ro) + ' USDT' : '', 'tong');
+  const ft = p.ft && p.fr != null ? 'Kỳ tới sau ' + dem(p.ft - Date.now()) + ', rate ' + dau(p.fr * 100, 4) + '% → ' + ((l.huong === 'long' ? -p.fr : p.fr) * (g || l.gia_vao) * l.so_luong >= 0 ? 'nhận ' : 'trả ') + so(Math.abs(p.fr * (g || l.gia_vao) * l.so_luong), 4) + ' USDT' : '';
+  $('laiFundQ').innerHTML = 'Tự tính từ lịch sử funding Binance mỗi kỳ. ' + ft;
+}
+$('laiFundBn').addEventListener('click', async () => {
+  $('laiFundQ').textContent = 'Đang tải lịch sử funding…'; await capFunding(laiId);
+  const l = S.lenh.find(x => x.id === laiId); if (!l) return; $('laiFund').value = +fundOf(l).toFixed(4); veLai();
+  if (FUND[laiId] && FUND[laiId].loi) $('laiFundQ').textContent = 'Không tải được từ Binance — nhập tay theo Lịch sử giao dịch → Funding';
+});
+$('laiSua').addEventListener('click', () => { const id = laiId; $('dLai').close(); moSua(id); });
+$('laiDong').addEventListener('click', () => { const id = laiId; $('dLai').close(); moDong(id); });
+$('fLai').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
+  const v = num($('laiFund').value); if (v == null) { toast('Nhập số funding', true); return $('laiFund').focus(); }
+  const l = S.lenh.find(x => x.id === laiId), p = l && P[l.symbol] || {};
+  try {
+    await api('PUT', '/lenh/' + laiId + '/funding', {funding: v});
+    // Giữ số nhập tay tới kỳ funding sau rồi mới tự tính lại
+    FUND[laiId] = {...(FUND[laiId] || {}), v, loi: false, tay: true, han: p.ft > Date.now() ? p.ft + 6e4 : Date.now() + 18e5};
+    $('dLai').close(); toast('Đã lưu funding ' + dau(v, 4) + ' USDT');
+  } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
+});
+
+// ── Đối chiếu lãi/lỗ hôm nay / tháng này với Binance (chạm vào ô chỉ số) ──
+let pnlKy = 'ngay';
+const ngayVn = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+const gioVn = s => s ? new Date(s).toLocaleString('vi-VN', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : '';
+function moPnl(k) { pnlKy = k; $('pnlBn').value = ''; vePnl(); $('dPnl').showModal(); }
+function vePnl() {
+  const t = S.tt, nay = ngayGd(new Date()), th = nay.slice(0, 7), ngay = pnlKy === 'ngay';
+  const kyKey = ngay ? nay : th + '-01', rows = (S.truoc || []).filter(r => r.ky === pnlKy && (ngay ? r.ngay === nay : r.ngay.slice(0, 7) === th));
+  const cur = ngay ? t.pnl_hom_nay : t.pnl_thang, u = rows.find(r => r.loai === 'usdm');
+  const dong = (k, v, sub, c, x) => '<div' + (c ? ' class="' + c + '"' : '') + '><span>' + k + (sub ? '<small>' + sub + '</small>' : '') + '</span><span><b class="' + cls(v) + '">' + dau(v) + '</b>' + (x || '') + '</span></div>';
+  $('pnlT').textContent = ngay ? 'Lãi/lỗ hôm nay (' + ngayVn(nay) + ')' : 'Lãi/lỗ tháng ' + th.slice(5) + '/' + th.slice(0, 4);
+  let h = '';
+  if (rows.length) {
+    const dh = ngay ? ((S.dai_han.ngay || {})[nay] || {}) : ((S.dai_han.thang || {})[th] || {});
+    rows.forEach(r => { const sau = (dh[r.loai] || {}).sau || 0; h += dong('Số Binance' + (r.loai === 'coinm' ? ' COIN-M' : '') + ' đã nhập', r.so_tien, 'Nhập lúc ' + gioVn(r.updated_at) + (r.ghi_chu ? ' · ' + esc(r.ghi_chu) : ''), '', ' <button type="button" class="ghost sm" data-xtr2="' + r.id + '">Bỏ</button>') + (sau ? dong('Lệnh đóng sau lúc nhập', sau, 'Cộng thêm từ nhật ký') : ''); });
+  } else if (ngay) h += dong('Tổng lệnh đã đóng hôm nay', cur, 'Theo nhật ký lệnh của app');
+  else {
+    const g = {bn: [0, 0], nk: [0, 0]};
+    Object.entries(S.dai_han.ngay || {}).forEach(([d, x]) => { if (d.slice(0, 7) === th) Object.values(x).forEach(v => { const o = g[v.n === 'binance' ? 'bn' : 'nk']; o[0] += v.v; o[1]++; }); });
+    if (g.bn[1]) h += dong('Số Binance nhập theo ngày', g.bn[0], g.bn[1] + ' ngày · xem từng ngày bên dưới');
+    h += dong('Từ nhật ký lệnh', g.nk[0], g.nk[1] + ' ngày có lệnh đóng');
+  }
+  h += dong('App đang tính', cur, ngay ? 'Hạn mức lỗ ngày −' + so(t.gioi_han_lo) + ' (' + so(S.qt.lo_ngay) + '% vốn đầu ngày ' + so(t.von_dau_ngay) + ')' : S.qt.lo_thang > 0 ? 'Hạn mức lỗ tháng −' + so(t.gioi_han_thang) + ' (' + so(S.qt.lo_thang) + '% vốn đầu tháng ' + so(t.von_dau_thang) + ')' : 'Khóa lỗ tháng đang tắt', 'tong');
+  const ms = mo(), pm = t.phi_mo || 0, fm = t.funding_mo || 0;
+  if (ms.length && (pm >= .005 || Math.abs(fm) >= .005)) h += '<div><span><small>Binance tính luôn phí mở −' + so(pm) + (Math.abs(fm) >= .005 ? ' và funding ' + dau(fm) : '') + ' của ' + ms.length + ' lệnh đang mở vào PnL ' + (ngay ? 'ngày' : 'tháng') + '; app chỉ chốt các khoản này khi đóng lệnh.</small></span><span></span></div>';
+  $('pnlCt').innerHTML = h;
+
+  // Danh sách nguồn: lệnh hôm nay / các ngày trong tháng
+  let ds = '';
+  if (ngay) {
+    const tu = dauGd(new Date());
+    const ls = S.lenh.filter(l => l.trang_thai === 'dong' && new Date(l.dong_luc) >= tu).sort((a, b) => new Date(b.dong_luc) - new Date(a.dong_luc));
+    $('pnlH').textContent = ls.length ? 'Lệnh đã đóng hôm nay — chạm để sửa theo Binance' : '';
+    ds = ls.map(l => '<div><span><b>' + esc(ngan(l.symbol)) + '</b> ' + (l.huong === 'long' ? 'Long' : 'Short') + ' <span class="mu">' + new Date(l.dong_luc).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}) + ' · phí ' + so(l.phi, 3) + (l.funding ? ' · funding ' + dau(l.funding, 3) : '') + '</span></span><b class="num ' + cls(l.pnl) + '">' + dau(l.pnl) + '</b><button type="button" class="ghost sm" data-sua="' + l.id + '">Sửa</button></div>').join('');
+  } else {
+    const ng = Object.entries(S.dai_han.ngay || {}).filter(([d]) => d.slice(0, 7) === th).sort((a, b) => b[0] < a[0] ? -1 : 1), boQua = rows.length > 0;
+    const soBn = (S.truoc || []).filter(r => r.ky === 'ngay' && r.ngay.slice(0, 7) === th).length;
+    $('pnlH').innerHTML = ng.length ? 'Từng ngày trong tháng' + (boQua ? ' (không dùng vì đã nhập số cả tháng)' : '') + (soBn > 1 ? ' <button type="button" class="ghost sm" data-xhet="' + th + '">Xóa hết ' + soBn + ' số Binance</button>' : '') : '';
+    ds = ng.flatMap(([d, x]) => Object.entries(x).map(([loai, v]) => {
+      const r = v.n === 'binance' && (S.truoc || []).find(r => r.ky === 'ngay' && r.ngay === d && r.loai === loai);
+      return '<div class="' + (boQua ? 'bo' : '') + '"><span><b>' + ngayVn(d) + '</b>' + (loai === 'coinm' ? ' COIN-M' : '') + ' <span class="nguon' + (r ? ' bn' : '') + '">' + (r ? 'Binance' : 'Nhật ký') + '</span>' + (v.sau ? ' <span class="mu">gồm ' + dau(v.sau) + ' lệnh đóng sau</span>' : '') + '</span><b class="num ' + cls(v.v) + '">' + dau(v.v) + '</b>'
+        + (r ? '<button type="button" class="ghost sm" data-xtr2="' + r.id + '">Xóa</button>' : '<span></span>') + '</div>';
+    })).join('');
+  }
+  $('pnlDs').innerHTML = ds; $('pnlDs').hidden = !ds;
+  $('pnlLb').textContent = ngay ? '“PNL hôm nay” trên Binance (USDT)' : 'PnL tháng ' + th.slice(5) + ' trên Binance (USDT)';
+  $('pnlBn').placeholder = u ? 'Đang dùng ' + so(u.so_tien) : 'Ví dụ ' + so(cur);
+  $('pnlHd').innerHTML = (ngay ? 'Binance: Hợp đồng tương lai → Phân tích PnL → “PNL hôm nay” (ngày chốt 07:00).' : 'Binance: Phân tích PnL → lịch PNL hằng ngày → tổng của tháng.')
+    + ' Lưu xong, ' + (ngay ? 'hạn mức và khóa ngày' : 'khóa lỗ tháng') + ' tính theo số này; lệnh đóng sau lúc lưu được cộng thêm. Muốn vốn hiện tại khớp ví thì dùng “Khớp với số dư Binance”.';
+  xemPnl();
+}
+function xemPnl() {
+  const x = num($('pnlBn').value), cur = pnlKy === 'ngay' ? S.tt.pnl_hom_nay : S.tt.pnl_thang;
+  $('pnlQ').innerHTML = x == null ? '' : 'Chênh với app: <b class="' + cls(x - cur) + '">' + dau(x - cur) + ' USDT</b>' + (Math.abs(x - cur) < .005 ? ' · đã khớp' : '');
+  $('pnlOk').disabled = x == null;
+}
+$('pnlBn').addEventListener('input', xemPnl);
+$('pnlDs').addEventListener('click', e => { const b = e.target.closest('[data-sua]'); if (b) moSua(+b.dataset.sua); });
+$('dPnl').addEventListener('click', async e => {
+  const b = e.target.closest('[data-xtr2]'); if (!b || !confirm('Bỏ số Binance này? Kỳ đó sẽ tính lại theo nhật ký lệnh.')) return;
+  try { await api('DELETE', '/pnl-truoc/' + b.dataset.xtr2); toast('Đã bỏ — đang tính theo nhật ký'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
+});
+$('pnlH').addEventListener('click', async e => {
+  const b = e.target.closest('[data-xhet]'); if (!b) return;
+  const ds = (S.truoc || []).filter(r => r.ky === 'ngay' && r.ngay.slice(0, 7) === b.dataset.xhet);
+  if (!confirm('Xóa ' + ds.length + ' số Binance theo ngày của tháng này? Các ngày đó sẽ tính lại theo nhật ký lệnh.')) return;
+  try { for (const r of ds) await api('DELETE', '/pnl-truoc/' + r.id); toast('Đã xóa ' + ds.length + ' số Binance'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
+});
+$('fPnl').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
+  const x = num($('pnlBn').value); if (x == null) return $('pnlBn').focus();
+  const nay = ngayGd(new Date()), ngay = pnlKy === 'ngay';
+  try {
+    await api('POST', '/pnl-truoc', {muc: [{loai: 'usdm', ky: pnlKy, ngay: ngay ? nay : nay.slice(0, 7) + '-01', so_tien: x}], ghi_chu: 'Khớp tay từ Binance'});
+    $('pnlBn').value = ''; vePnl(); toast('Đã dùng số Binance: ' + dau(x) + ' USDT');
+  } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
+});
 
 // ── Điện thoại: tab dưới đáy ──
 let tab = localStorage.getItem('fx_tab') || 'tq';
@@ -1335,22 +1548,24 @@ async function luuDs(ds) {
   if (!ds.length) return toast('Bảng giá cần ít nhất 1 cặp', true);
   try { await api('POST', '/quy-tac', {...S.qt, ...(S.cho ? S.cho.gia_tri : {}), watchlist: ds}); } catch (e) { if (e.message !== 'auth') toast(loiTxt(e), true); }
 }
-const banDo = e => { const d = e.target.closest('[data-dong]'), s = e.target.closest('[data-sua]'), x = e.target.closest('[data-xl]');
-  if (d) moDong(+d.dataset.dong); else if (s) moSua(+s.dataset.sua);
+const banDo = e => { const d = e.target.closest('[data-dong]'), s = e.target.closest('[data-sua]'), x = e.target.closest('[data-xl]'), lai = e.target.closest('[data-lai]');
+  if (d) moDong(+d.dataset.dong); else if (s) moSua(+s.dataset.sua); else if (lai) moLai(+lai.dataset.lai);
   else if (x && confirm('Xóa lệnh này khỏi nhật ký? Không hoàn tác được.')) api('DELETE', '/lenh/' + x.dataset.xl).then(() => toast('Đã xóa lệnh')).catch(er => toast(loiTxt(er), true)); };
 $('tbMo').addEventListener('click', banDo); $('tbNk').addEventListener('click', banDo);
-['dRa', 'dPhi', 'dFund'].forEach(i => $(i).addEventListener('input', xemDong));
+['dRa', 'dPhi', 'dFund', 'dThuc'].forEach(i => $(i).addEventListener('input', xemDong));
+['sRa', 'sPhi', 'sFund', 'sThuc', 'sVao', 'sKl', 'sHuong'].forEach(i => $(i).addEventListener('input', xemThuc));
+document.addEventListener('click', e => { const b = e.target.closest('[data-fbn]'); if (b) fundTuBinance(b.dataset.fbn); });
 $('dRaGia').addEventListener('click', () => { const l = S.lenh.find(x => x.id === dongId); const g = l && giaNay(l.symbol); if (g) { $('dRa').value = g.toFixed(pDec(l.symbol, g)); xemDong(); } });
 $('fDong').addEventListener('submit', async e => {
   if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
-  const body = {gia_ra: num($('dRa').value), phi: num($('dPhi').value), funding: num($('dFund').value) || 0, dong_luc: $('dLuc').value === dongMd ? null : isoTu($('dLuc').value), cam_xuc: $('dCx').value || null, ghi_chu: $('dNote').value.trim() || null, vi_pham_dong: [...$('dVp').querySelectorAll('input:checked')].map(i => i.value)};
+  const body = {gia_ra: num($('dRa').value), phi: num($('dPhi').value), funding: num($('dFund').value) || 0, pnl_thuc: num($('dThuc').value), dong_luc: $('dLuc').value === dongMd ? null : isoTu($('dLuc').value), cam_xuc: $('dCx').value || null, ghi_chu: $('dNote').value.trim() || null, vi_pham_dong: [...$('dVp').querySelectorAll('input:checked')].map(i => i.value)};
   try { await api('POST', '/lenh/' + dongId + '/dong', body); $('dDong').close(); toast('Đã đóng lệnh'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
 });
 $('fSua').addEventListener('submit', async e => {
   if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
   const l = suaId ? S.lenh.find(x => x.id === suaId) : null, dong = !l || l.trang_thai === 'dong';
   const body = {symbol: $('sSym').value, huong: $('sHuong').value, gia_vao: num($('sVao').value), so_luong: klSua(), sl: num($('sSl').value), tp: num($('sTp').value), don_bay: num($('sLev').value), mo_luc: isoTu($('sMo').value), setup: $('sSetup').value.trim() || null, ghi_chu: $('sNote').value.trim() || null};
-  if (dong) Object.assign(body, {gia_ra: num($('sRa').value), dong_luc: isoTu($('sDongLuc').value), phi: num($('sPhi').value), funding: num($('sFund').value) || 0, vi_pham_dong: [...$('sVp').querySelectorAll('input:checked:not(:disabled)')].map(i => i.value)});
+  if (dong) Object.assign(body, {gia_ra: num($('sRa').value), dong_luc: isoTu($('sDongLuc').value), phi: num($('sPhi').value), funding: num($('sFund').value) || 0, pnl_thuc: num($('sThuc').value), vi_pham_dong: [...$('sVp').querySelectorAll('input:checked:not(:disabled)')].map(i => i.value)});
   try { if (l) await api('PUT', '/lenh/' + l.id, body); else await api('POST', '/lenh', {...body, lich_su: true}); $('dSua').close(); toast(l ? 'Đã lưu' : 'Đã ghi lệnh cũ'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
 });
 $('bNhapCu').addEventListener('click', () => moSua(null));
@@ -1391,11 +1606,11 @@ function moQt(khop) {
 }
 // Vốn hiện tại = vốn gốc + lãi/lỗ đã chốt − phí mở của lệnh đang mở. Nhập số dư ví -> tính ngược vốn gốc.
 function xemVon(tuVi) {
-  const t = S.tt, f = $('fQt'), vi = num($('qtVi').value), pm = t.phi_mo || 0, nr = t.nap_rong || 0;
-  if (tuVi && vi != null) f.von.value = +(vi - nr - t.tong_pnl + pm).toFixed(2);
-  const g = num(f.von.value), nay = g != null ? g + nr + t.tong_pnl - pm : null;
+  const t = S.tt, f = $('fQt'), vi = num($('qtVi').value), pm = t.phi_mo || 0, nr = t.nap_rong || 0, fm = t.funding_mo || 0;
+  if (tuVi && vi != null) f.von.value = +(vi - nr - t.tong_pnl + pm - fm).toFixed(2);
+  const g = num(f.von.value), nay = g != null ? g + nr + t.tong_pnl - pm + fm : null;
   $('qtVonQ').innerHTML = nay == null ? '' : 'Vốn hiện tại sẽ là <b' + (nay <= 0 ? ' class="dn"' : '') + '>' + so(nay) + ' USDT</b>'
-    + (t.tong_pnl || pm || nr ? ' = ban đầu ' + so(g) + (nr ? ' · nạp ròng ' + dau(nr) : '') + ' · đã chốt ' + dau(t.tong_pnl) + (pm >= .005 ? ' · phí mở −' + so(pm) : '') : '');
+    + (t.tong_pnl || pm || nr || fm ? ' = ban đầu ' + so(g) + (nr ? ' · nạp ròng ' + dau(nr) : '') + ' · đã chốt ' + dau(t.tong_pnl) + (pm >= .005 ? ' · phí mở −' + so(pm) : '') + (Math.abs(fm) >= .005 ? ' · funding ' + dau(fm) : '') : '');
 }
 $('bQuyTac').addEventListener('click', () => moQt(false));
 // ───────── Nạp / rút vốn ─────────
@@ -1435,7 +1650,16 @@ $('fNap').addEventListener('submit', async e => {
     $('dNap').close(); toast((loai === 'nap' ? 'Đã ghi nạp ' : 'Đã ghi rút ') + so(x) + ' USDT · vốn hiện tại ' + so(S.tt.von_hien_tai) + ' USDT');
   } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
 });
-$('meters').addEventListener('click', e => { if (e.target.closest('[data-khop]')) moQt(true); else if (e.target.closest('[data-nap]')) moNap(); });
+function bamChiSo(e) {
+  if (e.target.closest('[data-khop]')) return moQt(true);
+  if (e.target.closest('[data-nap]')) return moNap();
+  const m = e.target.closest('[data-pnl]'); if (!m) return;
+  if (m.dataset.pnl !== 'mo') return moPnl(m.dataset.pnl);
+  const ms = mo(); if (ms.length === 1) return moLai(ms[0].id);
+  chuyenTab('tq', false); $('cMo').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+$('meters').addEventListener('click', bamChiSo);
+$('meters').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-pnl]')) { e.preventDefault(); bamChiSo(e); } });
 $('qtVi').addEventListener('input', () => xemVon(true));
 $('fQt').von.addEventListener('input', () => { $('qtVi').value = ''; xemVon(false); });
 $('fQt').addEventListener('submit', async e => {
@@ -1470,6 +1694,8 @@ $('fLev').value = Math.min(5, S.qt.don_bay_max);
 veTatCa();
 moWs();
 napSan();
+setTimeout(capFunding, 1500);
+setInterval(capFunding, 60000);
 }
 </script>
 </body>

@@ -269,16 +269,24 @@ class FuturesTest extends TestCase
         $this->assertEqualsWithDelta(82.56, $r->json('dai_han.thang.2026-11.coinm.v'), 1e-6);
         $this->assertTrue(FuturesPnlTruoc::where('ky', 'thang')->whereDate('ngay', '2026-11-01')->exists());
 
-        // 00:40 ngày 10/12 giờ VN vẫn là ngày Binance 9/12 -> số Binance của 9/12 ghi đè, không cộng trùng
-        $this->lenhTrongGio('2026-12-10T00:20:00+07:00', '2026-12-10T00:40:00+07:00', 10);
+        // 00:30 ngày 10/12 giờ VN vẫn là ngày Binance 9/12, đóng trước lúc chép số (00:37) -> đã nằm trong số Binance, không cộng trùng
+        $this->lenhTrongGio('2026-12-10T00:20:00+07:00', '2026-12-10T00:30:00+07:00', 10);
         $dh = $this->admin()->getJson('/admin/futures/du-lieu')->json('dai_han');
         $this->assertEqualsWithDelta(-49408.38, $dh['tron_doi']['usdm'], 1e-6);
+
+        // Đóng sau lúc chép (00:45, vẫn ngày Binance 9/12) -> cộng thêm vào số Binance của ngày đó
+        $this->travelTo(Carbon::parse('2026-12-10 00:50:00'));
+        $this->lenhTrongGio('2026-12-10T00:42:00+07:00', '2026-12-10T00:45:00+07:00', 7);
+        $dh = $this->admin()->getJson('/admin/futures/du-lieu')->json('dai_han');
+        $this->assertEqualsWithDelta(-49401.38, $dh['tron_doi']['usdm'], 1e-6);
+        $this->assertEqualsWithDelta(11.56, $dh['ngay']['2026-12-09']['usdm']['v'], 1e-6);
+        $this->assertEqualsWithDelta(7, $dh['ngay']['2026-12-09']['usdm']['sau'], 1e-6);
 
         // 08:30 ngày 10/12 là ngày Binance 10/12 (chưa có số Binance) -> lấy từ nhật ký
         $this->travelTo(Carbon::parse('2026-12-10 09:00:00'));
         $this->lenhTrongGio('2026-12-10T08:00:00+07:00', '2026-12-10T08:30:00+07:00', 5);
         $dh = $this->admin()->getJson('/admin/futures/du-lieu')->json('dai_han');
-        $this->assertEqualsWithDelta(-49403.38, $dh['tron_doi']['usdm'], 1e-6);
+        $this->assertEqualsWithDelta(-49396.38, $dh['tron_doi']['usdm'], 1e-6);
         $this->assertSame('nhat_ky', $dh['ngay']['2026-12-10']['usdm']['n']);
 
         // Nhập lại cùng ngày thì ghi đè (sửa -1.12K thành số chính xác)
@@ -292,7 +300,9 @@ class FuturesTest extends TestCase
         $this->admin()->postJson('/admin/futures/pnl-truoc', ['muc' => [['loai' => 'usdm', 'ky' => 'ngay', 'ngay' => '2026-12-14', 'so_tien' => -120]]])->assertOk();
         $tt = $this->admin()->getJson('/admin/futures/du-lieu')->json('tt');
         $this->assertEqualsWithDelta(-120, $tt['pnl_thang'], 1e-6);
-        $this->assertEqualsWithDelta(100, $tt['gioi_han_thang'], 1e-6);
+        // Vốn đầu tháng = vốn bây giờ (1000) − lãi/lỗ tháng (−120) = 1120 -> hạn mức 10% = 112
+        $this->assertEqualsWithDelta(1120, $tt['von_dau_thang'], 1e-6);
+        $this->assertEqualsWithDelta(112, $tt['gioi_han_thang'], 1e-6);
         $this->assertContains('lo_thang', array_column($tt['khoa'], 'ma'));
 
         $vp = $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan())->assertStatus(422)->json('vi_pham');
@@ -300,6 +310,73 @@ class FuturesTest extends TestCase
 
         $this->travelTo(Carbon::parse('2027-01-01 08:00:00'));
         $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan())->assertCreated();
+    }
+
+    /** Funding lệnh mở trừ thẳng vào vốn (như số dư ví Binance), đóng lệnh tự dùng số đã cộng dồn; nhập được lãi/lỗ thực tế. */
+    public function test_funding_lenh_mo_va_lai_lo_thuc_te(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-12 10:00:00'));
+        $id = $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan())->assertCreated()->json('id');
+        $this->assertEqualsWithDelta(999.55, $this->admin()->getJson('/admin/futures/du-lieu')->json('tt.von_hien_tai'), 1e-6); // phí mở 0,45
+
+        $tt = $this->admin()->putJson("/admin/futures/lenh/{$id}/funding", ['funding' => -0.36])->assertOk()->json('tt');
+        $this->assertEqualsWithDelta(-0.36, $tt['funding_mo'], 1e-6);
+        $this->assertEqualsWithDelta(999.19, $tt['von_hien_tai'], 1e-6);
+        $this->admin()->putJson("/admin/futures/lenh/{$id}/funding", ['funding' => 'abc'])->assertStatus(422);
+
+        // Đóng không gửi funding -> dùng -0,36 đã lưu: 9 − phí 0,9045 − 0,36
+        $l = $this->admin()->postJson("/admin/futures/lenh/{$id}/dong", ['gia_ra' => 101000])->assertOk()->json('lenh.0');
+        $this->assertEqualsWithDelta(-0.36, $l['funding'], 1e-6);
+        $this->assertEqualsWithDelta(7.7355, $l['pnl'], 1e-6);
+        $this->admin()->putJson("/admin/futures/lenh/{$id}/funding", ['funding' => -1])->assertStatus(422);
+
+        // Lãi/lỗ ròng chép từ Binance: giữ đúng số, chênh lệch dồn vào phí
+        $sua = $this->lenhChuan(['gia_ra' => 101000, 'funding' => -0.36]);
+        $l = $this->admin()->putJson("/admin/futures/lenh/{$id}", $sua + ['pnl_thuc' => 7.5])->assertOk()->json('lenh.0');
+        $this->assertEqualsWithDelta(7.5, $l['pnl'], 1e-6);
+        $this->assertEqualsWithDelta(1.14, $l['phi'], 1e-6);
+        $this->assertEqualsWithDelta(7.5 / FuturesLenh::find($id)->rui_ro, $l['r'], 1e-3);
+        // Số thực tế cao hơn lãi giá + funding: phí 0, phần dư vào funding
+        $l = $this->admin()->putJson("/admin/futures/lenh/{$id}", $sua + ['pnl_thuc' => 9.2])->assertOk()->json('lenh.0');
+        $this->assertEqualsWithDelta(9.2, $l['pnl'], 1e-6);
+        $this->assertEqualsWithDelta(0, $l['phi'], 1e-6);
+        $this->assertEqualsWithDelta(0.2, $l['funding'], 1e-6);
+        // Lưu lại không gửi số thực tế: tính từ phí/funding đã lưu -> giữ nguyên 9,2
+        $l = $this->admin()->putJson("/admin/futures/lenh/{$id}", $this->lenhChuan(['gia_ra' => 101000, 'phi' => 0, 'funding' => 0.2]))->assertOk()->json('lenh.0');
+        $this->assertEqualsWithDelta(9.2, $l['pnl'], 1e-6);
+    }
+
+    /** Chạm "Lãi/lỗ hôm nay" để dùng số PNL hôm nay của Binance: là ảnh chụp lúc nhập, lệnh đóng sau đó cộng thêm. */
+    public function test_so_binance_hom_nay_la_anh_chup(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-12 10:00:00'));
+        $this->lenhCu(9.2);
+        $tt = $this->admin()->postJson('/admin/futures/pnl-truoc', ['muc' => [['loai' => 'usdm', 'ky' => 'ngay', 'ngay' => '2026-12-12', 'so_tien' => 8]]])->assertOk()->json('tt');
+        $this->assertEqualsWithDelta(8, $tt['pnl_hom_nay'], 1e-6);
+        $this->assertEqualsWithDelta(8, $tt['pnl_thang'], 1e-6);
+        $this->assertEqualsWithDelta(1009.2 - 8, $tt['von_dau_ngay'], 1e-6);
+
+        $this->travelTo(Carbon::parse('2026-12-12 10:01:00'));
+        $this->lenhCu(-3);
+        $tt = $this->admin()->getJson('/admin/futures/du-lieu')->json('tt');
+        $this->assertEqualsWithDelta(5, $tt['pnl_hom_nay'], 1e-6);
+        $this->assertEqualsWithDelta(5, $tt['pnl_thang'], 1e-6);
+
+        // Chép lại cùng số lúc 10:02 -> mốc mới, lệnh 10:01 coi như đã nằm trong số Binance
+        $this->travelTo(Carbon::parse('2026-12-12 10:02:00'));
+        $tt = $this->admin()->postJson('/admin/futures/pnl-truoc', ['muc' => [['loai' => 'usdm', 'ky' => 'ngay', 'ngay' => '2026-12-12', 'so_tien' => 8]]])->assertOk()->json('tt');
+        $this->assertEqualsWithDelta(8, $tt['pnl_hom_nay'], 1e-6);
+
+        // Bỏ số Binance -> quay về nhật ký
+        $tt = $this->admin()->deleteJson('/admin/futures/pnl-truoc/' . FuturesPnlTruoc::first()->id)->assertOk()->json('tt');
+        $this->assertEqualsWithDelta(6.2, $tt['pnl_hom_nay'], 1e-6);
+
+        // Số tháng của Binance cũng là ảnh chụp
+        $tt = $this->admin()->postJson('/admin/futures/pnl-truoc', ['muc' => [['loai' => 'usdm', 'ky' => 'thang', 'ngay' => '2026-12-01', 'so_tien' => -20]]])->assertOk()->json('tt');
+        $this->assertEqualsWithDelta(-20, $tt['pnl_thang'], 1e-6);
+        $this->travelTo(Carbon::parse('2026-12-12 10:03:00'));
+        $this->lenhCu(2);
+        $this->assertEqualsWithDelta(-18, $this->admin()->getJson('/admin/futures/du-lieu')->json('tt.pnl_thang'), 1e-6);
     }
 
     public function test_ke_hoach_va_doi_gio_chot_la_noi_long(): void
