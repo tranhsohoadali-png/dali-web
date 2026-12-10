@@ -332,7 +332,7 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
             <label class="f">Stop Loss<input type="text" id="fSl" enterkeyhint="next" inputmode="decimal"></label>
             <label class="f">Take Profit<input type="text" id="fTp" enterkeyhint="next" inputmode="decimal"></label>
             <label class="f">Rủi ro (% vốn)<input type="text" id="fRui" enterkeyhint="next" inputmode="decimal"></label>
-            <label class="f">Kích thước (USDT)<input type="text" id="fKl" enterkeyhint="next" inputmode="decimal" placeholder="Trống = theo đề xuất"></label>
+            <label class="f">Ký quỹ / margin (USDT)<input type="text" id="fKl" enterkeyhint="next" inputmode="decimal" placeholder="Trống = theo đề xuất"></label>
             <label class="f full">Lý do / setup<input id="fSetup" maxlength="160" enterkeyhint="done" placeholder="Ví dụ: Breakout H4 + retest, volume tăng"></label>
           </div>
           <div class="kq" id="kq"></div>
@@ -456,7 +456,7 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
     <label class="f">Cặp<input id="sSym" required></label>
     <label class="f">Hướng<select id="sHuong"><option value="long">Long</option><option value="short">Short</option></select></label>
     <label class="f" style="align-self:start">Giá vào<input inputmode="decimal" type="text" id="sVao" required></label>
-    <label class="f" style="align-self:start">Kích thước (USDT)<input inputmode="decimal" type="text" id="sKl" required placeholder="Như trên Binance"><span class="klq" id="sKlQ"></span></label>
+    <label class="f" style="align-self:start">Ký quỹ / margin (USDT)<input inputmode="decimal" type="text" id="sKl" required placeholder="Margin trên Binance"><span class="klq" id="sKlQ"></span></label>
     <label class="f">Stop Loss<input inputmode="decimal" type="text" id="sSl"></label>
     <label class="f">Take Profit<input inputmode="decimal" type="text" id="sTp"></label>
     <label class="f">Đòn bẩy<input inputmode="numeric" id="sLev" type="number" min="1" max="125" required></label>
@@ -848,7 +848,7 @@ function monteCarlo(rs, rui, soLenh = 100, soDuong = 2000) {
 function docLenh() {
   const s = $('fSym').value, p = P[s] || {};
   const vao = num($('fVao').value) ?? p.c ?? null;
-  return {symbol: s, huong, gia_vao: vao, sl: num($('fSl').value), tp: num($('fTp').value), don_bay: Math.max(1, Math.round(num($('fLev').value) || 1)), rui: num($('fRui').value) ?? S.qt.rui_ro_lenh, so_luong: klTay ? quyKl(num($('fKl').value), vao, s) : null, setup: $('fSetup').value.trim(), checklist: [...$('ckl').querySelectorAll('input:checked')].map(i => i.value)};
+  return {symbol: s, huong, gia_vao: vao, sl: num($('fSl').value), tp: num($('fTp').value), don_bay: Math.max(1, Math.round(num($('fLev').value) || 1)), rui: num($('fRui').value) ?? S.qt.rui_ro_lenh, so_luong: klTay ? quyKl((num($('fKl').value) || 0) * Math.max(1, Math.round(num($('fLev').value) || 1)), vao, s) : null, setup: $('fSetup').value.trim(), checklist: [...$('ckl').querySelectorAll('input:checked')].map(i => i.value)};
 }
 function kiem(d) {
   const q = S.qt, t = S.tt, v = khoaCon().map(k => k.text), long = d.huong === 'long', vao = d.gia_vao, sl = d.sl, tp = d.tp, lev = d.don_bay, qty = d.so_luong || 0, f = q.phi_taker / 100;
@@ -885,7 +885,7 @@ function tinhLenh() {
   const R = S.tt.von_hien_tai * d.rui / 100;
   const qd = qDec(d.symbol, vao), m = 10 ** qd;
   const goiY = slDung ? Math.floor(R / (Math.abs(vao - d.sl) + (vao + d.sl) * f) * m) / m : null;
-  if (!klTay) { $('fKl').value = goiY ? (goiY * vao).toFixed(2) : ''; d.so_luong = goiY; }
+  if (!klTay) { $('fKl').value = goiY ? (goiY * vao / d.don_bay).toFixed(2) : ''; d.so_luong = goiY; }
   const qty = d.so_luong || 0, noti = vao * qty, kyQuy = noti / d.don_bay;
   const rui = slDung ? Math.abs(vao - d.sl) * qty + (vao + d.sl) * qty * f : null;
   const laiTp = d.tp != null ? ((long ? d.tp - vao : vao - d.tp) * qty - (vao + d.tp) * qty * f) : null;
@@ -893,11 +893,11 @@ function tinhLenh() {
   const liq = giaTl(long, vao, qty, mmrOf(d.symbol), laCross() ? ganhCross(null) - vao * qty * f : kyQuy);
   const base = ngan(d.symbol);
   $('kq').innerHTML = [
-    ['big', klTay ? 'Kích thước đã nhập' + (goiY ? ' · đề xuất ' + so(goiY * vao, 0) + ' USDT' : '') : 'Khối lượng đề xuất', qty ? so(qty, 8) + ' ' + esc(base) + ' <span class="mu" style="font-size:15px;font-weight:600">≈ ' + so(noti) + ' USDT</span>' : (slDung ? '—' : 'Nhập Stop Loss để tính')],
+    ['big', klTay ? 'Theo ký quỹ đã nhập' + (goiY ? ' · đề xuất ký quỹ ' + so(goiY * vao / d.don_bay) + ' USDT' : '') : 'Khối lượng đề xuất', qty ? so(qty, 8) + ' ' + esc(base) + ' <span class="mu" style="font-size:15px;font-weight:600">≈ ' + so(noti) + ' USDT vị thế</span>' : (slDung ? '—' : 'Nhập Stop Loss để tính')],
     ['', 'Mất nếu chạm SL', rui != null ? '<span class="dn">−' + so(rui) + '</span>' : '—'],
     ['', 'Lãi tại TP', laiTp != null ? '<span class="' + cls(laiTp) + '">' + dau(laiTp) + '</span>' : '—'],
     ['', 'R:R', rr != null ? '1 : ' + so2(rr) : '—'],
-    ['', 'Ký quỹ', so(kyQuy) + ' USDT'],
+    ['', 'Giá trị vị thế', so(noti) + ' USDT'],
     ['', 'Cách SL', slDung ? so(Math.abs(vao - d.sl) / vao * 100, 2) + '%' : '—'],
     ['', 'Thanh lý ≈ (' + (laCross() ? 'cross' : 'isolated') + ')', liq ? gia(d.symbol, liq) + ' <span class="mu" style="font-size:12px">' + so(Math.abs(vao - liq) / vao * 100, 2) + '%</span>' : qty ? 'Không — ví đủ gánh' : '—'],
   ].map(([c, k, v]) => '<div class="' + c + '"><span class="k">' + k + '</span><span class="v num">' + v + '</span></div>').join('');
@@ -909,7 +909,7 @@ function tinhLenh() {
   const v = kiem(d); lenhCho = {d, v};
   $('gate').innerHTML = v.length ? '<div class="gate bad"><b>Chưa đạt ' + v.length + ' quy tắc</b><ul>' + v.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="gate ok">Đạt mọi quy tắc — được vào lệnh</div>';
   const b = $('bVao'); b.textContent = v.length ? 'Ghi lệnh phá kỷ luật…' : 'Ghi lệnh vào'; b.className = 'btn' + (v.length ? ' red' : '');
-  $('fTom').innerHTML = (qty ? so(qty, 8) + ' ' + esc(base) + ' · ' + so(noti, 0) + ' USDT' + (rui != null ? ' · mất <span class="dn">−' + so(rui) + '</span> nếu chạm SL' : '') : klTay ? 'Kích thước quá nhỏ hoặc chưa có giá vào' : 'Nhập Stop Loss để tính khối lượng')
+  $('fTom').innerHTML = (qty ? so(qty, 8) + ' ' + esc(base) + ' · ký quỹ ' + so(kyQuy) + ' USDT' + (rui != null ? ' · mất <span class="dn">−' + so(rui) + '</span> nếu chạm SL' : '') : klTay ? 'Ký quỹ quá nhỏ hoặc chưa có giá vào' : 'Nhập Stop Loss để tính khối lượng')
     + '<br>' + (v.length ? '<b class="dn">Chưa đạt ' + v.length + ' quy tắc</b>' : '<b class="up">Đạt mọi quy tắc</b>');
 }
 function veAtr(d, liq) {
@@ -1553,18 +1553,18 @@ function moSua(id) {
   document.querySelectorAll('.sDong').forEach(e => e.style.display = dong ? '' : 'none');
   $('sRa').required = dong;
   const set = (i, v) => $(i).value = v ?? '';
-  set('sSym', l ? l.symbol : $('fSym').value); set('sHuong', l ? l.huong : 'long'); set('sVao', l?.gia_vao); set('sKl', l ? +(l.so_luong * l.gia_vao).toFixed(2) : ''); suaKl0 = $('sKl').value; set('sSl', l?.sl); set('sTp', l?.tp); set('sLev', l ? l.don_bay : 5);
+  set('sSym', l ? l.symbol : $('fSym').value); set('sHuong', l ? l.huong : 'long'); set('sVao', l?.gia_vao); set('sKl', l ? +(l.so_luong * l.gia_vao / (l.don_bay || 1)).toFixed(2) : ''); suaKl0 = $('sKl').value; set('sSl', l?.sl); set('sTp', l?.tp); set('sLev', l ? l.don_bay : 5);
   set('sMo', dLocal(l ? new Date(l.mo_luc) : new Date(Date.now() - 36e5))); set('sRa', l?.gia_ra); set('sDongLuc', dLocal(l && l.dong_luc ? new Date(l.dong_luc) : new Date()));
   set('sPhi', l ? l.phi : ''); set('sFund', l ? l.funding : 0); set('sThuc', ''); set('sSetup', l?.setup); set('sNote', l?.ghi_chu); $('sFundQ').textContent = ''; xemThuc();
   const co = new Set(l ? l.vi_pham || [] : []);
   $('sVp').innerHTML = S.vi_pham_dong.map(x => '<label class="ck"><input type="checkbox" value="' + esc(x) + '"' + (co.has(x) ? ' checked disabled' : '') + '><span>' + esc(x) + '</span></label>').join('');
   xemSuaKl(); $('dSua').showModal();
 }
-// Số coin của ô Kích thước (USDT) trong hộp thoại sửa: chưa đụng tới ô thì giữ đúng số cũ
+// Số coin = ký quỹ × đòn bẩy ÷ giá vào. Chưa đụng tới ô ký quỹ và giá vào thì giữ đúng số coin cũ
 function klSua() {
   const l = suaId ? S.lenh.find(x => x.id === suaId) : null, g = num($('sVao').value);
   if (l && $('sKl').value === suaKl0 && g === l.gia_vao) return l.so_luong;
-  return quyKl(num($('sKl').value), g, $('sSym').value.trim().toUpperCase());
+  return quyKl((num($('sKl').value) || 0) * (num($('sLev').value) || 1), g, $('sSym').value.trim().toUpperCase());
 }
 function xemThuc() {
   const l = suaId ? S.lenh.find(x => x.id === suaId) : null, ra = num($('sRa').value), vao = num($('sVao').value), qty = klSua(), thuc = num($('sThuc').value);
@@ -1572,9 +1572,12 @@ function xemThuc() {
   const uoc = (vao + ra) * qty * S.qt.phi_taker / 100, fund0 = num($('sFund').value) || 0, ll = {huong: $('sHuong').value, gia_vao: vao, so_luong: qty}, k = khopThuc(ll, ra, num($('sPhi').value) ?? uoc, fund0, thuc);
   $('sThucQ').innerHTML = (thuc == null ? 'App tính <b class="' + cls(k.pnl) + '">' + dau(k.pnl) + '</b>' : '→ phí ' + so(k.phi, 4) + ' · funding ' + dau(k.fund, 4)) + (l && l.pnl != null && thuc == null ? ' · đang ghi ' + dau(l.pnl) : '') + lechThuc(k, uoc, fund0);
 }
-function xemSuaKl() {
-  const s = $('sSym').value.trim().toUpperCase(), q = klSua(), g = num($('sVao').value), lev = num($('sLev').value) || 1;
-  $('sKlQ').innerHTML = q ? '= <b>' + so(q, 8) + ' ' + esc(ngan(s) || 'coin') + '</b> · ký quỹ ' + so(q * g / lev) + ' USDT' : num($('sKl').value) && g ? 'Quá nhỏ so với bước khối lượng' : 'Nhập giá vào và kích thước';
+function xemSuaKl(e) {
+  const l = suaId ? S.lenh.find(x => x.id === suaId) : null, s = $('sSym').value.trim().toUpperCase(), g = num($('sVao').value), lev = num($('sLev').value) || 1;
+  // Chỉ sửa đòn bẩy của lệnh cũ: giữ số coin, ký quỹ tự tính lại
+  if (e && e.target && e.target.id === 'sLev' && l && $('sKl').value === suaKl0 && g === l.gia_vao) $('sKl').value = suaKl0 = String(+(l.so_luong * g / lev).toFixed(2));
+  const q = klSua();
+  $('sKlQ').innerHTML = q ? '= <b>' + so(q, 8) + ' ' + esc(ngan(s) || 'coin') + '</b> · vị thế ' + so(q * g) + ' USDT' : num($('sKl').value) && g ? 'Quá nhỏ so với bước khối lượng' : 'Nhập giá vào, đòn bẩy và ký quỹ';
 }
 
 // ── Chi tiết lãi/lỗ lệnh đang mở (chạm vào ô lãi/lỗ) ──
@@ -1751,7 +1754,7 @@ const banDo = e => { const d = e.target.closest('[data-dong]'), s = e.target.clo
   else if (x && confirm('Xóa lệnh này khỏi nhật ký? Không hoàn tác được.')) api('DELETE', '/lenh/' + x.dataset.xl).then(() => toast('Đã xóa lệnh')).catch(er => toast(loiTxt(er), true)); };
 $('tbMo').addEventListener('click', banDo); $('tbNk').addEventListener('click', banDo);
 ['dRa', 'dPhi', 'dFund', 'dThuc'].forEach(i => $(i).addEventListener('input', xemDong));
-['sRa', 'sPhi', 'sFund', 'sThuc', 'sVao', 'sKl', 'sHuong'].forEach(i => $(i).addEventListener('input', xemThuc));
+['sRa', 'sPhi', 'sFund', 'sThuc', 'sVao', 'sKl', 'sHuong', 'sLev'].forEach(i => $(i).addEventListener('input', xemThuc));
 document.addEventListener('click', e => { const b = e.target.closest('[data-fbn]'); if (b) fundTuBinance(b.dataset.fbn); });
 $('dRaGia').addEventListener('click', () => { const l = S.lenh.find(x => x.id === dongId); const g = l && giaNay(l.symbol); if (g) { $('dRa').value = g.toFixed(pDec(l.symbol, g)); xemDong(); } });
 $('fDong').addEventListener('submit', async e => {
