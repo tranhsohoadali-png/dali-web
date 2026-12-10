@@ -85,6 +85,7 @@ label.f{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--ink2)}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #CFD9C6;border-radius:10px;overflow:hidden;min-height:42px}
 .seg button{border:none;background:#fff;font-weight:800;cursor:pointer}
 .seg button.on[data-h=long]{background:var(--up);color:#fff}.seg button.on[data-h=short]{background:var(--dn);color:#fff}
+.seg button.on[data-l=nap]{background:var(--up);color:#fff}.seg button.on[data-l=rut]{background:var(--dn);color:#fff}
 .inl{display:flex;gap:6px}.inl input{flex:1}
 .kq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}
 .kq>div{background:#FAFCF8;padding:10px 12px;display:grid;gap:2px}
@@ -170,6 +171,9 @@ dialog form{display:grid;gap:12px;padding:18px 20px}
 .dh{display:flex;justify-content:space-between;align-items:center}
 .dt{font-size:18px;font-weight:800}
 .prev{background:#F6FAF2;border-radius:10px;padding:10px 12px;font-size:14px}
+.nr{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}
+.nr .num{font-weight:800;font-size:14px}.nr .ghost.sm{min-height:32px;padding:4px 10px;font-size:12px}
+#nDs{display:grid;gap:2px;margin-top:6px}
 .prev b{font-size:20px}
 .chk2{display:grid;gap:4px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);visibility:hidden;background:var(--ink);color:#fff;padding:11px 18px;border-radius:30px;font-weight:600;font-size:13px;z-index:9999;transition:transform .25s;max-width:calc(100vw - 32px)}
@@ -463,7 +467,7 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
   <p class="note">Siết chặt có hiệu lực ngay. Nới lỏng (tăng rủi ro, bớt checklist…) chỉ áp dụng từ 00:00 ngày mai.</p>
   <div class="fg">
     <label class="f" style="align-self:start">Số dư ví Binance (USDT)<input inputmode="decimal" type="text" id="qtVi" enterkeyhint="next" placeholder="Nhập để khớp vốn"><span class="klq">Tài sản → Futures → Số dư ví</span></label>
-    <label class="f" style="align-self:start">Vốn gốc (USDT, tự tính)<input inputmode="decimal" type="text" name="von" required><span class="klq" id="qtVonQ"></span></label>
+    <label class="f" style="align-self:start">Vốn ban đầu (USDT, tự tính)<input inputmode="decimal" type="text" name="von" required><span class="klq" id="qtVonQ"></span></label>
     <label class="f">Rủi ro tối đa mỗi lệnh (% vốn)<input inputmode="decimal" type="text" name="rui_ro_lenh" required></label>
     <label class="f">Lỗ tối đa trong ngày (% vốn)<input inputmode="decimal" type="text" name="lo_ngay" required></label>
     <label class="f">Mục tiêu lãi ngày (%, 0 = tắt)<input inputmode="decimal" type="text" name="muc_tieu_ngay" required></label>
@@ -480,6 +484,21 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
     <label class="f full">Checklist (mỗi dòng một mục)<textarea name="checklist" rows="5"></textarea></label>
   </div>
   <div class="foot"><button class="btn" value="ok">Lưu quy tắc</button><button class="ghost" value="cancel" formnovalidate>Hủy</button></div>
+</form></dialog>
+
+<dialog id="dNap"><form method="dialog" id="fNap">
+  <div class="dh"><div class="dt">Nạp / rút vốn</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
+  <div class="fg">
+    <div class="f"><span style="font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:4px;display:block">Loại</span>
+      <div class="seg" id="nLoai"><button type="button" data-l="nap" class="on">Nạp vào</button><button type="button" data-l="rut">Rút ra</button></div></div>
+    <label class="f">Số tiền (USDT)<input type="text" id="nTien" inputmode="decimal" enterkeyhint="next" placeholder="Ví dụ 100" autocomplete="off"></label>
+    <label class="f">Thời điểm<input type="datetime-local" id="nLuc"></label>
+    <label class="f">Ghi chú<input id="nNote" maxlength="200" enterkeyhint="done" placeholder="Ví dụ: chuyển từ ví Spot"></label>
+  </div>
+  <div class="prev" id="nPrev"></div>
+  <div class="h3" style="margin-top:14px">Lịch sử nạp / rút</div>
+  <div id="nDs"></div>
+  <div class="foot"><button class="btn" value="ok" id="nOk">Ghi nạp vốn</button><button class="ghost" value="cancel" formnovalidate>Hủy</button></div>
 </form></dialog>
 
 <dialog id="dTruoc"><form method="dialog" id="fTruoc">
@@ -602,7 +621,7 @@ function vePanel() {
     : '<b>Được giao dịch</b><span>Hôm nay <i class="' + cls(pn) + '">' + dau(pn) + '</i>' + (ms.length ? ' · đang mở <i class="' + cls(u) + '">' + (co ? dau(u) : '…') + '</i>' : '') + ' · ' + t.lenh_hom_nay + '/' + q.lenh_ngay + ' lệnh</span>';
   $('bdMo').hidden = !ms.length; $('bdMo').textContent = ms.length; $('bdKhoa').hidden = !k.length;
   $('meters').innerHTML = [
-    ['Vốn hiện tại', '<span class="num">' + so(t.von_hien_tai) + '</span>', 'Gốc ' + so(t.von_goc) + ' · đã chốt <span class="' + cls(t.tong_pnl) + '">' + dau(t.tong_pnl) + '</span>' + (t.phi_mo >= .005 ? ' · phí mở −' + so(t.phi_mo) : '') + '<br><button type="button" class="lk" data-khop>Khớp với số dư Binance ›</button>', ''],
+    ['Vốn hiện tại', '<span class="num">' + so(t.von_hien_tai) + '</span>', 'Gốc ' + so(t.von_goc) + ' · đã chốt <span class="' + cls(t.tong_pnl) + '">' + dau(t.tong_pnl) + '</span>' + (t.phi_mo >= .005 ? ' · phí mở −' + so(t.phi_mo) : '') + '<br><button type="button" class="lk" data-nap>Nạp / rút vốn ›</button><br><button type="button" class="lk" data-khop>Khớp với số dư Binance ›</button>', ''],
     ['Lãi/lỗ hôm nay', '<span class="num ' + cls(pn) + '">' + dau(pn) + '</span>', 'Hạn mức lỗ −' + so(t.gioi_han_lo) + (t.muc_tieu ? ' · mục tiêu +' + so(t.muc_tieu) : ''), bar(dung)],
     ['Lệnh hôm nay', '<span class="num">' + t.lenh_hom_nay + ' / ' + q.lenh_ngay + '</span>', 'Đếm cả lệnh phá kỷ luật', bar(t.lenh_hom_nay / q.lenh_ngay)],
     ['Thua liên tiếp', '<span class="num">' + t.chuoi_thua + ' / ' + q.thua_lien_tiep + '</span>', nghi && new Date(nghi.den) > now ? 'Nghỉ còn ' + dem(new Date(nghi.den) - now) : 'Chạm thì nghỉ ' + q.nghi_phut + ' phút', bar(t.chuoi_thua / q.thua_lien_tiep)],
@@ -896,9 +915,13 @@ function veMo() {
 }
 
 // ── Tổng kết ──
-function locKy(k) {
+function tuKy(k) {
   const now = new Date(), d0 = dauGd(now), x = lui(now);
-  const tu = k === 'nay' ? d0 : k === '7' ? new Date(d0.getTime() - 6 * 864e5) : k === '30' ? new Date(d0.getTime() - 29 * 864e5) : k === 'thang' ? new Date(x.getFullYear(), x.getMonth(), 1, G()) : null;
+  return k === 'nay' ? d0 : k === '7' ? new Date(d0.getTime() - 6 * 864e5) : k === '30' ? new Date(d0.getTime() - 29 * 864e5) : k === 'thang' ? new Date(x.getFullYear(), x.getMonth(), 1, G()) : null;
+}
+const napTu = tu => (S.nap_rut || []).filter(x => !tu || new Date(x.luc) >= tu).reduce((a, x) => a + (x.loai === 'rut' ? -x.so_tien : x.so_tien), 0);
+function locKy(k) {
+  const tu = tuKy(k);
   return S.lenh.filter(l => l.trang_thai === 'dong' && (!tu || new Date(l.dong_luc) >= tu)).sort((a, b) => new Date(a.dong_luc) - new Date(b.dong_luc) || a.id - b.id);
 }
 function veTongKet() {
@@ -911,7 +934,7 @@ function veTongKet() {
   const dung = ds.filter(l => !(l.vi_pham || []).length), pha = ds.filter(l => (l.vi_pham || []).length);
   $('tkHead').innerHTML = n ? ten + ': <span class="' + cls(tong) + '">' + dau(tong) + ' USDT</span> sau phí, ' + n + ' lệnh, thắng ' + so(th.length / n * 100, 0) + '%' : ten + ': chưa có lệnh đóng';
   $('kpis').innerHTML = [
-    ['Lãi/lỗ ròng', '<span class="' + cls(tong) + '">' + dau(tong) + '</span>', so(tong / (S.tt.von_hien_tai - tong || 1) * 100, 2) + '% so với vốn đầu kỳ'],
+    ['Lãi/lỗ ròng', '<span class="' + cls(tong) + '">' + dau(tong) + '</span>', so(tong / (S.tt.von_hien_tai + (S.tt.phi_mo || 0) - tong - napTu(tuKy(ky)) || 1) * 100, 2) + '% so với vốn đầu kỳ' + (napTu(tuKy(ky)) ? ' (không tính tiền nạp/rút)' : '')],
     ['Tỷ lệ thắng', n ? so(th.length / n * 100, 1) + '%' : '—', th.length + ' thắng · ' + tu.length + ' thua'],
     ['Profit factor', lo ? so(lai / -lo, 2) : (lai ? '∞' : '—'), 'Tổng lãi ÷ tổng lỗ'],
     ['Kỳ vọng mỗi lệnh', kv != null ? dau(kv, 2) + 'R' : '—', n ? 'TB ' + dau(tong / n) + ' USDT' : ''],
@@ -1368,14 +1391,51 @@ function moQt(khop) {
 }
 // Vốn hiện tại = vốn gốc + lãi/lỗ đã chốt − phí mở của lệnh đang mở. Nhập số dư ví -> tính ngược vốn gốc.
 function xemVon(tuVi) {
-  const t = S.tt, f = $('fQt'), vi = num($('qtVi').value), pm = t.phi_mo || 0;
-  if (tuVi && vi != null) f.von.value = +(vi - t.tong_pnl + pm).toFixed(2);
-  const g = num(f.von.value), nay = g != null ? g + t.tong_pnl - pm : null;
+  const t = S.tt, f = $('fQt'), vi = num($('qtVi').value), pm = t.phi_mo || 0, nr = t.nap_rong || 0;
+  if (tuVi && vi != null) f.von.value = +(vi - nr - t.tong_pnl + pm).toFixed(2);
+  const g = num(f.von.value), nay = g != null ? g + nr + t.tong_pnl - pm : null;
   $('qtVonQ').innerHTML = nay == null ? '' : 'Vốn hiện tại sẽ là <b' + (nay <= 0 ? ' class="dn"' : '') + '>' + so(nay) + ' USDT</b>'
-    + (t.tong_pnl || pm ? ' = gốc ' + so(g) + ' · đã chốt ' + dau(t.tong_pnl) + (pm >= .005 ? ' · phí mở −' + so(pm) : '') : '');
+    + (t.tong_pnl || pm || nr ? ' = ban đầu ' + so(g) + (nr ? ' · nạp ròng ' + dau(nr) : '') + ' · đã chốt ' + dau(t.tong_pnl) + (pm >= .005 ? ' · phí mở −' + so(pm) : '') : '');
 }
 $('bQuyTac').addEventListener('click', () => moQt(false));
-$('meters').addEventListener('click', e => { if (e.target.closest('[data-khop]')) moQt(true); });
+// ───────── Nạp / rút vốn ─────────
+let napLoai = 'nap';
+function moNap() {
+  napLoai = 'nap'; $('nTien').value = ''; $('nNote').value = ''; $('nLuc').value = dLocal(new Date());
+  xemNap(); veNapDs(); $('dNap').showModal(); if (!CHAM.matches) $('nTien').focus();
+}
+function xemNap() {
+  $('nLoai').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === napLoai));
+  $('nOk').textContent = napLoai === 'nap' ? 'Ghi nạp vốn' : 'Ghi rút vốn';
+  const t = S.tt, x = num($('nTien').value), d = x > 0 ? (napLoai === 'nap' ? x : -x) : 0, sau = t.von_hien_tai + d, rr = S.qt.rui_ro_lenh / 100;
+  let h = 'Vốn hiện tại: <b>' + so(t.von_hien_tai) + '</b>' + (d ? ' → <b class="' + (sau <= 0 ? 'dn' : 'up') + '">' + so(sau) + ' USDT</b>' : ' USDT')
+    + '<br>Rủi ro tối đa mỗi lệnh (' + so(S.qt.rui_ro_lenh) + '%): ' + so(t.von_hien_tai * rr) + (d ? ' → <b>' + so(Math.max(0, sau) * rr) + ' USDT</b>' : ' USDT')
+    + (d ? '<br><span class="mu">Hạn mức lỗ hôm nay giữ nguyên ' + so(t.gioi_han_lo) + ' USDT (tính theo vốn đầu ngày), đổi từ ngày giao dịch sau.</span>' : '');
+  if (napLoai === 'nap' && d && t.pnl_hom_nay < 0) h += '<div class="cb-i vang" style="margin-top:8px">Hôm nay bạn đang lỗ ' + so(-t.pnl_hom_nay) + ' USDT. Nạp thêm để gỡ là sai lầm hay gặp nhất: tiền mới không nâng hạn mức lỗ hôm nay.</div>';
+  if (napLoai === 'rut' && d && sau <= 0) h += '<div class="cb-i do" style="margin-top:8px">Số rút lớn hơn vốn hiện tại.</div>';
+  $('nPrev').innerHTML = h;
+}
+function veNapDs() {
+  const ds = S.nap_rut || [], tg = l => ds.filter(x => x.loai === l).reduce((a, x) => a + x.so_tien, 0), tn = tg('nap'), tr = tg('rut');
+  $('nDs').innerHTML = (ds.length ? '<div class="note">Ban đầu ' + so(S.tt.von_ban_dau) + ' · nạp ' + so(tn) + ' · rút ' + so(tr) + ' → đã bỏ vào ' + so(S.tt.von_goc) + ' USDT</div>' : '<div class="note">Chưa có lần nạp/rút nào. Vốn ban đầu ' + so(S.tt.von_ban_dau) + ' USDT.</div>')
+    + ds.slice(0, 30).map(x => '<div class="nr"><span class="num ' + (x.loai === 'nap' ? 'up' : 'dn') + '">' + (x.loai === 'nap' ? '+' : '−') + so(x.so_tien) + '</span><span class="mu">' + hhmm(new Date(x.luc)) + (x.ghi_chu ? ' · ' + esc(x.ghi_chu) : '') + '</span><button type="button" class="ghost sm" data-xnap="' + x.id + '">Xóa</button></div>').join('');
+}
+$('nLoai').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; napLoai = b.dataset.l; xemNap(); });
+$('nTien').addEventListener('input', xemNap);
+$('nDs').addEventListener('click', async e => {
+  const b = e.target.closest('[data-xnap]'); if (!b || !confirm('Xóa lần nạp/rút này? Vốn hiện tại sẽ tính lại.')) return;
+  try { await api('DELETE', '/nap-rut/' + b.dataset.xnap); veNapDs(); xemNap(); toast('Đã xóa'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
+});
+$('fNap').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
+  const x = num($('nTien').value); if (!(x > 0)) { toast('Nhập số tiền lớn hơn 0', true); return $('nTien').focus(); }
+  const loai = napLoai;
+  try {
+    await api('POST', '/nap-rut', {loai, so_tien: x, luc: isoTu($('nLuc').value), ghi_chu: $('nNote').value.trim() || null});
+    $('dNap').close(); toast((loai === 'nap' ? 'Đã ghi nạp ' : 'Đã ghi rút ') + so(x) + ' USDT · vốn hiện tại ' + so(S.tt.von_hien_tai) + ' USDT');
+  } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
+});
+$('meters').addEventListener('click', e => { if (e.target.closest('[data-khop]')) moQt(true); else if (e.target.closest('[data-nap]')) moNap(); });
 $('qtVi').addEventListener('input', () => xemVon(true));
 $('fQt').von.addEventListener('input', () => { $('qtVi').value = ''; xemVon(false); });
 $('fQt').addEventListener('submit', async e => {

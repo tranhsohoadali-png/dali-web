@@ -335,5 +335,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
         Route::post('pnl-truoc',       'luuTruoc')->name('truoc.luu');
         Route::delete('pnl-truoc/{truoc}', 'xoaTruoc')->name('truoc.xoa');
         Route::post('ke-hoach',        'luuKeHoach')->name('ke-hoach');
+        Route::post('nap-rut',         'napRut')->name('nap-rut.luu');
+        Route::delete('nap-rut/{napRut}', 'xoaNapRut')->name('nap-rut.xoa');
     });
 });

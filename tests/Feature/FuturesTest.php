@@ -204,6 +204,42 @@ class FuturesTest extends TestCase
         $this->assertContains('Stop Loss nằm sau giá thanh lý ước tính', $vp);
     }
 
+    public function test_nap_rut_von(): void
+    {
+        $this->lenhCu(-30); // vốn 1.000, lỗ 30 hôm nay -> chạm lỗ ngày 3%
+        $tt = $this->admin()->postJson('/admin/futures/nap-rut', ['loai' => 'nap', 'so_tien' => 1000, 'ghi_chu' => 'Chuyển từ Spot'])->assertOk()->json('tt');
+        $this->assertEqualsWithDelta(1970, $tt['von_hien_tai'], 1e-6);
+        $this->assertEqualsWithDelta(2000, $tt['von_goc'], 1e-6);
+        $this->assertEqualsWithDelta(1000, $tt['nap_hom_nay'], 1e-6);
+        // Nạp giữa ngày không nới hạn mức lỗ hôm nay, vẫn khóa
+        $this->assertEqualsWithDelta(30, $tt['gioi_han_lo'], 1e-6);
+        $this->assertSame('lo_ngay', $tt['khoa'][0]['ma'] ?? null);
+
+        $this->admin()->postJson('/admin/futures/nap-rut', ['loai' => 'rut', 'so_tien' => 5000])->assertStatus(422)->assertJsonValidationErrors('so_tien');
+        $this->admin()->postJson('/admin/futures/nap-rut', ['loai' => 'nap', 'so_tien' => 5, 'luc' => now()->addDay()->toIso8601String()])->assertStatus(422)->assertJsonValidationErrors('luc');
+        $this->admin()->postJson('/admin/futures/nap-rut', ['loai' => 'nap', 'so_tien' => 0])->assertStatus(422);
+
+        $r = $this->admin()->postJson('/admin/futures/nap-rut', ['loai' => 'rut', 'so_tien' => 470])->assertOk();
+        $this->assertEqualsWithDelta(1500, $r->json('tt.von_hien_tai'), 1e-6);
+        $this->assertCount(2, $r->json('nap_rut'));
+
+        // Ngày giao dịch sau: vốn đầu ngày gồm tiền nạp/rút hôm trước
+        $this->travelTo(now()->addDay()->startOfDay()->addHours(8));
+        $tt = $this->admin()->getJson('/admin/futures/du-lieu')->json('tt');
+        $this->assertEqualsWithDelta(45, $tt['gioi_han_lo'], 1e-6); // 3% × 1.500
+        $this->assertNotContains('lo_ngay', array_column($tt['khoa'], 'ma'));
+
+        // Xóa lần rút -> vốn tính lại
+        $id = collect($r->json('nap_rut'))->firstWhere('loai', 'rut')['id'];
+        $this->admin()->deleteJson('/admin/futures/nap-rut/' . $id)->assertOk();
+        $this->assertEqualsWithDelta(1970, $this->admin()->getJson('/admin/futures/du-lieu')->json('tt.von_hien_tai'), 1e-6);
+
+        // Khớp số dư khi đã có tiền nạp: vốn ban đầu = số dư − nạp ròng − lãi/lỗ đã chốt
+        $tt = $this->admin()->postJson('/admin/futures/quy-tac', array_merge(FuturesKyLuat::MAC_DINH, ['von' => -1000]))->assertStatus(422);
+        $tt = $this->admin()->postJson('/admin/futures/quy-tac', array_merge(FuturesKyLuat::MAC_DINH, ['von' => 1048.12 - 1000 + 30]))->assertOk()->json('tt');
+        $this->assertEqualsWithDelta(1048.12, $tt['von_hien_tai'], 1e-6);
+    }
+
     private function lenhTrongGio(string $mo, string $dong, float $pnl): void
     {
         $this->admin()->postJson('/admin/futures/lenh', [

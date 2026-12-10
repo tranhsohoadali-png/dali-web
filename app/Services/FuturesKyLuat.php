@@ -2,6 +2,7 @@
 namespace App\Services;
 
 use App\Models\FuturesLenh;
+use App\Models\FuturesNapRut;
 use App\Models\FuturesPnlTruoc;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -134,8 +135,13 @@ class FuturesKyLuat
         // Binance trừ phí mở vào số dư ví ngay khi vào lệnh; app tính phí 2 chiều lúc đóng.
         // Trừ trước phí mở của lệnh đang mở để Vốn hiện tại luôn khớp số dư ví trên sàn.
         $phiMo     = (float) $moLenh->sum(fn ($l) => $l->gia_vao * $l->so_luong) * $qt['phi_taker'] / 100;
-        $vonDau    = $qt['von'] + $tongPnl - $pnlHomNay;
-        $vonNay    = $qt['von'] + $tongPnl - $phiMo;
+        // Nạp/rút: cộng vào vốn ngay, nhưng hạn mức lỗ ngày/tháng chỉ tính tiền có từ đầu kỳ
+        // (nạp thêm giữa ngày không nới được hạn mức lỗ hôm nay)
+        $napRut    = FuturesNapRut::where('luc', '<=', $luc)->get(['loai', 'so_tien', 'luc']);
+        $napRong   = (float) $napRut->sum(fn ($x) => $x->rong);
+        $napTruoc  = fn (Carbon $moc) => (float) $napRut->filter(fn ($x) => $x->luc < $moc)->sum(fn ($x) => $x->rong);
+        $vonDau    = $qt['von'] + $napTruoc($dau) + $tongPnl - $pnlHomNay;
+        $vonNay    = $qt['von'] + $napRong + $tongPnl - $phiMo;
         $lenhNay   = FuturesLenh::whereBetween('mo_luc', [$dau, $luc])->count();
         $dangMo    = $moLenh->count();
 
@@ -172,7 +178,7 @@ class FuturesKyLuat
         if ($qt['lo_thang'] > 0) {
             $m = $this->daiHan($qt)['thang'][$thang] ?? [];
             $pnlThang = (float) (($m['usdm']['v'] ?? 0) + ($m['coinm']['v'] ?? 0));
-            $gioiHanThang = ($qt['von'] + (float) $daDong->filter(fn ($l) => $l->dong_luc < $dauThang)->sum('pnl')) * $qt['lo_thang'] / 100;
+            $gioiHanThang = ($qt['von'] + $napTruoc($dauThang) + (float) $daDong->filter(fn ($l) => $l->dong_luc < $dauThang)->sum('pnl')) * $qt['lo_thang'] / 100;
             if ($pnlThang <= -$gioiHanThang) {
                 $khoa[] = ['ma' => 'lo_thang', 'text' => 'Đã chạm lỗ tối đa tháng (' . self::so($qt['lo_thang']) . '% vốn) — nghỉ tới tháng sau', 'den' => $dauThang->copy()->addMonthNoOverflow()->toIso8601String()];
             }
@@ -182,7 +188,10 @@ class FuturesKyLuat
         }
 
         return [
-            'von_goc'      => (float) $qt['von'],
+            'von_goc'      => (float) $qt['von'] + $napRong, // tiền đã bỏ vào: ban đầu + nạp − rút
+            'von_ban_dau'  => (float) $qt['von'],
+            'nap_rong'     => round($napRong, 6),
+            'nap_hom_nay'  => round($napRong - $napTruoc($dau), 6),
             'tong_pnl'     => round($tongPnl, 6),
             'phi_mo'       => round($phiMo, 6),
             'ky_quy_mo'    => round((float) $moLenh->sum(fn ($l) => $l->gia_vao * $l->so_luong / max(1, $l->don_bay)), 6),

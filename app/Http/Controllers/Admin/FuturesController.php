@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\FuturesLenh;
+use App\Models\FuturesNapRut;
 use App\Models\FuturesPnlTruoc;
 use App\Services\FuturesKyLuat;
 use Carbon\Carbon;
@@ -177,6 +178,40 @@ class FuturesController extends Controller
         return response()->json($this->goi());
     }
 
+    public function napRut(Request $req): JsonResponse
+    {
+        $d = $req->validate([
+            'loai'    => 'required|in:nap,rut',
+            'so_tien' => 'required|numeric|gt:0|max:1000000000',
+            'luc'     => 'nullable|date',
+            'ghi_chu' => 'nullable|string|max:200',
+        ]);
+        $luc = !empty($d['luc']) ? $this->gio($d['luc']) : now();
+        if ($luc > now()->addMinutes(2)) {
+            throw ValidationException::withMessages(['luc' => 'Thời điểm nạp/rút không được ở tương lai']);
+        }
+        if ($luc > now()) $luc = now();
+        if ($d['loai'] === 'rut') {
+            $con = $this->kl->trangThai($this->kl->quyTac()['qt'])['von_hien_tai'];
+            if ((float) $d['so_tien'] > $con + 1e-9) {
+                throw ValidationException::withMessages(['so_tien' => 'Số rút lớn hơn vốn hiện tại (' . FuturesKyLuat::so($con) . ' USDT)']);
+            }
+        }
+        FuturesNapRut::create([
+            'loai'    => $d['loai'],
+            'so_tien' => round((float) $d['so_tien'], 6),
+            'luc'     => $luc,
+            'ghi_chu' => $d['ghi_chu'] ?? null,
+        ]);
+        return response()->json($this->goi());
+    }
+
+    public function xoaNapRut(FuturesNapRut $napRut): JsonResponse
+    {
+        $napRut->delete();
+        return response()->json($this->goi());
+    }
+
     public function luuKeHoach(Request $req): JsonResponse
     {
         $d = $req->validate([
@@ -271,6 +306,7 @@ class FuturesController extends Controller
             'vi_pham_dong' => FuturesKyLuat::VI_PHAM_DONG,
             'mmr'          => FuturesKyLuat::MMR,
             'mmr_rieng'    => FuturesKyLuat::MMR_RIENG,
+            'nap_rut'      => FuturesNapRut::orderByDesc('luc')->orderByDesc('id')->get(['id', 'loai', 'so_tien', 'luc', 'ghi_chu']),
         ];
     }
 }
