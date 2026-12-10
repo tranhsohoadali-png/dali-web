@@ -266,6 +266,28 @@ class FuturesController extends Controller
             'nen.ohlc'     => 'sometimes|array|max:120',
             'nen.ohlc.*'   => 'array|size:5',
             'nen.ohlc.*.*' => 'numeric',
+            // Các phương án điểm vào app đã tính + vùng giá đã chạm nhiều lần
+            'phuong_an'                      => 'sometimes|array|max:5',
+            'phuong_an.*.ten'                => 'required|string|max:40',
+            'phuong_an.*.kieu'               => 'required|in:ngay,hoi',
+            'phuong_an.*.gia_vao'            => 'required|numeric|gt:0',
+            'phuong_an.*.sl'                 => 'required|numeric|gt:0',
+            'phuong_an.*.tp'                 => 'required|numeric|gt:0',
+            'phuong_an.*.rr'                 => 'nullable|numeric',
+            'phuong_an.*.kha_nang_khop_24h'  => 'nullable|numeric|between:0,1',
+            'phuong_an.*.ky_vong_usdt'       => 'nullable|numeric',
+            'phuong_an.*.de_xuat'            => 'sometimes|boolean',
+            'phuong_an.*.mo_ta'              => 'nullable|string|max:300',
+            'muc_gia'                        => 'nullable|array',
+            'muc_gia.duoi_gia'               => 'sometimes|array|max:6',
+            'muc_gia.tren_gia'               => 'sometimes|array|max:6',
+            'muc_gia.duoi_gia.*'             => 'array|size:2',
+            'muc_gia.tren_gia.*'             => 'array|size:2',
+            'muc_gia.duoi_gia.*.*'           => 'numeric',
+            'muc_gia.tren_gia.*.*'           => 'numeric',
+            'muc_gia.vi_tri_bien_30_nen_pct' => 'nullable|numeric',
+            'muc_gia.day_30_nen'             => 'nullable|numeric',
+            'muc_gia.dinh_30_nen'            => 'nullable|numeric',
         ]);
         // Chỉ số tự do từ trình duyệt: giữ khóa gọn + giá trị đơn (số, đúng/sai, chữ ngắn)
         $chiSo = [];
@@ -282,6 +304,18 @@ class FuturesController extends Controller
             'chi_so' => $chiSo,
             'app_cham' => ['diem' => $d['app']['diem'] ?? null, 'nhan' => $d['app']['nhan'] ?? null, 'ly' => array_values($d['app']['ly'] ?? [])],
             'nen' => ['khung' => $d['nen']['khung'] ?? null, 'cot' => 'mở cửa (ms), mở, cao, thấp, đóng', 'ohlc' => array_values($d['nen']['ohlc'] ?? [])],
+            'phuong_an_vao' => array_map(fn ($o) => [
+                'ten' => $o['ten'], 'kieu' => $o['kieu'] === 'ngay' ? 'vào ngay (thị trường)' : 'chờ hồi (Limit)',
+                'gia_vao' => (float) $o['gia_vao'], 'sl' => (float) $o['sl'], 'tp' => (float) $o['tp'],
+                'rr' => isset($o['rr']) ? (float) $o['rr'] : null, 'kha_nang_khop_24h' => isset($o['kha_nang_khop_24h']) ? (float) $o['kha_nang_khop_24h'] : null,
+                'ky_vong_usdt' => isset($o['ky_vong_usdt']) ? (float) $o['ky_vong_usdt'] : null, 'app_de_xuat' => (bool) ($o['de_xuat'] ?? false), 'mo_ta' => $o['mo_ta'] ?? null,
+            ], array_values($d['phuong_an'] ?? [])),
+            'muc_gia' => empty($d['muc_gia']) ? null : [
+                'cot' => '[giá, số lần chạm]',
+                'duoi_gia' => array_values($d['muc_gia']['duoi_gia'] ?? []), 'tren_gia' => array_values($d['muc_gia']['tren_gia'] ?? []),
+                'vi_tri_bien_30_nen_pct' => $d['muc_gia']['vi_tri_bien_30_nen_pct'] ?? null,
+                'day_30_nen' => $d['muc_gia']['day_30_nen'] ?? null, 'dinh_30_nen' => $d['muc_gia']['dinh_30_nen'] ?? null,
+            ],
         ];
         $kq = $ai->cham($phieu);
         return response()->json($kq, $kq['ok'] ? 200 : 422);

@@ -59,6 +59,11 @@ class FuturesAiTest extends TestCase
             'chi_so' => ['gia_thanh_ly' => null, 'rr' => 2.5, 'rui_ro_pct_von' => 0.82, 'ly_do_giam_rui_ro' => 'thua 3 lệnh liên tiếp', 'Bad-Key' => 1, 'mang' => [1, 2]],
             'app' => ['diem' => 100, 'nhan' => 'Lệnh tốt', 'ly' => ['Tốt: Rủi ro 0,82% vốn']],
             'nen' => ['khung' => '15m', 'ohlc' => [[1700000000000, 49900, 50100, 49800, 50000], [1700000900000, 50000, 50200, 49950, 50050]]],
+            'phuong_an' => [
+                ['ten' => 'Vào ngay', 'kieu' => 'ngay', 'gia_vao' => 50000, 'sl' => 49550, 'tp' => 51100, 'rr' => 2.44, 'kha_nang_khop_24h' => 1, 'ky_vong_usdt' => 0.8, 'de_xuat' => false, 'mo_ta' => 'SL sau vùng đỡ 49.600'],
+                ['ten' => 'Chờ hồi về vùng đỡ', 'kieu' => 'hoi', 'gia_vao' => 49650, 'sl' => 49450, 'tp' => 51100, 'rr' => 7.2, 'kha_nang_khop_24h' => 0.62, 'ky_vong_usdt' => null, 'de_xuat' => true, 'mo_ta' => 'Limit ở mép vùng đỡ'],
+            ],
+            'muc_gia' => ['duoi_gia' => [[49600, 3]], 'tren_gia' => [[51200, 2]], 'vi_tri_bien_30_nen_pct' => 72.5, 'day_30_nen' => 49500, 'dinh_30_nen' => 50300],
         ], $doi);
     }
 
@@ -78,12 +83,14 @@ class FuturesAiTest extends TestCase
             'diem' => 140, 'ket_luan' => 'chinh', 'tom_tat' => 'Rủi ro ổn nhưng TP sát kháng cự.', 'cau_truc' => 'Giá đi ngang 49.800–50.200.',
             'diem_manh' => ['SL dưới đáy', 'Rủi ro 0,82%', 'R:R 2,5', 'thừa'], 'rui_ro' => ['TP sát kháng cự 51.000'],
             'nen_lam' => ['Hạ TP về 50.950'], 'dieu_kien_huy' => 'Đóng nến 15m dưới 49.550.',
+            'diem_vao' => ['kieu' => 'limit', 'gia_vao' => 49650, 'sl' => 49450, 'tp' => 50950, 'ly_do' => 'Chờ hồi về vùng đỡ 49.600 đã chạm 3 lần.'],
         ]));
         $this->assertTrue($this->admin()->getJson('/admin/futures/du-lieu')->json('ai'));
         $r = $this->admin()->postJson('/admin/futures/ai-cham', $this->phieu())->assertOk();
         $r->assertJsonPath('ok', true)->assertJsonPath('kq.diem', 100)->assertJsonPath('kq.ket_luan', 'chinh')
           ->assertJsonPath('kq.nen_lam.0', 'Hạ TP về 50.950')->assertJsonPath('model', 'claude-opus-5-5');
         $this->assertCount(3, $r->json('kq.diem_manh'));
+        $this->assertEquals(['kieu' => 'limit', 'gia_vao' => 49650, 'sl' => 49450, 'tp' => 50950, 'ly_do' => 'Chờ hồi về vùng đỡ 49.600 đã chạm 3 lần.'], $r->json('kq.diem_vao'));
         $this->assertEqualsWithDelta(0.032, $r->json('chi_phi'), 1e-9); // 3000 × $4/M + 1000 × $20/M
 
         $this->assertCount(1, $this->daGui);
@@ -101,6 +108,32 @@ class FuturesAiTest extends TestCase
         $this->assertSame([], $noi['vi_pham_quy_tac_neu_vao_that']); // lệnh trong quy tắc mặc định
         $this->assertArrayHasKey('cung_cap_va_huong', $noi['lich_su']);
         $this->assertSame(1, $noi['quy_tac']['rui_ro_lenh']);
+        // Phương án điểm vào + vùng giá được chuyển cho AI, schema bắt buộc trả diem_vao
+        $this->assertCount(2, $noi['phieu_lenh']['phuong_an_vao']);
+        $this->assertSame('chờ hồi (Limit)', $noi['phieu_lenh']['phuong_an_vao'][1]['kieu']);
+        $this->assertTrue($noi['phieu_lenh']['phuong_an_vao'][1]['app_de_xuat']);
+        $this->assertSame([[49600, 3]], $noi['phieu_lenh']['muc_gia']['duoi_gia']);
+        $this->assertContains('diem_vao', $b['output_config']['format']['schema']['required']);
+        $this->assertStringContainsString('đề xuất điểm vào', $b['messages'][0]['content']);
+    }
+
+    public function test_diem_vao_sai_phia_hoac_qua_xa_thi_bo_so(): void
+    {
+        $long = ['huong' => 'long', 'gia_vao' => 50000, 'gia_hien_tai' => 50000];
+        $ly = 'lý do';
+        // Hợp lệ
+        $this->assertSame(49650.0, FuturesAiCham::lamSachVao(['kieu' => 'limit', 'gia_vao' => 49650, 'sl' => 49450, 'tp' => 50950, 'ly_do' => $ly], $long)['gia_vao']);
+        // SL phía trên giá vào của lệnh Long, TP dưới giá vào, giá vào cách > 15%: bỏ số, giữ lý do
+        foreach ([['gia_vao' => 49650, 'sl' => 49800, 'tp' => 50950], ['gia_vao' => 49650, 'sl' => 49450, 'tp' => 49000], ['gia_vao' => 40000, 'sl' => 39000, 'tp' => 45000]] as $x) {
+            $this->assertSame(['kieu' => 'limit', 'gia_vao' => null, 'sl' => null, 'tp' => null, 'ly_do' => $ly], FuturesAiCham::lamSachVao(['kieu' => 'limit', 'ly_do' => $ly] + $x, $long));
+        }
+        // Short: SL trên, TP dưới
+        $this->assertNotNull(FuturesAiCham::lamSachVao(['kieu' => 'thi_truong', 'gia_vao' => 50000, 'sl' => 50400, 'tp' => 49000, 'ly_do' => $ly], ['huong' => 'short'] + $long)['sl']);
+        $this->assertNull(FuturesAiCham::lamSachVao(['kieu' => 'thi_truong', 'gia_vao' => 50000, 'sl' => 49600, 'tp' => 49000, 'ly_do' => $ly], ['huong' => 'short'] + $long)['sl']);
+        // Không vào: không có số; kiểu lạ → bỏ
+        $this->assertSame(['kieu' => 'khong_vao', 'gia_vao' => null, 'sl' => null, 'tp' => null, 'ly_do' => $ly], FuturesAiCham::lamSachVao(['kieu' => 'khong_vao', 'gia_vao' => 0, 'sl' => 0, 'tp' => 0, 'ly_do' => $ly], $long));
+        $this->assertNull(FuturesAiCham::lamSachVao(['kieu' => 'stop'], $long));
+        $this->assertNull(FuturesAiCham::lamSachVao(null, $long));
     }
 
     public function test_loi_tu_ai_duoc_dich_sang_tieng_viet(): void
@@ -126,6 +159,8 @@ class FuturesAiTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors(['symbol', 'don_bay']);
         $this->admin()->postJson('/admin/futures/ai-cham', $this->phieu(['nen' => ['khung' => '15m', 'ohlc' => [[1, 2, 3]]]]))
             ->assertStatus(422)->assertJsonValidationErrors(['nen.ohlc.0']);
+        $this->admin()->postJson('/admin/futures/ai-cham', $this->phieu(['phuong_an' => [['ten' => 'x', 'kieu' => 'breakout', 'gia_vao' => 1, 'sl' => 1, 'tp' => 1]], 'muc_gia' => ['duoi_gia' => [[1]]]]))
+            ->assertStatus(422)->assertJsonValidationErrors(['phuong_an.0.kieu', 'muc_gia.duoi_gia.0']);
         $this->assertCount(0, $this->daGui);
     }
 }

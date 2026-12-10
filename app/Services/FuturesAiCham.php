@@ -41,6 +41,7 @@ Không dự đoán giá chắc chắn, không bịa dữ liệu không có trong
 Thang điểm 0–100: ≥ 80 chỉ khi rủi ro trong quy tắc, SL ở mức có lý do, R:R đủ so với tỷ lệ thắng thật và cấu trúc giá ủng hộ hướng vào; 55–79 nếu cần chỉnh rồi mới vào; ≤ 40 nếu phá quy tắc, không có SL, cấu trúc ngược hướng hoặc đang có dấu hiệu gỡ lệnh.
 ket_luan: "vao" (vào được như hiện tại), "chinh" (chỉnh rồi vào), "bo" (bỏ lệnh này).
 
+Điểm vào (diem_vao): chọn mức vào hợp lý nhất cho đúng hướng trader định đánh. Dữ liệu có phieu_lenh.phuong_an_vao (các phương án app đã tính: vào ngay / chờ hồi về vùng đỡ, kèm SL, TP, R:R, khả năng khớp trong 24 giờ, kỳ vọng USDT theo tỷ lệ thắng thật) và phieu_lenh.muc_gia (vùng giá đã chạm nhiều lần dưới/trên giá hiện tại, vị trí giá trong biên 30 nến). Cân nhắc đánh đổi giữa giá tốt hơn và khả năng không khớp; tránh đuổi giá khi giá đã ở sát đỉnh biên (Long) / đáy biên (Short). Có thể chọn một phương án của app hoặc mức khác nếu nến cho thấy rõ hơn. kieu: "thi_truong" (vào ngay theo giá hiện tại), "limit" (đặt chờ ở gia_vao) hoặc "khong_vao" (hướng này chưa có điểm vào đáng giá; khi đó gia_vao, sl, tp để 0). gia_vao, sl, tp là giá cụ thể: SL phía sau vùng đỡ/cản có lý do, TP trước vùng cản kế tiếp, R:R không thấp hơn quy tắc. ly_do 1–2 câu, dẫn số.
 Viết tiếng Việt, gọn, thẳng vào việc: tom_tat 1–2 câu; cau_truc 1–3 câu; mỗi mục trong diem_manh / rui_ro / nen_lam là một câu ngắn, tối đa 3 / 4 / 4 mục, mục quan trọng trước; nen_lam là việc làm cụ thể (ví dụ: "Dời SL xuống 49.380, dưới đáy 49.450"); dieu_kien_huy: giá làm gì thì ý tưởng sai.
 TXT;
 
@@ -55,8 +56,21 @@ TXT;
             'rui_ro'        => ['type' => 'array', 'items' => ['type' => 'string']],
             'nen_lam'       => ['type' => 'array', 'items' => ['type' => 'string']],
             'dieu_kien_huy' => ['type' => 'string'],
+            'diem_vao'      => [
+                'type' => 'object',
+                'description' => 'Điểm vào hợp lý nhất cho hướng lệnh này',
+                'properties' => [
+                    'kieu'    => ['type' => 'string', 'enum' => ['thi_truong', 'limit', 'khong_vao']],
+                    'gia_vao' => ['type' => 'number'],
+                    'sl'      => ['type' => 'number'],
+                    'tp'      => ['type' => 'number'],
+                    'ly_do'   => ['type' => 'string'],
+                ],
+                'required' => ['kieu', 'gia_vao', 'sl', 'tp', 'ly_do'],
+                'additionalProperties' => false,
+            ],
         ],
-        'required' => ['diem', 'ket_luan', 'tom_tat', 'cau_truc', 'diem_manh', 'rui_ro', 'nen_lam', 'dieu_kien_huy'],
+        'required' => ['diem', 'ket_luan', 'tom_tat', 'cau_truc', 'diem_manh', 'rui_ro', 'nen_lam', 'dieu_kien_huy', 'diem_vao'],
         'additionalProperties' => false,
     ];
 
@@ -82,7 +96,7 @@ TXT;
         try {
             $m = $client->beta->messages->create(
                 maxTokens: 16000,
-                messages: [['role' => 'user', 'content' => "Nhận định lệnh này. Dữ liệu:\n" . json_encode($duLieu, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)]],
+                messages: [['role' => 'user', 'content' => "Nhận định lệnh này và đề xuất điểm vào hợp lý nhất. Dữ liệu:\n" . json_encode($duLieu, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)]],
                 model: self::MODEL,
                 // Bị từ chối vì bộ lọc an toàn thì máy chủ Anthropic tự chạy lại trên model dự phòng phù hợp
                 fallbacks: 'default',
@@ -125,11 +139,28 @@ TXT;
             'rui_ro'        => $ds($j['rui_ro'] ?? [], 4),
             'nen_lam'       => $ds($j['nen_lam'] ?? [], 4),
             'dieu_kien_huy' => mb_substr(trim((string) ($j['dieu_kien_huy'] ?? '')), 0, 400),
+            'diem_vao'      => self::lamSachVao($j['diem_vao'] ?? null, $phieu),
         ];
         $u = $m->usage;
         $chiPhi = (($u->inputTokens ?? 0) + ($u->cacheCreationInputTokens ?? 0) * 1.25 + ($u->cacheReadInputTokens ?? 0) * .1) * self::GIA_VAO / 1e6
                 + ($u->outputTokens ?? 0) * self::GIA_RA / 1e6;
         return ['ok' => true, 'kq' => $kq, 'model' => $m->model, 'chi_phi' => round($chiPhi, 4)];
+    }
+
+    /**
+     * Điểm vào AI đề xuất: chỉ giữ số khi hợp lý (giá vào cách giá hiện tại ≤ 15%, SL/TP đúng phía của hướng lệnh),
+     * không thì bỏ số và chỉ giữ lý do — tránh điền nhầm một mức sai vào phiếu lệnh.
+     */
+    public static function lamSachVao($v, array $phieu): ?array
+    {
+        if (!is_array($v) || !in_array($v['kieu'] ?? null, ['thi_truong', 'limit', 'khong_vao'], true)) return null;
+        $kq = ['kieu' => $v['kieu'], 'gia_vao' => null, 'sl' => null, 'tp' => null, 'ly_do' => mb_substr(trim((string) ($v['ly_do'] ?? '')), 0, 400)];
+        if ($kq['kieu'] === 'khong_vao') return $kq;
+        $e = (float) ($v['gia_vao'] ?? 0); $sl = (float) ($v['sl'] ?? 0); $tp = (float) ($v['tp'] ?? 0);
+        $ref = (float) ($phieu['gia_hien_tai'] ?? 0) ?: (float) $phieu['gia_vao'];
+        $long = $phieu['huong'] === 'long';
+        $hop = $e > 0 && $sl > 0 && $tp > 0 && $ref > 0 && abs($e - $ref) / $ref <= .15 && ($long ? $sl < $e && $tp > $e : $sl > $e && $tp < $e);
+        return $hop ? ['gia_vao' => $e, 'sl' => $sl, 'tp' => $tp] + $kq : $kq;
     }
 
     /** Phiếu lệnh + quy tắc + trạng thái + lịch sử thật (máy chủ tự tính, không tin số từ trình duyệt về lịch sử). */

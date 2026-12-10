@@ -143,6 +143,12 @@ label.f{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--ink2)}
 .ai-cu{font-size:12.5px;font-weight:700;color:#B45309;background:#FFF7E6;border-radius:9px;padding:7px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ai-dang{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink2)}.ai-quay{width:16px;height:16px;border:2px solid #D9E0F7;border-top-color:#4F6BED;border-radius:50%;animation:quay 1s linear infinite;flex:none}@keyframes quay{to{transform:rotate(360deg)}}
 .ai-loi{font-size:13px;line-height:1.5;color:var(--dn)}.ai-loi a{font-weight:700}
+.dg.vv{background:#F7FAFF;border-color:#D9E0F7}.vv-h b{display:block;font-size:16px;font-weight:800}.vv-h span{font-size:12.5px;color:var(--ink2);line-height:1.45;display:block;margin-top:2px}
+.vv-bien{font-size:12.5px;color:var(--ink2);line-height:1.45}.vv-ds{display:grid;gap:7px}
+.vv-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:#fff;font-size:12.5px;line-height:1.45}
+.vv-r.on{border-color:#4F6BED;box-shadow:inset 0 0 0 1px #4F6BED}.vv-r>button{grid-column:2;grid-row:1/span 3;align-self:center}
+.vv-t b{font-size:13.5px}.vv-t small{color:var(--ink3);margin-left:6px}.vv-tag{display:inline-block;background:#4F6BED;color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}.vv-so{color:var(--ink2);font-variant-numeric:tabular-nums}.vv-so b{color:var(--ink)}.vv-so b.up{color:var(--up)}.vv-so b.dn{color:var(--dn)}
+.ai-vao{background:#fff;border:1px solid #4F6BED;border-radius:11px;padding:9px 11px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:13px;line-height:1.45}.ai-vao>button{grid-column:2;grid-row:1/span 2;align-self:center}.ai-vao b{font-size:14px}
 .mp-dt{border-top:1px solid var(--line);padding:8px 0}.mp-dt summary{cursor:pointer;font-weight:800;font-size:14px;padding:4px 0;list-style:none}.mp-dt summary::-webkit-details-marker{display:none}.mp-dt summary::after{content:' ▾';color:var(--ink3)}.mp-dt[open] summary::after{content:' ▴'}.mp-dt .kq{margin:8px 0 4px}
 @media(max-width:560px){.mp-key{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-key .v{font-size:18px}}
 @media(max-width:1100px){.g-sim>#cSimGia{order:-1;position:static}}
@@ -412,7 +418,8 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
             <label class="f">Stop Loss<input type="text" id="mpSl" inputmode="decimal" enterkeyhint="next"></label>
             <label class="f">Take Profit<input type="text" id="mpTp" inputmode="decimal" enterkeyhint="done"></label>
           </div>
-          <div class="mp-ac"><button type="button" class="btn" id="mpTu">Tự lập lệnh</button><button type="button" class="ghost" id="mpAiBtn">✦ AI chấm lệnh</button><span class="cs"><b>Tự lập:</b> SL sau đáy/đỉnh gần nhất theo ATR, TP theo tỷ lệ thắng của bạn, ký quỹ theo rủi ro đề xuất. <b>AI:</b> Claude đọc nến, lịch sử và quy tắc của bạn để nhận định (tốn phí API).</span></div>
+          <div class="mp-ac"><button type="button" class="btn" id="mpTu">Tự lập lệnh</button><button type="button" class="ghost" id="mpAiBtn">✦ AI chấm lệnh</button><span class="cs"><b>Tự lập:</b> giữ giá vào bạn chọn, SL sau đáy/đỉnh gần nhất theo ATR, TP theo tỷ lệ thắng của bạn, ký quỹ theo rủi ro đề xuất. <b>AI:</b> Claude đọc nến, lịch sử và quy tắc của bạn để nhận định và đề xuất điểm vào (tốn phí API).</span></div>
+          <div class="dg vv" id="mpVv"></div>
           <div class="dg" id="mpDg"></div>
           <div id="mpAi"></div>
           <div class="mp-key" id="mpKey"></div>
@@ -947,6 +954,94 @@ function tyLeThang(s, h) {
   const dong = S.lenh.filter(l => l.trang_thai === 'dong'), ls = thongKe(dong.filter(l => l.symbol === s && l.huong === h)), la = thongKe(dong);
   return ls.n >= 5 ? {wr: ls.wr, nguon: esc(ngan(s)) + ' ' + (h === 'long' ? 'Long' : 'Short') + ' (' + ls.n + ' lệnh)'} : la.n >= 10 ? {wr: la.wr, nguon: 'mọi lệnh (' + la.n + ' lệnh)'} : {wr: null, nguon: ''};
 }
+// ── Điểm vào gợi ý: vùng hỗ trợ/kháng cự từ đỉnh/đáy nến (fractal 3 nến mỗi bên, gom các mức cách nhau ≤ 0,35 ATR),
+// so sánh vào ngay với chờ hồi về vùng hỗ trợ theo R:R, khả năng khớp trong 24 giờ và kỳ vọng theo tỷ lệ thắng thật
+function mucGia(n, aC) {
+  const c = n.slice(-121, -1), k = 3, dd = [];
+  for (let i = k; i < c.length - k; i++) {
+    let cao = true, thap = true;
+    for (let j = i - k; j <= i + k; j++) { if (j === i) continue; if (c[j][2] > c[i][2]) cao = false; if (c[j][3] < c[i][3]) thap = false; }
+    if (cao) dd.push(c[i][2]); if (thap) dd.push(c[i][3]);
+  }
+  const gom = [];
+  dd.sort((a, b) => a - b).forEach(v => { const g = gom[gom.length - 1]; if (g && v - g.hi <= .35 * aC) { g.hi = v; g.tong += v; g.cham++; } else gom.push({lo: v, hi: v, tong: v, cham: 1}); });
+  return gom.map(g => ({v: g.tong / g.cham, lo: g.lo, hi: g.hi, cham: g.cham}));
+}
+function vungVao(d) {
+  const s = d.s, g = d.gNay, n = (KL[s + '|' + mpTf] || {}).n; if (!g || !n || n.length < 40) return null;
+  const aC = atrNen(n); if (!aC) return null;
+  const long = d.h === 'long', sg = long ? 1 : -1, muc = mucGia(n, aC), f = S.qt.phi_taker / 100;
+  const ht = muc.filter(m => sg * (g - m.v) > .3 * aC).sort((a, b) => Math.abs(g - a.v) - Math.abs(g - b.v));   // vùng đỡ phía sau hướng lệnh
+  const kc = muc.filter(m => sg * (m.v - g) > .3 * aC).sort((a, b) => Math.abs(g - a.v) - Math.abs(g - b.v));   // vùng cản phía trước
+  const a1 = atrOf(s, '1h') || aC * Math.sqrt(36e5 / TF_SIM[mpTf]), s24 = a1 / 1.6 * Math.sqrt(24);
+  const {wr, nguon} = tyLeThang(s, d.h), rrMin = Math.max(S.qt.rr_min || 0, 1.5), rrDat = Math.max(2, S.qt.rr_min || 0), R = ruiDeXuat();
+  const sau = m => long ? m.lo - .25 * aC : m.hi + .25 * aC, ten = m => gia(s, m.v) + (m.cham > 1 ? ' · chạm ' + m.cham + ' lần' : '');
+  const vDo = long ? 'vùng đỡ' : 'vùng cản', vTr = long ? 'vùng cản' : 'vùng đỡ', rMin = 1.05 * aC;   // SL ≥ 1 ATR: khớp ngưỡng nhiễu của phần chấm điểm
+  const pa = [], tao = (o, e, sl) => {
+    const r = Math.abs(e - sl); if (!(r > 0)) return;
+    // TP: vùng cản đầu tiên cách ≥ R:R tối thiểu (đặt trước vùng cản 0,1 ATR); không có thì R:R mặc định
+    const tpOf = m => (long ? m.lo : m.hi) - sg * .1 * aC, t = muc.filter(m => sg * (tpOf(m) - e) >= rrMin * r - 1e-9).sort((a, b) => Math.abs(e - a.v) - Math.abs(e - b.v))[0];
+    const tp = t ? tpOf(t) : e + sg * rrDat * r, rew = Math.abs(tp - e), chan = t ? null : muc.filter(m => sg * (m.v - e) > 0 && sg * (tp - m.v) > 0).sort((a, b) => Math.abs(e - a.v) - Math.abs(e - b.v))[0];
+    const thang = R * (rew - (e + tp) * f) / (r + (e + sl) * f), can = R / (R + thang), pF = o.kieu === 'ngay' ? 1 : pCham(Math.abs(g - e), s24);
+    pa.push({...o, e, sl, tp, rr: rew / r, pF, can, ev: wr != null && thang > 0 ? pF * (wr * thang - (1 - wr) * R) : null, tpMo: t ? 'TP trước ' + vTr + ' ' + ten(t) : chan ? 'TP ' + so(rrDat, 1) + 'R — phải vượt ' + vTr + ' ' + ten(chan) + ' (quá gần để chốt)' : 'TP ' + so(rrDat, 1) + 'R (phía trước chưa có ' + vTr + ' rõ)'});
+  };
+  // 1) Vào ngay: SL sau vùng đỡ (Long) / vùng cản (Short) gần nhất nếu cách 1–3 ATR, không thì 1,5 ATR
+  const m0 = ht.find(m => { const x = sg * (g - sau(m)); return x >= rMin && x <= 3 * aC; });
+  tao({kieu: 'ngay', ten: 'Vào ngay', mo: m0 ? 'SL sau ' + vDo + ' ' + ten(m0) : 'SL 1,5 ATR (chưa có ' + vDo + ' phù hợp)'}, g, m0 ? sau(m0) : g - sg * 1.5 * aC);
+  // 2–3) Chờ hồi về vùng thứ 1, 2 (Limit ngay trên/dưới mép vùng để dễ khớp), SL sau vùng thêm 0,25 ATR và không sát hơn 1 ATR
+  let soHoi = 0;
+  ht.slice(0, 2).forEach(m => {
+    const e = long ? m.hi + .1 * aC : m.lo - .1 * aC; if (sg * (g - e) < .3 * aC || Math.abs(g - e) > 5 * aC) return;
+    const sl = Math.abs(e - sau(m)) < rMin ? e - sg * rMin : sau(m);
+    tao({kieu: 'hoi', ten: soHoi++ ? 'Chờ hồi sâu' : (long ? 'Chờ hồi về vùng đỡ' : 'Chờ hồi lên vùng cản'), mo: 'Limit ở mép ' + vDo + ' ' + ten(m)}, e, sl);
+  });
+  // Vị trí giá trong biên 30 nến: Long ở trên 70% / Short dưới 30% là đuổi giá → ưu tiên phương án chờ hồi nếu có
+  const c30 = n.slice(-31, -1), lo30 = Math.min(...c30.map(x => x[3])), hi30 = Math.max(...c30.map(x => x[2])), vt = hi30 > lo30 ? (g - lo30) / (hi30 - lo30) : .5;
+  const cao = long ? vt > .7 : vt < .3, uu = a => { if (!cao) return a; const h = a.filter(o => o.kieu === 'hoi'); return h.length ? h : a; };
+  // Chọn: có lịch sử thì kỳ vọng lớn nhất (phải dương); chưa đủ lịch sử thì R:R tốt nhất trong các phương án dễ khớp (≥ 45%)
+  const dat = pa.filter(o => o.rr >= rrMin - 1e-9);
+  let tot = null, vi = '';
+  if (wr != null) {
+    const duong = dat.filter(o => o.ev > 0), maxEv = Math.max(...duong.map(o => o.ev)); tot = uu(duong).sort((a, b) => b.ev - a.ev)[0] || null;
+    vi = !tot ? 'với tỷ lệ thắng ' + so(wr * 100, 0) + '% của ' + nguon + ', chưa phương án nào có kỳ vọng dương'
+      : (tot.ev < maxEv ? 'giá đang đuổi ở vùng cao của biên, chờ hồi vẫn có kỳ vọng ' : 'kỳ vọng cao nhất: ') + dau(tot.ev) + ' USDT mỗi lần đặt, theo tỷ lệ thắng ' + so(wr * 100, 0) + '% của ' + nguon;
+  } else {
+    tot = uu(dat.filter(o => o.pF >= .45)).sort((a, b) => b.rr - a.rr)[0] || dat.sort((a, b) => b.pF * b.rr - a.pF * a.rr)[0] || null;
+    vi = tot ? (cao && tot.kieu === 'hoi' ? 'giá đang ở vùng cao của biên nên ưu tiên chờ hồi; ' : '') + 'R:R tốt nhất trong các phương án dễ khớp (chưa đủ 10 lệnh lịch sử để tính kỳ vọng)' : '';
+  }
+  return {pa, tot, vi, wr, aC, ht, kc, vt, lo30, hi30, long, cao};
+}
+let mpVv = null;
+function veVv(vv, d) {
+  const el = $('mpVv');
+  if (!vv) { veGiu(el, d.gNay ? '<div class="vv-h"><b>Điểm vào gợi ý</b><span>Đang tải nến để tìm vùng hỗ trợ / kháng cự…</span></div>' : ''); return; }
+  const s = d.s, long = vv.long, cao = vv.cao, dep = long ? vv.vt < .35 : vv.vt > .65, H = long ? 'Long' : 'Short';
+  const bien = 'Giá đang ở ' + so(vv.vt * 100, 0) + '% biên 30 nến ' + mpTf + ' (' + gia(s, vv.lo30) + ' – ' + gia(s, vv.hi30) + ')'
+    + (cao ? (vv.tot && vv.tot.kieu === 'ngay' ? ': vào ' + H + ' ngay là đuổi giá và chưa có vùng chờ hồi phù hợp — nếu vào, giữ đúng SL và rủi ro.' : ': vào ' + H + ' ngay là đuổi giá, nên chờ hồi.') : dep ? ': vị trí tốt cho ' + H + '.' : '.');
+  const t = vv.tot, dong = (o, i) => '<div class="vv-r' + (o === t ? ' on' : '') + '"><div class="vv-t"><b>' + o.ten + '</b>' + (o === t ? '<span class="vv-tag">Đề xuất</span>' : '') + '<small>' + (o.kieu === 'ngay' ? 'thị trường' : 'Limit') + '</small></div>'
+    + '<div class="vv-so">Vào <b>' + gia(s, o.e) + '</b> · SL ' + gia(s, o.sl) + ' · TP ' + gia(s, o.tp) + '</div>'
+    + '<div class="vv-so">R:R ' + so2(o.rr) + ' · ' + (o.kieu === 'ngay' ? 'khớp ngay' : 'khớp trong 24h ~' + so(o.pF * 100, 0) + '%') + ' · cần thắng ' + so(o.can * 100, 0) + '%' + (o.ev != null ? ' · kỳ vọng <b class="' + cls(o.ev) + '">' + dau(o.ev) + '</b>' : '') + '</div>'
+    + '<button type="button" class="ghost sm" data-vv="' + i + '">Dùng</button></div>';
+  veGiu(el, '<div class="vv-h"><b>' + (t ? 'Điểm vào hợp lý nhất: ' + (t.kieu === 'ngay' ? 'vào ngay ' : 'Limit ') + gia(s, t.e) : vv.wr != null ? 'Chưa có điểm vào ' + (long ? 'Long' : 'Short') + ' có kỳ vọng dương' : 'Chưa có điểm vào đạt R:R ≥ ' + so(Math.max(S.qt.rr_min || 0, 1.5), 1)) + '</b><span>'
+    + (t ? 'Vì ' + vv.vi + '. ' + t.mo + '; ' + t.tpMo + '.' : vv.vi ? 'Lý do: ' + vv.vi + '. Nên chờ cấu trúc rõ hơn hoặc đổi hướng.' : 'Các vùng đỡ / cản gần quá sát hoặc quá xa so với ATR.') + '</span></div>'
+    + '<div class="vv-bien">' + bien + '</div><div class="vv-ds">' + vv.pa.map(dong).join('') + '</div>'
+    + '<div class="ai-ft">Kỳ vọng = khả năng khớp × (tỷ lệ thắng × lãi − tỷ lệ thua × rủi ro ' + so(ruiDeXuat()) + ' USDT), giả định tỷ lệ thắng như lịch sử của bạn. Vùng đỡ/cản lấy từ đỉnh/đáy nến ' + mpTf + '.</div>');
+}
+// Điền giá vào / SL / TP và chọn ký quỹ + đòn bẩy theo rủi ro đề xuất (dùng chung cho Tự lập lệnh, Điểm vào gợi ý, AI)
+function datLenh(vao, sl, tp, laThiTruong) {
+  const d = docSim(), s = d.s, q = qtyRui(vao, sl, s);
+  if (!q) { toast('Rủi ro cho phép quá nhỏ so với bước khối lượng của ' + s, true); return null; }
+  const kc = Math.abs(vao - sl), noti = q * vao, kd = Math.max(0, S.tt.von_hien_tai - (S.tt.ky_quy_mo || 0)), lSafe = Math.max(1, Math.floor(1 / (1.5 * kc / vao + mmrOf(s)))), lMin = Math.max(1, Math.ceil(noti / Math.max(kd * .3, 1e-9)));
+  const tran = Math.max(1, Math.min(S.qt.don_bay_max, lSafe, 125)), L = [1, 2, 3, 5, 10, 15, 20, 25, 50, 75, 100, 125].find(x => x >= lMin && x <= tran) ?? tran;
+  $('mpVao').value = laThiTruong ? '' : fmtG(s, vao); $('mpSl').value = fmtG(s, sl); $('mpTp').value = fmtG(s, tp); $('mpLev').value = L; $('mpKl').value = fmtU(noti / L);
+  return {L, ky: noti / L, lon: lMin > tran};
+}
+function dungVv(i) {
+  const o = mpVv && mpVv.pa[i]; if (!o) return;
+  const d = docSim(), x = datLenh(o.e, o.sl, o.tp, o.kieu === 'ngay'); if (!x) return;
+  mpGoiY = '<b>' + o.ten + ':</b> ' + o.mo + ' · ' + o.tpMo + ' · đòn bẩy ' + x.L + 'x, ký quỹ ' + so(x.ky) + ' USDT theo rủi ro ' + so(ruiDeXuat()) + ' USDT' + (o.kieu === 'hoi' ? ' · trên Binance đặt lệnh <b>Limit</b> ' + gia(d.s, o.e) + ' kèm SL/TP' : '');
+  ['mpDg', 'mpVv'].forEach(k => $(k)._giu = false); veSim(); toast(o.ten + ': ' + (o.kieu === 'ngay' ? 'vào ' : 'Limit ') + gia(d.s, o.e));
+}
 let mpGoiY = '', mpApp = null, mpChiSo = null;
 function veSim() {
   const d = docSim(), s = d.s; if (!s) return;
@@ -957,7 +1052,7 @@ function veSim() {
   $('mpBn').href = 'https://www.binance.com/vi/futures/' + encodeURIComponent(s);
   $('mpCt').textContent = base + ' ' + (d.gNay ? gia(s, d.gNay) : '…');
   $('mpCs').innerHTML = (p.pct != null ? '<span class="' + cls(p.pct) + '">' + dau(p.pct, 2) + '% 24h</span>' : 'Binance USDⓈ-M') + (p.fr != null ? ' · funding ' + so(p.fr * 100, 4) + '% · còn ' + dem(p.ft - Date.now()) : '') + (aC ? ' · ATR ' + mpTf + ' ' + so(aC / (d.gNay || aC) * 100, 2) + '%' : '');
-  veGiaSim(); veBieuDo(d, k); capDemo();
+  mpVv = vungVao(d); veGiaSim(); veBieuDo(d, k); capDemo(); veVv(mpVv, d);
   if (!k || k.thieu) {
     $('mpKey').innerHTML = '<div class="rong"><span class="k">Phiếu lệnh</span><span class="v" style="font-size:16px">' + (!k ? 'Đang chờ giá…' : 'Nhập ký quỹ hoặc Stop Loss — hoặc bấm “Tự lập lệnh”') + '</span></div>';
     veGiu($('mpDg'), mpGoiY ? '<div class="dg-gy">' + mpGoiY + '</div>' : ''); ['mpXs', 'mpKq', 'mpKb', 'mpGate'].forEach(i => $(i).innerHTML = ''); mpApp = mpChiSo = null; veAiCu(); return;
@@ -1070,11 +1165,15 @@ function veSim() {
 // ── AI chấm lệnh: gửi phiếu lệnh + chỉ số + nến cho máy chủ, máy chủ thêm quy tắc/lịch sử rồi hỏi Claude ──
 let mpAi = null, mpAiDang = false, mpAiCuCu = null;
 function aiKhoa() { const d = docSim(), k = tinhSim(d); return k && !k.thieu ? [d.s, d.h, d.vao && +d.vao.toPrecision(6), d.lev, k.qty, d.sl, d.tp].join('|') : ''; }
+const t7 = x => x == null || !isFinite(x) ? null : +(+x).toPrecision(7);
 function aiPhieu() {
   const d = docSim(), k = tinhSim(d); if (!k || k.thieu || !mpChiSo) return null;
   const n = (KL[d.s + '|' + mpTf] || {}).n || [];
   return {symbol: d.s, huong: d.h, gia_vao: d.vao, gia_hien_tai: d.gNay, cho_khop: d.vaoTay != null && d.gNay != null && Math.abs(d.vaoTay - d.gNay) / d.gNay > 5e-4,
-    don_bay: d.lev, so_luong: k.qty, sl: d.sl, tp: d.tp, chi_so: mpChiSo, app: mpApp || {}, nen: {khung: mpTf, ohlc: n.slice(-80).map(x => x.map(v => +(+v).toPrecision(8)))}};
+    don_bay: d.lev, so_luong: k.qty, sl: d.sl, tp: d.tp, chi_so: mpChiSo, app: mpApp || {}, nen: {khung: mpTf, ohlc: n.slice(-80).map(x => x.map(v => +(+v).toPrecision(8)))},
+    phuong_an: mpVv ? mpVv.pa.map(o => ({ten: o.ten, kieu: o.kieu, gia_vao: t7(o.e), sl: t7(o.sl), tp: t7(o.tp), rr: t7(o.rr), kha_nang_khop_24h: t7(o.pF), ky_vong_usdt: t7(o.ev), de_xuat: o === mpVv.tot, mo_ta: o.mo + '; ' + o.tpMo})) : [],
+    muc_gia: mpVv ? {duoi_gia: [...mpVv.ht, ...mpVv.kc].filter(m => m.v < d.gNay).sort((a, b) => b.v - a.v).slice(0, 5).map(m => [t7(m.v), m.cham]), tren_gia: [...mpVv.ht, ...mpVv.kc].filter(m => m.v > d.gNay).sort((a, b) => a.v - b.v).slice(0, 5).map(m => [t7(m.v), m.cham]),
+      vi_tri_bien_30_nen_pct: t7(mpVv.vt * 100), day_30_nen: t7(mpVv.lo30), dinh_30_nen: t7(mpVv.hi30)} : null};
 }
 function veAi() {
   const el = $('mpAi');
@@ -1087,12 +1186,21 @@ function veAi() {
     + (mpAiCuCu ? '<div class="ai-cu">Lệnh đã đổi sau khi AI chấm<button type="button" class="ghost sm" data-aicham>Chấm lại</button></div>' : '')
     + '<div class="dg-h"><div class="dg-d ' + mau + '">' + q.diem + '</div><div><b>AI: ' + nhan + '</b><span>' + esc(mpAi.nhan) + '</span></div></div>'
     + (q.tom_tat ? '<p class="ai-p">' + esc(q.tom_tat) + '</p>' : '')
+    + (q.diem_vao ? aiVaoHtml(q.diem_vao) : '')
     + (q.cau_truc ? '<div class="ai-t">Cấu trúc giá</div><p class="ai-p">' + esc(q.cau_truc) + '</p>' : '')
     + (q.rui_ro.length ? '<div class="ai-t">Rủi ro</div><ul>' + li(q.rui_ro, q.ket_luan === 'bo' ? 'do' : 'vang') + '</ul>' : '')
     + (q.diem_manh.length ? '<div class="ai-t">Điểm mạnh</div><ul>' + li(q.diem_manh, 'xanh') + '</ul>' : '')
     + (q.nen_lam.length ? '<div class="ai-t">Nên làm</div><ol>' + q.nen_lam.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '')
     + (q.dieu_kien_huy ? '<div class="ai-t">Ý tưởng sai khi</div><p class="ai-p">' + esc(q.dieu_kien_huy) + '</p>' : '')
     + '<div class="ai-ft">Claude · ' + esc(mpAi.model) + ' · ≈ $' + so(mpAi.chi_phi, 3) + ' · ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ' · ý kiến tham khảo, quyết định vẫn là của bạn</div></div>';
+}
+function aiVaoHtml(v) {
+  const s = mpAi.sym;
+  if (v.kieu === 'khong_vao') return '<div class="ai-t">Điểm vào AI đề xuất</div><div class="ai-vao"><b class="dn">Không nên vào lúc này</b><span>' + esc(v.ly_do) + '</span></div>';
+  if (v.gia_vao == null) return v.ly_do ? '<div class="ai-t">Điểm vào AI đề xuất</div><p class="ai-p">' + esc(v.ly_do) + '</p>' : '';
+  const rr = Math.abs(v.tp - v.gia_vao) / Math.abs(v.gia_vao - v.sl);
+  return '<div class="ai-t">Điểm vào AI đề xuất</div><div class="ai-vao"><b>' + (v.kieu === 'limit' ? 'Limit ' : 'Vào ngay ') + gia(s, v.gia_vao) + ' · SL ' + gia(s, v.sl) + ' · TP ' + gia(s, v.tp) + ' · R:R ' + so2(rr) + '</b>'
+    + '<button type="button" class="ghost sm" data-aivao>Dùng</button><span>' + esc(v.ly_do) + '</span></div>';
 }
 // Lệnh đổi sau khi AI chấm: làm mờ kết quả và mời chấm lại (chỉ vẽ lại khi trạng thái đổi)
 function veAiCu() { if (!mpAi || !mpAi.kq || mpAiDang) return; const cu = mpAi.khoa !== aiKhoa(); if (cu !== mpAiCuCu) { mpAiCuCu = cu; veAi(); } }
@@ -1102,7 +1210,7 @@ async function aiCham() {
   const b = aiPhieu(); if (!b) return toast('Nhập ký quỹ hoặc Stop Loss (hoặc bấm Tự lập lệnh) trước khi nhờ AI chấm', true);
   const nhan = ngan(b.symbol) + ' ' + (b.huong === 'long' ? 'Long' : 'Short') + ' ' + b.don_bay + 'x · vào ' + gia(b.symbol, b.gia_vao) + (b.sl != null ? ' · SL ' + gia(b.symbol, b.sl) : '') + (b.tp != null ? ' · TP ' + gia(b.symbol, b.tp) : ''), khoa = aiKhoa();
   mpAiDang = true; $('mpAiBtn').disabled = true; veAi();
-  try { const j = await api('POST', '/ai-cham', b); mpAi = {kq: j.kq, model: j.model, chi_phi: j.chi_phi, luc: Date.now(), khoa, nhan}; }
+  try { const j = await api('POST', '/ai-cham', b); mpAi = {kq: j.kq, model: j.model, chi_phi: j.chi_phi, luc: Date.now(), khoa, nhan, sym: b.symbol, huong: b.huong}; }
   catch (e) { mpAi = e.message === 'auth' ? null : {loi: e.j && e.j.error ? e.j.error : e.st === 429 ? 'Bấm quá nhiều lần — đợi 1 phút rồi thử lại.' : loiTxt(e), thieuKhoa: !!(e.j && e.j.thieu_khoa)}; }
   finally { mpAiDang = false; mpAiCuCu = false; $('mpAiBtn').disabled = false; veAi(); veAiCu(); }
 }
@@ -1132,12 +1240,10 @@ function goiYLenh() {
   const {wr, nguon} = tyLeThang(s, d.h), rr0 = Math.max(2, S.qt.rr_min || 0);
   let rr = rr0; if (wr != null) while (canTk(rr) > wr - .02 && rr < 4) rr += .5;
   const tp = long ? vao + rr * kc : vao - rr * kc;
-  const noti = q * vao, kd = Math.max(0, von - (S.tt.ky_quy_mo || 0)), lSafe = Math.max(1, Math.floor(1 / (1.5 * kc / vao + mmrOf(s)))), lMin = Math.max(1, Math.ceil(noti / Math.max(kd * .3, 1e-9)));
-  const tran = Math.max(1, Math.min(S.qt.don_bay_max, lSafe, 125)), L = [1, 2, 3, 5, 10, 15, 20, 25, 50, 75, 100, 125].find(x => x >= lMin && x <= tran) ?? tran;
-  $('mpSl').value = fmtG(s, sl); $('mpTp').value = fmtG(s, tp); $('mpLev').value = L; $('mpKl').value = fmtU(noti / L);
-  const R = ruiDeXuat();
+  const x = datLenh(vao, sl, tp, d.vaoTay == null); if (!x) return;
+  const L = x.L, R = ruiDeXuat();
   mpGoiY = '<b>Vì sao:</b> SL ' + cach + ' · TP = ' + so(rr, 1) + 'R' + (rr > rr0 ? ' (tỷ lệ thắng ' + nguon + ' là ' + so(wr * 100, 0) + '%, R:R ' + so(rr0, 1) + ' cần ' + so(canTk(rr0) * 100, 0) + '% — chưa đủ)' : wr != null ? ' (cần thắng ' + so(canTk(rr) * 100, 0) + '%, bạn đang thắng ' + so(wr * 100, 0) + '%)' : '') + ' · rủi ro ' + so(R / von * 100, 2) + '% = ' + so(R) + ' USDT' + (dx.f > 0 && dx.r < S.qt.rui_ro_lenh - .005 ? ' (đã giảm theo trạng thái hiện tại của bạn)' : '') + (dx.f === 0 ? ' (<b class="dn">đang khóa giao dịch</b>)' : '')
-    + ' · đòn bẩy ' + L + 'x: ký quỹ ' + so(noti / L) + ' USDT' + (lMin > tran ? ' — <b class="dn">lệnh lớn so với số dư khả dụng</b>' : ' ≤ 30% số dư khả dụng, nếu dùng isolated thì thanh lý vẫn xa hơn SL');
+    + ' · đòn bẩy ' + L + 'x: ký quỹ ' + so(x.ky) + ' USDT' + (x.lon ? ' — <b class="dn">lệnh lớn so với số dư khả dụng</b>' : ' ≤ 30% số dư khả dụng, nếu dùng isolated thì thanh lý vẫn xa hơn SL');
   $('mpDg')._giu = false; veSim(); toast('Đã lập lệnh ' + ngan(s) + ' ' + (long ? 'Long' : 'Short') + ' · ' + L + 'x');
 }
 const buocGia = r => { const p = 10 ** Math.floor(Math.log10(r)), m = r / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; };
@@ -1162,6 +1268,12 @@ function veBieuDo(d, k) {
   // Lưới + trục giá
   const st = buocGia((hi - lo) / 5); c.lineWidth = 1;
   for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) { const yy = Math.round(y(v)) + .5; c.strokeStyle = '#EEF2EA'; c.beginPath(); c.moveTo(0, yy); c.lineTo(X, yy); c.stroke(); c.fillStyle = '#8A9680'; c.fillText(gia(s, v), X + 6, yy); }
+  // Vùng đỡ / cản gần nhất và điểm vào đề xuất
+  if (mpVv && mpVv.long === long) {
+    const ve = [...mpVv.ht.slice(0, 2), ...mpVv.kc.slice(0, 1)].map(m => [m, m.v < (d.gNay || 0) ? 'Đỡ' : 'Cản']);
+    ve.forEach(([m, lb]) => { if (m.hi < lo || m.lo > hi) return; const y1 = y(Math.min(hi, m.hi + .1 * mpVv.aC)), y2 = y(Math.max(lo, m.lo - .1 * mpVv.aC)); c.fillStyle = lb === 'Đỡ' ? '#4F6BED14' : '#B4530914'; c.fillRect(0, y1, X, Math.max(2, y2 - y1)); c.fillStyle = lb === 'Đỡ' ? '#4F6BED' : '#B45309'; c.fillText(lb + ' ' + gia(s, m.v), X - c.measureText(lb + ' ' + gia(s, m.v)).width - 6, (y1 + y2) / 2); });
+    const t = mpVv.tot; if (t && t.kieu === 'hoi' && t.e >= lo && t.e <= hi && Math.abs(t.e - (d.vao || 0)) > mpVv.aC * .05) { const yy = Math.round(y(t.e)) + .5; c.setLineDash([6, 4]); c.strokeStyle = '#4F6BED'; c.beginPath(); c.moveTo(0, yy); c.lineTo(X, yy); c.stroke(); c.setLineDash([]); }
+  }
   // Vùng lỗ / lãi
   if (d.vao && d.sl != null) { c.fillStyle = '#E0344A12'; c.fillRect(0, Math.min(y(d.vao), y(d.sl)), X, Math.abs(y(d.vao) - y(d.sl))); }
   if (d.vao && d.tp != null) { c.fillStyle = '#0A9B6312'; c.fillRect(0, Math.min(y(d.vao), y(d.tp)), X, Math.abs(y(d.vao) - y(d.tp))); }
@@ -2263,7 +2375,17 @@ $('mpDg').addEventListener('click', e => { const b = e.target.closest('[data-mpf
 { const e = $('mpDg'); e.addEventListener('pointerdown', () => e._giu = true); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => e.addEventListener(t, () => setTimeout(() => e._giu = false, 400))); }
 $('mpTu').addEventListener('click', goiYLenh);
 $('mpAiBtn').addEventListener('click', aiCham);
-$('mpAi').addEventListener('click', e => { if (e.target.closest('[data-aicham]')) aiCham(); });
+$('mpAi').addEventListener('click', e => {
+  if (e.target.closest('[data-aicham]')) return aiCham();
+  if (!e.target.closest('[data-aivao]') || !mpAi || !mpAi.kq || !mpAi.kq.diem_vao) return;
+  const v = mpAi.kq.diem_vao, d = docSim();
+  if (d.s !== mpAi.sym || d.h !== mpAi.huong) return toast('AI chấm cho ' + ngan(mpAi.sym) + ' ' + (mpAi.huong === 'long' ? 'Long' : 'Short') + ' — đổi lại cặp/hướng trước', true);
+  const x = datLenh(v.gia_vao, v.sl, v.tp, v.kieu === 'thi_truong'); if (!x) return;
+  mpGoiY = '<b>Điểm vào AI:</b> ' + esc(v.ly_do) + ' · đòn bẩy ' + x.L + 'x, ký quỹ ' + so(x.ky) + ' USDT theo rủi ro đề xuất';
+  $('mpDg')._giu = false; veSim(); toast('Đã dùng điểm vào AI đề xuất');
+});
+$('mpVv').addEventListener('click', e => { const b = e.target.closest('[data-vv]'); if (b) dungVv(+b.dataset.vv); });
+{ const e = $('mpVv'); e.addEventListener('pointerdown', () => e._giu = true); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => e.addEventListener(t, () => setTimeout(() => e._giu = false, 400))); }
 {
   let x0 = null;
   $('mpCv').addEventListener('pointerdown', e => { x0 = [e.clientX, e.clientY]; });
