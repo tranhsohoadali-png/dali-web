@@ -338,5 +338,6 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
         Route::post('ke-hoach',        'luuKeHoach')->name('ke-hoach');
         Route::post('nap-rut',         'napRut')->name('nap-rut.luu');
         Route::delete('nap-rut/{napRut}', 'xoaNapRut')->name('nap-rut.xoa');
+        Route::post('ai-cham',         'aiCham')->name('ai-cham')->middleware('throttle:12,1');
     });
 });

@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FuturesLenh;
 use App\Models\FuturesNapRut;
 use App\Models\FuturesPnlTruoc;
+use App\Services\FuturesAiCham;
 use App\Services\FuturesKyLuat;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -241,6 +242,51 @@ class FuturesController extends Controller
         return response()->json($this->goi());
     }
 
+    /** AI (Claude) nhận định lệnh đang mô phỏng. Lỗi từ AI trả 422 kèm câu giải thích. */
+    public function aiCham(Request $req, FuturesAiCham $ai): JsonResponse
+    {
+        $d = $req->validate([
+            'symbol'       => ['required', 'string', 'regex:/^[A-Z0-9]{2,25}$/'],
+            'huong'        => 'required|in:long,short',
+            'gia_vao'      => 'required|numeric|gt:0',
+            'gia_hien_tai' => 'nullable|numeric|gt:0',
+            'cho_khop'     => 'sometimes|boolean',
+            'don_bay'      => 'required|integer|min:1|max:125',
+            'so_luong'     => 'required|numeric|gt:0',
+            'sl'           => 'nullable|numeric|gt:0',
+            'tp'           => 'nullable|numeric|gt:0',
+            'chi_so'       => 'sometimes|array|max:60',
+            'app'          => 'sometimes|array',
+            'app.diem'     => 'nullable|integer|min:0|max:100',
+            'app.nhan'     => 'nullable|string|max:80',
+            'app.ly'       => 'sometimes|array|max:20',
+            'app.ly.*'     => 'string|max:400',
+            'nen'          => 'sometimes|array',
+            'nen.khung'    => 'nullable|in:5m,15m,1h,4h,1d',
+            'nen.ohlc'     => 'sometimes|array|max:120',
+            'nen.ohlc.*'   => 'array|size:5',
+            'nen.ohlc.*.*' => 'numeric',
+        ]);
+        // Chỉ số tự do từ trình duyệt: giữ khóa gọn + giá trị đơn (số, đúng/sai, chữ ngắn)
+        $chiSo = [];
+        foreach ((array) ($d['chi_so'] ?? []) as $k => $v) {
+            if (!is_string($k) || !preg_match('/^[a-z0-9_]{1,40}$/', $k)) continue;
+            if (is_int($v) || is_float($v) || is_bool($v) || $v === null) $chiSo[$k] = $v;
+            elseif (is_string($v)) $chiSo[$k] = mb_substr($v, 0, 200);
+        }
+        $phieu = [
+            'symbol' => $d['symbol'], 'huong' => $d['huong'], 'gia_vao' => (float) $d['gia_vao'],
+            'gia_hien_tai' => isset($d['gia_hien_tai']) ? (float) $d['gia_hien_tai'] : null, 'cho_khop' => (bool) ($d['cho_khop'] ?? false),
+            'don_bay' => (int) $d['don_bay'], 'so_luong' => (float) $d['so_luong'],
+            'sl' => isset($d['sl']) ? (float) $d['sl'] : null, 'tp' => isset($d['tp']) ? (float) $d['tp'] : null,
+            'chi_so' => $chiSo,
+            'app_cham' => ['diem' => $d['app']['diem'] ?? null, 'nhan' => $d['app']['nhan'] ?? null, 'ly' => array_values($d['app']['ly'] ?? [])],
+            'nen' => ['khung' => $d['nen']['khung'] ?? null, 'cot' => 'mở cửa (ms), mở, cao, thấp, đóng', 'ohlc' => array_values($d['nen']['ohlc'] ?? [])],
+        ];
+        $kq = $ai->cham($phieu);
+        return response()->json($kq, $kq['ok'] ? 200 : 422);
+    }
+
     // ───────────────────────────────────────────────
 
     private function luatLenh(): array
@@ -333,6 +379,7 @@ class FuturesController extends Controller
             'mmr'          => FuturesKyLuat::MMR,
             'mmr_rieng'    => FuturesKyLuat::MMR_RIENG,
             'nap_rut'      => FuturesNapRut::orderByDesc('luc')->orderByDesc('id')->get(['id', 'loai', 'so_tien', 'luc', 'ghi_chu']),
+            'ai'           => FuturesAiCham::coKhoa(),
         ];
     }
 }

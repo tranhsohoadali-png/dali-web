@@ -210,7 +210,7 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--tx
         {{-- AI Claude (mô tả sản phẩm + đọc môn từ ảnh) --}}
         <div class="card" id="sec-ai">
           <div class="rainbow"></div>
-          <div class="card-head"><div class="card-icon">🤖</div><div><div class="card-title">Trí tuệ nhân tạo (Claude)</div><div class="card-sub">Bật "AI mô tả sản phẩm" và "AI đọc số môn từ ảnh" ở mục Đi đơn hộ</div></div></div>
+          <div class="card-head"><div class="card-icon">🤖</div><div><div class="card-title">Trí tuệ nhân tạo (Claude)</div><div class="card-sub">Bật "AI mô tả sản phẩm", "AI đọc số môn từ ảnh" ở mục Đi đơn hộ và "AI chấm lệnh" ở Kỷ luật Futures</div></div></div>
           <form class="fb" method="POST" action="{{ route('admin.settings.update') }}">
             @csrf
             <input type="hidden" name="_anchor" value="sec-ai"><input type="hidden" name="_section" value="AI (Claude)">
@@ -227,7 +227,7 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--tx
             <div class="g1" style="margin-top:4px">
               <label class="flabel">Model (không bắt buộc)</label>
               <input type="text" name="anthropic_model" class="dinput" value="{{ $settings['anthropic_model'] ?? '' }}" placeholder="claude-sonnet-4-5">
-              <div class="fnote">Để trống sẽ dùng mặc định. Nên dùng bản <b>Sonnet</b> mới cho rẻ &amp; nhanh (đọc danh sách môn không cần Opus).</div>
+              <div class="fnote">Để trống sẽ dùng mặc định. Nên dùng bản <b>Sonnet</b> mới cho rẻ &amp; nhanh (đọc danh sách môn không cần Opus). "AI chấm lệnh" Futures luôn dùng <code>claude-opus-5-5</code>, không theo ô này.</div>
             </div>
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--bd)">
               <button type="submit" class="btn-save">💾 Lưu khoá AI</button>

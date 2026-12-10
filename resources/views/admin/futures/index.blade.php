@@ -138,6 +138,11 @@ label.f{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--ink2)}
 .dg-gy{font-size:12px;color:var(--ink2);background:#EEF7E6;border-radius:10px;padding:8px 10px;line-height:1.5}
 .mp-key{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 12px}
 .mp-key>div{background:#fff;padding:10px 12px;display:grid;gap:2px;align-content:start}.mp-key .k{font-size:12px;color:var(--ink3)}.mp-key .v{font-size:20px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.mp-key .s{font-size:11.5px;color:var(--ink3);line-height:1.35}.mp-key .rong{grid-column:1/-1}
+.dg.ai{background:#F5F7FF;border-color:#D9E0F7}.dg.ai.cu>*:not(.ai-cu){opacity:.55}.dg ol{margin:0;padding:0;list-style:none;display:grid;gap:7px;counter-reset:n}.dg ol li{padding-left:24px}.dg ol li::before{counter-increment:n;content:counter(n);width:17px;height:17px;left:0;top:.12em;background:#4F6BED;color:#fff;font:800 10px/17px 'Be Vietnam Pro',sans-serif;text-align:center}
+.ai-t{font-weight:800;font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em}.ai-p{font-size:13.5px;line-height:1.55;margin:0}.ai-ft{font-size:11.5px;color:var(--ink3);line-height:1.45}
+.ai-cu{font-size:12.5px;font-weight:700;color:#B45309;background:#FFF7E6;border-radius:9px;padding:7px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ai-dang{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink2)}.ai-quay{width:16px;height:16px;border:2px solid #D9E0F7;border-top-color:#4F6BED;border-radius:50%;animation:quay 1s linear infinite;flex:none}@keyframes quay{to{transform:rotate(360deg)}}
+.ai-loi{font-size:13px;line-height:1.5;color:var(--dn)}.ai-loi a{font-weight:700}
 .mp-dt{border-top:1px solid var(--line);padding:8px 0}.mp-dt summary{cursor:pointer;font-weight:800;font-size:14px;padding:4px 0;list-style:none}.mp-dt summary::-webkit-details-marker{display:none}.mp-dt summary::after{content:' ▾';color:var(--ink3)}.mp-dt[open] summary::after{content:' ▴'}.mp-dt .kq{margin:8px 0 4px}
 @media(max-width:560px){.mp-key{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-key .v{font-size:18px}}
 @media(max-width:1100px){.g-sim>#cSimGia{order:-1;position:static}}
@@ -407,8 +412,9 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
             <label class="f">Stop Loss<input type="text" id="mpSl" inputmode="decimal" enterkeyhint="next"></label>
             <label class="f">Take Profit<input type="text" id="mpTp" inputmode="decimal" enterkeyhint="done"></label>
           </div>
-          <div class="mp-ac"><button type="button" class="btn" id="mpTu">Tự lập lệnh</button><span class="cs">SL sau đáy/đỉnh gần nhất theo ATR, TP ≥ 2R, ký quỹ theo rủi ro đề xuất, đòn bẩy an toàn — giữ cặp, hướng, giá vào bạn chọn</span></div>
+          <div class="mp-ac"><button type="button" class="btn" id="mpTu">Tự lập lệnh</button><button type="button" class="ghost" id="mpAiBtn">✦ AI chấm lệnh</button><span class="cs"><b>Tự lập:</b> SL sau đáy/đỉnh gần nhất theo ATR, TP theo tỷ lệ thắng của bạn, ký quỹ theo rủi ro đề xuất. <b>AI:</b> Claude đọc nến, lịch sử và quy tắc của bạn để nhận định (tốn phí API).</span></div>
           <div class="dg" id="mpDg"></div>
+          <div id="mpAi"></div>
           <div class="mp-key" id="mpKey"></div>
           <div class="bk" id="mpXs"></div>
           <details class="mp-dt" id="mpDt1" open><summary>Chi tiết lệnh</summary><div class="kq" id="mpKq"></div></details>
@@ -644,7 +650,7 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
 const S = @json($duLieu);
 const P = {};
 let SAN = {};
-const URL0 = @json(url('admin/futures'));
+const URL0 = @json(url('admin/futures')), URL_AI = @json(route('admin.settings') . '#sec-ai');
 const CSRF = document.querySelector('meta[name=csrf-token]').content;
 const $ = id => document.getElementById(id);
 const F = {};
@@ -941,7 +947,7 @@ function tyLeThang(s, h) {
   const dong = S.lenh.filter(l => l.trang_thai === 'dong'), ls = thongKe(dong.filter(l => l.symbol === s && l.huong === h)), la = thongKe(dong);
   return ls.n >= 5 ? {wr: ls.wr, nguon: esc(ngan(s)) + ' ' + (h === 'long' ? 'Long' : 'Short') + ' (' + ls.n + ' lệnh)'} : la.n >= 10 ? {wr: la.wr, nguon: 'mọi lệnh (' + la.n + ' lệnh)'} : {wr: null, nguon: ''};
 }
-let mpGoiY = '';
+let mpGoiY = '', mpApp = null, mpChiSo = null;
 function veSim() {
   const d = docSim(), s = d.s; if (!s) return;
   napKl(s, mpTf); napAtr(s, '1h');
@@ -954,7 +960,7 @@ function veSim() {
   veGiaSim(); veBieuDo(d, k); capDemo();
   if (!k || k.thieu) {
     $('mpKey').innerHTML = '<div class="rong"><span class="k">Phiếu lệnh</span><span class="v" style="font-size:16px">' + (!k ? 'Đang chờ giá…' : 'Nhập ký quỹ hoặc Stop Loss — hoặc bấm “Tự lập lệnh”') + '</span></div>';
-    veGiu($('mpDg'), mpGoiY ? '<div class="dg-gy">' + mpGoiY + '</div>' : ''); ['mpXs', 'mpKq', 'mpKb', 'mpGate'].forEach(i => $(i).innerHTML = ''); return;
+    veGiu($('mpDg'), mpGoiY ? '<div class="dg-gy">' + mpGoiY + '</div>' : ''); ['mpXs', 'mpKq', 'mpKb', 'mpGate'].forEach(i => $(i).innerHTML = ''); mpApp = mpChiSo = null; veAiCu(); return;
   }
   const vao = d.vao, f = S.qt.phi_taker / 100, kd = Math.max(0, von - (S.tt.ky_quy_mo || 0));
   // Biến động: σ giá mỗi giờ ≈ ATR(1h) ÷ 1,6 (biên độ trung bình của chuyển động ngẫu nhiên ≈ 1,6σ)
@@ -1000,6 +1006,7 @@ function veSim() {
   const coDo = xau.some(x => x.mau === 'do'), diem = Math.max(0, Math.min(coDo ? 49 : 100, 100 - xau.reduce((a, x) => a + x.tru, 0))), vua = xau.some(x => x.tru >= 15);
   const [mau, nhan] = dx.f === 0 ? ['do', 'Đang khóa giao dịch'] : diem >= 85 && !vua ? ['xanh', 'Lệnh tốt'] : diem >= 55 ? ['vang', 'Cần chỉnh trước khi vào'] : ['do', 'Không nên vào lệnh này'];
   const daCo = new Set(); xau.forEach(x => { if (x.fix && daCo.has(x.fix[0])) x.fix = null; else if (x.fix) daCo.add(x.fix[0]); });
+  mpApp = {diem, nhan, ly: [...xau, ...tot].map(x => (x.mau === 'do' ? 'Nặng: ' : x.mau === 'vang' ? 'Cần chỉnh: ' : 'Tốt: ') + x.txt.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'))};
   veGiu($('mpDg'), '<div class="dg-h"><div class="dg-d ' + mau + '">' + diem + '</div><div><b>' + nhan + '</b><span>Điểm lệnh /100 · ' + (xau.length ? xau.length + ' điểm cần chỉnh' : 'không có điểm cần chỉnh') + '</span></div></div>'
     + '<ul>' + [...xau, ...tot].map(x => '<li class="' + x.mau + '"><span>' + x.txt + '</span>' + (x.fix ? '<button type="button" class="ghost sm" data-mpfix="' + x.fix[0] + '">' + x.fix[1] + '</button>' : '') + '</li>').join('') + '</ul>'
     + (mpGoiY ? '<div class="dg-gy">' + mpGoiY + '</div>' : ''));
@@ -1010,6 +1017,15 @@ function veSim() {
     ['Lãi tại TP', k.atTp != null ? '<span class="up">' + dau(k.atTp) + '</span>' : '—', k.atTp != null ? 'ROE ' + so(k.atTp / k.ky * 100, 0) + '%' + (k.rr != null ? ' · R:R 1:' + so2(k.rr) : '') : 'chưa có TP'],
     ['Cần thắng để hòa', can != null ? so(can * 100, 0) + '%' : '—', wrH != null ? 'bạn đang thắng ' + so(wrH * 100, 0) + '%' : can != null ? 'chưa đủ lịch sử để so' : 'cần SL và TP'],
   ].map(([k1, v, s1]) => '<div><span class="k">' + k1 + '</span><span class="v num">' + v + '</span><span class="s">' + s1 + '</span></div>').join('');
+  const tron = x => x == null || !isFinite(x) ? null : +(+x).toPrecision(7);
+  mpChiSo = {ky_quy: tron(k.ky), gia_tri_vi_the: tron(k.noti), phi_mo: tron(k.phiMo), che_do_ky_quy: laCross() ? 'cross' : 'isolated', gia_thanh_ly: tron(k.liq), gia_thanh_ly_cross: tron(k.liqC), gia_thanh_ly_isolated: tron(k.liqI),
+    lo_tai_sl: tron(k.atSl), lai_tai_tp: tron(k.atTp), rr: tron(k.rr), gia_hoa_von: tron(k.hv), sl_sau_thanh_ly: !!k.slSauTl, von_hien_tai: tron(von), so_du_kha_dung: tron(kd),
+    rui_ro_pct_von: tron(ruiP), rui_ro_de_xuat_pct: tron(dx.r), rui_ro_quy_tac_pct: S.qt.rui_ro_lenh, ly_do_giam_rui_ro: ruiTag.replace(/&amp;/g, '&') || null, don_bay_thuc_te_tren_vi: tron(dbt),
+    atr_khung_bieu_do: tron(aC), atr_khung_pct: aC ? tron(aC / vao * 100) : null, atr_1h_pct: a1 ? tron(a1 / vao * 100) : null, sl_cach_atr: dSl && aC ? tron(dSl / aC) : null,
+    bien_dong_24h_pct: p.pct != null ? tron(p.pct) : null, funding_rate_pct: p.fr != null ? tron(p.fr * 100) : null, funding_moi_ky_usdt: tron(k.fund), phut_toi_funding: p.ft ? Math.round((p.ft - Date.now()) / 6e4) : null,
+    xs_cham_tp_truoc_sl_neu_ngau_nhien: tron(pTp), can_thang_de_hoa: tron(can), ty_le_thang_lich_su: tron(wrH), nguon_ty_le_thang: nguon ? nguon.replace(/&amp;/g, '&') : null,
+    xs_cham_tp_24h: dTp && s24 ? tron(pCham(dTp, s24)) : null, xs_cham_sl_24h: dSl && s24 ? tron(pCham(dSl, s24)) : null, xs_cham_thanh_ly_24h: dTl && s24 ? tron(pCham(dTl, s24)) : null};
+  veAiCu();
   // ── Xác suất & kỳ vọng (giả định giá đi ngẫu nhiên, biến độ lấy từ ATR thật) ──
   const r24 = [dTp != null ? 'TP ~' + so(pCham(dTp, s24) * 100, 0) + '%' : null, dSl != null ? 'SL ~' + so(pCham(dSl, s24) * 100, 0) + '%' : null, dTl && (!k.slDung || k.slSauTl) ? 'thanh lý ~' + so(pCham(dTl, s24) * 100, 0) + '%' : null].filter(Boolean);
   const tH = dSl && dTp && sH ? dSl * dTp / (sH * sH) : null;
@@ -1050,6 +1066,45 @@ function veSim() {
   }).join('');
   const v = kiem({symbol: s, huong: d.h, gia_vao: vao, sl: d.sl, tp: d.tp, don_bay: d.lev, so_luong: k.qty, checklist: S.qt.checklist, setup: 'demo'});
   $('mpGate').innerHTML = v.length ? '<div class="gate bad"><b>Nếu đi lệnh thật: chưa đạt ' + v.length + ' quy tắc</b><ul>' + v.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="gate ok">Đạt mọi quy tắc kỷ luật — có thể đi lệnh thật</div>';
+}
+// ── AI chấm lệnh: gửi phiếu lệnh + chỉ số + nến cho máy chủ, máy chủ thêm quy tắc/lịch sử rồi hỏi Claude ──
+let mpAi = null, mpAiDang = false, mpAiCuCu = null;
+function aiKhoa() { const d = docSim(), k = tinhSim(d); return k && !k.thieu ? [d.s, d.h, d.vao && +d.vao.toPrecision(6), d.lev, k.qty, d.sl, d.tp].join('|') : ''; }
+function aiPhieu() {
+  const d = docSim(), k = tinhSim(d); if (!k || k.thieu || !mpChiSo) return null;
+  const n = (KL[d.s + '|' + mpTf] || {}).n || [];
+  return {symbol: d.s, huong: d.h, gia_vao: d.vao, gia_hien_tai: d.gNay, cho_khop: d.vaoTay != null && d.gNay != null && Math.abs(d.vaoTay - d.gNay) / d.gNay > 5e-4,
+    don_bay: d.lev, so_luong: k.qty, sl: d.sl, tp: d.tp, chi_so: mpChiSo, app: mpApp || {}, nen: {khung: mpTf, ohlc: n.slice(-80).map(x => x.map(v => +(+v).toPrecision(8)))}};
+}
+function veAi() {
+  const el = $('mpAi');
+  if (mpAiDang) { el.innerHTML = '<div class="dg ai"><div class="ai-dang"><span class="ai-quay"></span><span>AI đang đọc nến, lịch sử lệnh và quy tắc của bạn… thường mất 15–60 giây.</span></div></div>'; return; }
+  if (!mpAi) { el.innerHTML = ''; return; }
+  if (mpAi.loi) { el.innerHTML = '<div class="dg ai"><div class="ai-loi">' + esc(mpAi.loi) + (mpAi.thieuKhoa ? ' <a href="' + esc(URL_AI) + '">Mở Cài đặt › Trí tuệ nhân tạo</a>' : '') + '</div></div>'; return; }
+  const q = mpAi.kq, [mau, nhan] = {vao: ['xanh', 'Vào được'], chinh: ['vang', 'Chỉnh rồi vào'], bo: ['do', 'Bỏ lệnh này']}[q.ket_luan] || ['vang', 'Chỉnh rồi vào'];
+  const li = (a, c) => a.map(x => '<li class="' + c + '"><span>' + esc(x) + '</span></li>').join(''), t = new Date(mpAi.luc);
+  el.innerHTML = '<div class="dg ai' + (mpAiCuCu ? ' cu' : '') + '">'
+    + (mpAiCuCu ? '<div class="ai-cu">Lệnh đã đổi sau khi AI chấm<button type="button" class="ghost sm" data-aicham>Chấm lại</button></div>' : '')
+    + '<div class="dg-h"><div class="dg-d ' + mau + '">' + q.diem + '</div><div><b>AI: ' + nhan + '</b><span>' + esc(mpAi.nhan) + '</span></div></div>'
+    + (q.tom_tat ? '<p class="ai-p">' + esc(q.tom_tat) + '</p>' : '')
+    + (q.cau_truc ? '<div class="ai-t">Cấu trúc giá</div><p class="ai-p">' + esc(q.cau_truc) + '</p>' : '')
+    + (q.rui_ro.length ? '<div class="ai-t">Rủi ro</div><ul>' + li(q.rui_ro, q.ket_luan === 'bo' ? 'do' : 'vang') + '</ul>' : '')
+    + (q.diem_manh.length ? '<div class="ai-t">Điểm mạnh</div><ul>' + li(q.diem_manh, 'xanh') + '</ul>' : '')
+    + (q.nen_lam.length ? '<div class="ai-t">Nên làm</div><ol>' + q.nen_lam.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '')
+    + (q.dieu_kien_huy ? '<div class="ai-t">Ý tưởng sai khi</div><p class="ai-p">' + esc(q.dieu_kien_huy) + '</p>' : '')
+    + '<div class="ai-ft">Claude · ' + esc(mpAi.model) + ' · ≈ $' + so(mpAi.chi_phi, 3) + ' · ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ' · ý kiến tham khảo, quyết định vẫn là của bạn</div></div>';
+}
+// Lệnh đổi sau khi AI chấm: làm mờ kết quả và mời chấm lại (chỉ vẽ lại khi trạng thái đổi)
+function veAiCu() { if (!mpAi || !mpAi.kq || mpAiDang) return; const cu = mpAi.khoa !== aiKhoa(); if (cu !== mpAiCuCu) { mpAiCuCu = cu; veAi(); } }
+async function aiCham() {
+  if (mpAiDang) return;
+  if (!S.ai) { mpAi = {loi: 'Chưa có khóa API Anthropic. Điền khóa ở trang Cài đặt, mục Trí tuệ nhân tạo (Claude), bấm Lưu rồi quay lại đây.', thieuKhoa: true}; veAi(); return; }
+  const b = aiPhieu(); if (!b) return toast('Nhập ký quỹ hoặc Stop Loss (hoặc bấm Tự lập lệnh) trước khi nhờ AI chấm', true);
+  const nhan = ngan(b.symbol) + ' ' + (b.huong === 'long' ? 'Long' : 'Short') + ' ' + b.don_bay + 'x · vào ' + gia(b.symbol, b.gia_vao) + (b.sl != null ? ' · SL ' + gia(b.symbol, b.sl) : '') + (b.tp != null ? ' · TP ' + gia(b.symbol, b.tp) : ''), khoa = aiKhoa();
+  mpAiDang = true; $('mpAiBtn').disabled = true; veAi();
+  try { const j = await api('POST', '/ai-cham', b); mpAi = {kq: j.kq, model: j.model, chi_phi: j.chi_phi, luc: Date.now(), khoa, nhan}; }
+  catch (e) { mpAi = e.message === 'auth' ? null : {loi: e.j && e.j.error ? e.j.error : e.st === 429 ? 'Bấm quá nhiều lần — đợi 1 phút rồi thử lại.' : loiTxt(e), thieuKhoa: !!(e.j && e.j.thieu_khoa)}; }
+  finally { mpAiDang = false; mpAiCuCu = false; $('mpAiBtn').disabled = false; veAi(); veAiCu(); }
 }
 // Nút sửa nhanh trong phần chấm điểm: tính lại theo giá lúc bấm
 function suaSim(ma) {
@@ -2207,6 +2262,8 @@ $('mpGia').addEventListener('click', e => { const b = e.target.closest('button[d
 $('mpDg').addEventListener('click', e => { const b = e.target.closest('[data-mpfix]'); if (b) suaSim(b.dataset.mpfix); });
 { const e = $('mpDg'); e.addEventListener('pointerdown', () => e._giu = true); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => e.addEventListener(t, () => setTimeout(() => e._giu = false, 400))); }
 $('mpTu').addEventListener('click', goiYLenh);
+$('mpAiBtn').addEventListener('click', aiCham);
+$('mpAi').addEventListener('click', e => { if (e.target.closest('[data-aicham]')) aiCham(); });
 {
   let x0 = null;
   $('mpCv').addEventListener('pointerdown', e => { x0 = [e.clientX, e.clientY]; });
