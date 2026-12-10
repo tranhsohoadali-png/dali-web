@@ -18,10 +18,10 @@ class PodDon extends Model
         'sua_luc'  => 'datetime',
     ];
 
-    /** Xưởng sửa dòng đơn được khi đơn chưa vào máy in (PodSo::suaDon). */
+    /** Xưởng sửa được dòng đơn (PodSo::suaDon) và thông tin giao ở MỌI trạng thái trừ Đã huỷ — kể cả Đang in, Đã giao (điều chỉnh sau giao). */
     public function suaDuoc(): bool
     {
-        return in_array($this->trang_thai, ['cho_nap', 'cho_in'], true);
+        return in_array($this->trang_thai, ['cho_nap', 'cho_in', 'dang_in', 'da_giao'], true);
     }
 
     public const TRANG_THAI = [

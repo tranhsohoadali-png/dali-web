@@ -292,7 +292,7 @@ class PodSo
     }
 
     /**
-     * Xưởng sửa dòng đơn (đơn còn Chờ nạp tiền / Chờ in). $dongIn như tinhDong, thêm 'id' = dòng cũ:
+     * Xưởng sửa dòng đơn (mọi trạng thái trừ Đã huỷ; trạng thái giữ nguyên). $dongIn như tinhDong, thêm 'id' = dòng cũ:
      * - dòng cũ GIỮ phân loại: giữ giá chốt lúc đặt (gram × đơn giá cũ), chỉ đổi SL / màu / chữ / font (đổi chữ-màu-font thì kiểm lại như lúc đặt);
      * - dòng đổi phân loại hoặc dòng mới: tính giá hiện hành (tinhDong, cho phép mẫu ngoài POD);
      * - dòng cũ không gửi lên: xoá.
@@ -302,7 +302,7 @@ class PodSo
     public static function suaDon(PodDon $don, array $dongIn): array
     {
         if (!$don->suaDuoc()) {
-            throw ValidationException::withMessages(['dong' => 'Đơn đang "' . $don->tenTrangThai() . '": chỉ sửa được đơn Chờ nạp tiền hoặc Chờ in.']);
+            throw ValidationException::withMessages(['dong' => 'Đơn đã huỷ, không sửa được.']);
         }
         if (!$dongIn) throw ValidationException::withMessages(['dong' => 'Đơn phải còn ít nhất một dòng — muốn bỏ hết thì huỷ đơn.']);
         if (count($dongIn) > 50) throw ValidationException::withMessages(['dong' => 'Tối đa 50 dòng mỗi đơn.']);

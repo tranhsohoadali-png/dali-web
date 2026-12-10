@@ -13,6 +13,9 @@
       @if($don->ma_don_san) · mã sàn {{ $don->ma_don_san }}@endif.
       Dòng giữ nguyên phân loại thì <b>giữ giá chốt lúc đặt</b>; dòng đổi phân loại hoặc thêm mới tính giá hiện hành. Bỏ một dòng: chọn "—" (mẫu ngoài: xoá tên).
       Chênh lệch tiền tự trừ thêm / hoàn vào ví seller và ghi sổ ví.</div></div>
+  @if(in_array($don->trang_thai, ['dang_in', 'da_giao'], true))
+  <div class="pad" style="padding-top:0"><div class="err" style="background:#FEF3C7;border-color:#FCD34D;color:#92400E">Đơn <b>{{ $don->tenTrangThai() }}</b>{{ $don->giao_luc ? ' ' . $don->giao_luc->format('d/m/Y') : '' }}: sửa để khớp đúng hàng đã {{ $don->trang_thai === 'da_giao' ? 'giao' : 'đang in' }} (thiếu, thừa, sai mẫu, đổi giá). Trạng thái giữ nguyên "{{ $don->tenTrangThai() }}"; tiền chênh vẫn trừ / hoàn ví seller, cổng seller ghi "Xưởng đã sửa đơn".</div></div>
+  @endif
 </div>
 <form method="POST" action="{{ route('admin.pod.don.sualuu', $don) }}" id="fSua" data-tong-cu="{{ (int) $don->tong_tien }}" data-da-tru="{{ $don->da_tru ? 1 : 0 }}" data-so-du="{{ $du }}" data-tra-sau="{{ $s->traSau() ? 1 : 0 }}">
   @csrf
