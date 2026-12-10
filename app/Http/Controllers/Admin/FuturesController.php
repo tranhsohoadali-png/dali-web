@@ -48,6 +48,7 @@ class FuturesController extends Controller
             'lo_thang'       => 'required|numeric|min:0|max:100',
             'gio_chot'       => 'required|integer|min:0|max:23',
             'phi_taker'      => 'required|numeric|min:0|max:1',
+            'ky_quy'         => 'sometimes|in:cross,isolated',
             'checklist'      => 'present|array|max:12',
             'checklist.*'    => 'required|string|max:120',
             'watchlist'      => 'required|array|min:1|max:20',
@@ -269,6 +270,7 @@ class FuturesController extends Controller
             'kh'           => $this->kl->keHoach(),
             'vi_pham_dong' => FuturesKyLuat::VI_PHAM_DONG,
             'mmr'          => FuturesKyLuat::MMR,
+            'mmr_rieng'    => FuturesKyLuat::MMR_RIENG,
         ];
     }
 }

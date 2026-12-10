@@ -177,6 +177,33 @@ class FuturesTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('von');
     }
 
+    public function test_gia_thanh_ly_cross_khop_binance(): void
+    {
+        // Lệnh thật: Long 0,052 BTC @ 50.141,5, cross, số dư ví 48,12 -> Binance báo thanh lý 49.413,73
+        $this->assertEqualsWithDelta(49413.73, FuturesKyLuat::giaThanhLy(true, 50141.5, 0.052, FuturesKyLuat::mmr('BTCUSDT'), 48.12), 0.05);
+        $this->assertNull(FuturesKyLuat::giaThanhLy(true, 50141.5, 0.001, 0.004, 1000)); // ví đủ gánh
+        $this->assertGreaterThan(50141.5, FuturesKyLuat::giaThanhLy(false, 50141.5, 0.052, 0.004, 48.12));
+
+        // Vốn hiện tại 49,4237 (chưa có lệnh mở): sau phí mở 1,3037 còn 48,12 gánh lệnh
+        $this->admin()->postJson('/admin/futures/quy-tac', array_merge(FuturesKyLuat::MAC_DINH, ['von' => 49.4237, 'don_bay_max' => 125]))->assertOk();
+        $vp = $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan(['gia_vao' => 50141.5, 'sl' => 49300, 'tp' => 56000, 'so_luong' => 0.052, 'don_bay' => 50]))
+            ->assertStatus(422)->json('vi_pham');
+        $this->assertContains('Stop Loss nằm sau giá thanh lý ước tính', $vp);
+        $this->assertContains('Ký quỹ 53,45 USDT vượt số dư khả dụng 49,42 USDT', $vp);
+
+        // SL 49.500 nằm trước thanh lý -> không còn lỗi thanh lý
+        $vp = $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan(['gia_vao' => 50141.5, 'sl' => 49500, 'tp' => 56000, 'so_luong' => 0.052, 'don_bay' => 50]))
+            ->assertStatus(422)->json('vi_pham');
+        $this->assertNotContains('Stop Loss nằm sau giá thanh lý ước tính', $vp);
+
+        // Isolated: chỉ ký quỹ 52,15 gánh -> thanh lý 49.335,4, SL 49.400 vẫn an toàn, 49.300 thì không
+        $this->admin()->postJson('/admin/futures/quy-tac', array_merge(FuturesKyLuat::MAC_DINH, ['von' => 1000, 'ky_quy' => 'isolated', 'don_bay_max' => 125]))->assertOk();
+        $this->assertSame('isolated', app(FuturesKyLuat::class)->quyTac()['qt']['ky_quy']);
+        $vp = $this->admin()->postJson('/admin/futures/lenh', $this->lenhChuan(['gia_vao' => 50141.5, 'sl' => 49300, 'tp' => 56000, 'so_luong' => 0.052, 'don_bay' => 50]))
+            ->assertStatus(422)->json('vi_pham');
+        $this->assertContains('Stop Loss nằm sau giá thanh lý ước tính', $vp);
+    }
+
     private function lenhTrongGio(string $mo, string $dong, float $pnl): void
     {
         $this->admin()->postJson('/admin/futures/lenh', [

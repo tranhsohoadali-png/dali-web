@@ -23,6 +23,9 @@ class FuturesKyLuat
     /** Ký quỹ duy trì ước tính để tính giá thanh lý (bậc 1 phần lớn cặp USDT-M ~0,4–1%). */
     public const MMR = 0.005;
 
+    /** MMR bậc 1 riêng từng cặp (BTCUSDT 0,4%: khớp giá thanh lý thật trên Binance). */
+    public const MMR_RIENG = ['BTCUSDT' => 0.004];
+
     public const MAC_DINH = [
         'von'            => 1000,  // vốn gốc USDT (sửa khi nạp/rút)
         'rui_ro_lenh'    => 1,     // % vốn tối đa mất mỗi lệnh
@@ -37,6 +40,7 @@ class FuturesKyLuat
         'lo_thang'       => 10,    // % vốn đầu tháng: chạm thì khóa tới tháng sau (0 = tắt)
         'gio_chot'       => 7,     // giờ VN bắt đầu ngày giao dịch (7 = giống Binance)
         'phi_taker'      => 0.05,  // % phí mỗi chiều (Binance USDT-M VIP0 taker)
+        'ky_quy'         => 'cross', // chế độ ký quỹ trên Binance: cross (cả ví gánh) | isolated
         'checklist'      => [
             'Đúng setup trong kế hoạch giao dịch',
             'Đã xác định SL và TP trước khi vào',
@@ -126,7 +130,7 @@ class FuturesKyLuat
 
         $tongPnl   = (float) $daDong->sum('pnl');
         $pnlHomNay = (float) $daDong->filter(fn ($l) => $l->dong_luc >= $dau)->sum('pnl');
-        $moLenh    = FuturesLenh::where('trang_thai', 'mo')->get(['gia_vao', 'so_luong']);
+        $moLenh    = FuturesLenh::where('trang_thai', 'mo')->get(['symbol', 'gia_vao', 'so_luong', 'don_bay']);
         // Binance trừ phí mở vào số dư ví ngay khi vào lệnh; app tính phí 2 chiều lúc đóng.
         // Trừ trước phí mở của lệnh đang mở để Vốn hiện tại luôn khớp số dư ví trên sàn.
         $phiMo     = (float) $moLenh->sum(fn ($l) => $l->gia_vao * $l->so_luong) * $qt['phi_taker'] / 100;
@@ -181,6 +185,8 @@ class FuturesKyLuat
             'von_goc'      => (float) $qt['von'],
             'tong_pnl'     => round($tongPnl, 6),
             'phi_mo'       => round($phiMo, 6),
+            'ky_quy_mo'    => round((float) $moLenh->sum(fn ($l) => $l->gia_vao * $l->so_luong / max(1, $l->don_bay)), 6),
+            'mm_mo'        => round((float) $moLenh->sum(fn ($l) => $l->gia_vao * $l->so_luong * self::mmr($l->symbol)), 6),
             'von_hien_tai' => round($vonNay, 6),
             'von_dau_ngay' => round($vonDau, 6),
             'pnl_hom_nay'  => round($pnlHomNay, 6),
@@ -303,8 +309,8 @@ class FuturesKyLuat
             if ($ruiRo > $max * 1.02 + 1e-9) {
                 $v[] = 'Rủi ro ' . self::so($ruiRo) . ' USDT vượt mức ' . self::so($max) . ' USDT (' . self::so($qt['rui_ro_lenh']) . '% vốn)';
             }
-            $liq = self::giaThanhLy($long, $vao, $lev);
-            if ($long ? $sl <= $liq : $sl >= $liq) $v[] = 'Stop Loss nằm sau giá thanh lý ước tính';
+            $liq = self::giaThanhLy($long, $vao, $qty, self::mmr((string) ($d['symbol'] ?? '')), self::kyQuyGanh($qt, $tt, $vao, $qty, $lev));
+            if ($liq !== null && ($long ? $sl <= $liq : $sl >= $liq)) $v[] = 'Stop Loss nằm sau giá thanh lý ước tính';
         }
         if ($lev > $qt['don_bay_max']) $v[] = "Đòn bẩy {$lev}x vượt giới hạn {$qt['don_bay_max']}x";
         if ($qt['rr_min'] > 0) {
@@ -315,7 +321,10 @@ class FuturesKyLuat
                 if ($rr < $qt['rr_min'] - 1e-9) $v[] = 'R:R ' . number_format($rr, 2, ',', '.') . ' thấp hơn tối thiểu ' . self::so($qt['rr_min']);
             }
         }
-        if ($vao * $qty / $lev > max(0, $tt['von_hien_tai'])) $v[] = 'Ký quỹ vượt vốn hiện có';
+        // Binance từ chối lệnh nếu số dư khả dụng (ví − ký quỹ lệnh đang mở) không đủ ký quỹ + phí mở
+        $can = $vao * $qty / $lev + $vao * $qty * $qt['phi_taker'] / 100;
+        $kd  = max(0, $tt['von_hien_tai'] - ($tt['ky_quy_mo'] ?? 0));
+        if ($can > $kd + 1e-9) $v[] = 'Ký quỹ ' . self::so($can) . ' USDT vượt số dư khả dụng ' . self::so($kd) . ' USDT';
         $thieu = array_values(array_diff($qt['checklist'], (array) ($d['checklist'] ?? [])));
         if ($thieu) $v[] = 'Checklist chưa đủ: ' . implode('; ', $thieu);
         if (trim((string) ($d['setup'] ?? '')) === '') $v[] = 'Chưa ghi lý do / setup vào lệnh';
@@ -328,9 +337,31 @@ class FuturesKyLuat
         return abs($vao - $sl) * $qty + ($vao + $sl) * $qty * $phiPct / 100;
     }
 
-    public static function giaThanhLy(bool $long, float $vao, int $lev): float
+    public static function mmr(string $symbol): float
     {
-        return $long ? $vao * (1 - 1 / $lev + self::MMR) : $vao * (1 + 1 / $lev - self::MMR);
+        return self::MMR_RIENG[strtoupper($symbol)] ?? self::MMR;
+    }
+
+    /**
+     * Tiền đứng sau vị thế khi bị kéo ngược. Isolated: đúng ký quỹ của lệnh.
+     * Cross: số dư ví (= vốn hiện tại) − ký quỹ duy trì các lệnh khác − phí mở lệnh này.
+     */
+    public static function kyQuyGanh(array $qt, array $tt, float $vao, float $qty, int $lev): float
+    {
+        if (($qt['ky_quy'] ?? 'cross') === 'isolated') return $vao * $qty / max(1, $lev);
+        return $tt['von_hien_tai'] - ($tt['mm_mo'] ?? 0) - $vao * $qty * $qt['phi_taker'] / 100;
+    }
+
+    /**
+     * Giá thanh lý theo công thức Binance (one-way, bậc 1):
+     * LP = (K − side·qty·vào) / (qty·MMR − side·qty), K = tiền gánh vị thế (xem kyQuyGanh).
+     * null = ví đủ gánh, giá về 0 (long) cũng không bị thanh lý.
+     */
+    public static function giaThanhLy(bool $long, float $vao, float $qty, float $mmr, float $k): ?float
+    {
+        if ($qty <= 0) return null;
+        $lp = $long ? ($qty * $vao - $k) / ($qty * (1 - $mmr)) : ($k + $qty * $vao) / ($qty * (1 + $mmr));
+        return $lp > 0 ? $lp : null;
     }
 
     public static function phi(float $vao, float $ra, float $qty, float $phiPct): float

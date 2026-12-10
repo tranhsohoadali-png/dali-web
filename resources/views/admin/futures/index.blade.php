@@ -95,6 +95,24 @@ label.f{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--ink2)}
 .ck:hover{background:#F6FAF2}
 .ck input{width:18px;height:18px;min-height:0;margin-top:2px;flex:none;accent-color:var(--br)}
 .gate{border-radius:10px;padding:10px 12px;font-size:13px;margin:12px 0;display:grid;gap:4px}
+.atr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;display:grid;gap:8px;background:#FAFCF8}
+.atr-h,.atr-b{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.atr-h>.k,.atr-b>.k{font-size:12px;color:var(--ink3);margin-right:auto}
+.tabs.sm button{min-height:30px;padding:4px 11px;font-size:12px}
+.atr-v{font-size:14px;line-height:1.45}.atr-v .dn{color:var(--dn);font-weight:700}
+.atr .ghost.sm{min-height:32px;padding:4px 10px;font-size:12px}
+.cb{display:grid;gap:6px;margin:0 0 12px}.cb-t{font-size:13px;font-weight:800}.cb-t .mu{font-weight:500}
+.cb-i{font-size:13px;line-height:1.45;padding:8px 10px;border-radius:10px;border-left:4px solid}
+.cb-i.do{background:#FFF0F2;border-color:var(--dn);color:#7A1424}.cb-i.vang{background:#FFF7E6;border-color:#F59E0B;color:#6B4205}.cb-i.xanh{background:#E7F6EE;border-color:var(--up);color:#064E33}
+.pt{display:grid;gap:10px}
+.pt-ket{border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;border-left:4px solid}
+.pt-ket.xanh{background:#E7F6EE;border-color:var(--up);color:#064E33}.pt-ket.do{background:#FFF0F2;border-color:var(--dn);color:#7A1424}.pt-ket.vang{background:#FFF7E6;border-color:#F59E0B;color:#6B4205}.pt-ket.xam{background:#F3F5F0;border-color:var(--ink3);color:var(--ink2)}
+.kpis.pt3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
+.pt-r{display:grid;grid-template-columns:minmax(0,1fr) 3em 3.6em 4.8em 5.8em;gap:6px;align-items:center;font-size:13px;padding:7px 4px;border-bottom:1px solid var(--line)}
+.pt-r>span:not(:first-child){text-align:right}.pt-h{font-size:11px;color:var(--ink3);font-weight:700}
+.pt-r.it{color:var(--ink3)}.pt-r i{font-style:normal;font-size:11px;color:var(--ink3)}.pt-r.on{background:#F3F8EC;font-weight:700;border-radius:8px}
+.pt-y{font-size:13px;color:var(--ink2);line-height:1.5}
+.pt-r.mc{grid-template-columns:minmax(0,1fr) repeat(4,4.4em)}
+.tabs.cuon{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs.cuon::-webkit-scrollbar{display:none}.tabs.cuon button{flex:none}
 .gate.ok{background:#E7F6EE;color:#075F3D;font-weight:700}
 .gate.bad{background:#FFF0F2;color:#9F1B2E}
 .gate.bad li{margin-left:18px}
@@ -158,7 +176,7 @@ dialog form{display:grid;gap:12px;padding:18px 20px}
 .toast.on{transform:translate(-50%,0);visibility:visible}.toast.loi{background:var(--dn)}
 .cd{font-size:30px;font-weight:800;text-align:center}
 @media(max-width:1100px){.g2,.tk{grid-template-columns:minmax(0,1fr)}.tk>section+section{border-left:none;border-top:1px solid var(--line)}.meters{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:820px){.cnt{padding:14px 12px 60px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.cnt{padding:14px 12px 60px}.kpis,.kpis.pt3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.meters{grid-template-columns:repeat(2,minmax(0,1fr))}.mt-v{font-size:18px}.kq{grid-template-columns:repeat(2,minmax(0,1fr))}td,th{padding:7px 6px}.hide-s{display:none}.st-b{font-size:20px}}
 @media(max-width:360px){.fg{grid-template-columns:minmax(0,1fr)}}
 /* ── Điện thoại (≤820px): thanh trên đổi màu theo trạng thái, 5 tab dưới đáy, lệnh dạng thẻ, hộp thoại trượt từ dưới ── */
@@ -188,7 +206,7 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
   .in{gap:12px}
   .g2{display:contents}
   #cMo{order:1}#panel{order:2}#cGia{order:3}
-  #cMo.rong{display:none}#cLenh{order:4}#cTk{order:5}#daiHan{order:6}#cNk{order:7}
+  #cMo.rong{display:none}#cLenh{order:4}#cTk{order:5}#cPt{order:5}#daiHan{order:6}#cNk{order:7}
   .v-an{display:none!important}
   /* Tab dưới đáy */
   .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) var(--sb) env(safe-area-inset-left);box-shadow:0 -6px 20px #13200B12}
@@ -300,6 +318,12 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
             <label class="f full">Lý do / setup<input id="fSetup" maxlength="160" enterkeyhint="done" placeholder="Ví dụ: Breakout H4 + retest, volume tăng"></label>
           </div>
           <div class="kq" id="kq"></div>
+          <div class="atr" id="atr">
+            <div class="atr-h"><span class="k">Biến động thị trường (ATR 14)</span><span class="tabs sm" id="atrTf"><button type="button" data-tf="15m">15m</button><button type="button" data-tf="1h">1h</button><button type="button" data-tf="4h">4h</button></span></div>
+            <div class="atr-v" id="atrV">Đang tải nến…</div>
+            <div class="atr-b"><span class="k">Đặt SL theo biến động</span><button type="button" class="ghost sm" data-slatr="1">1 ATR</button><button type="button" class="ghost sm" data-slatr="1.5">1,5 ATR</button><button type="button" class="ghost sm" data-slatr="2">2 ATR</button></div>
+          </div>
+          <div id="canh"></div>
           <div class="h3">Checklist trước khi vào</div>
           <div class="ckl" id="ckl"></div>
           <div id="gate"></div>
@@ -311,7 +335,7 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
     <section class="card" id="cMo" data-v="tq">
       <div class="ch"><div><div class="ct">Lệnh đang mở</div><div class="cs">Lãi/lỗ tạm tính theo giá mark, đã trừ phí ước tính</div></div></div>
       <div class="scroll"><table class="fit the" id="tMo">
-        <thead><tr><th>Cặp</th><th class="r">Vào</th><th class="r">SL / TP</th><th class="r hide-s">KL</th><th class="r hide-s">Giá mark</th><th class="r">Lãi/lỗ tạm</th><th class="r hide-s">Cách SL</th><th></th></tr></thead>
+        <thead><tr><th>Cặp</th><th class="r">Vào</th><th class="r">SL / TP</th><th class="r hide-s">KL</th><th class="r hide-s">Giá mark</th><th class="r">Lãi/lỗ tạm</th><th class="r hide-s">Cách SL / TL</th><th></th></tr></thead>
         <tbody id="tbMo"></tbody>
       </table></div>
     </section>
@@ -330,6 +354,20 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
           <div class="h3">Lãi/lỗ theo ngày</div><div class="rows" id="theoNgay"></div>
           <div class="h3" style="margin-top:6px">Theo cặp</div><div class="rows" id="theoCap"></div>
         </section>
+      </div>
+    </section>
+
+    <section class="card" id="cPt" data-v="tk">
+      <div class="ch"><div><div class="ct">Phân tích lợi thế</div><div class="cs" id="ptSub"></div></div></div>
+      <div class="pad pt"><div class="pt-ket" id="ptKet"></div></div>
+      <div class="kpis pt3" id="ptKpi"></div>
+      <div class="pad pt">
+        <div class="h3">Mô phỏng 100 lệnh tới (Monte Carlo)</div>
+        <div id="ptMc"></div>
+        <div class="h3" style="margin-top:6px">Lợi thế theo nhóm</div>
+        <div class="tabs cuon" id="ptTabs"></div>
+        <div id="ptNhom"></div>
+        <div class="pt-y" id="ptY"></div>
       </div>
     </section>
 
@@ -438,6 +476,7 @@ button,a,label,input,select,textarea,summary{touch-action:manipulation;-webkit-t
     <label class="f">Thua liên tiếp thì nghỉ (lệnh)<input inputmode="numeric" name="thua_lien_tiep" type="number" min="1" max="20" required></label>
     <label class="f">Thời gian nghỉ (phút)<input inputmode="numeric" name="nghi_phut" type="number" min="0" max="1440" required></label>
     <label class="f">Phí taker mỗi chiều (%)<input inputmode="decimal" type="text" name="phi_taker" required></label>
+    <label class="f">Chế độ ký quỹ trên Binance<select name="ky_quy"><option value="cross">Cross — cả ví gánh lệnh</option><option value="isolated">Isolated — chỉ ký quỹ lệnh</option></select></label>
     <label class="f full">Checklist (mỗi dòng một mục)<textarea name="checklist" rows="5"></textarea></label>
   </div>
   <div class="foot"><button class="btn" value="ok">Lưu quy tắc</button><button class="ghost" value="cancel" formnovalidate>Hủy</button></div>
@@ -499,6 +538,17 @@ const DT = matchMedia('(max-width: 820px)'), CHAM = matchMedia('(pointer: coarse
 const pDec = (s, x) => SAN[s] ? SAN[s][0] : (x >= 1000 ? 2 : x >= 10 ? 3 : x >= 1 ? 4 : x >= 0.01 ? 5 : 7);
 const qDec = (s, x) => SAN[s] ? SAN[s][1] : (x >= 5000 ? 3 : x >= 100 ? 2 : x >= 1 ? 1 : 0);
 // Kích thước USDT -> số coin, làm tròn theo bước khối lượng (BTC: 0,001)
+const mmrOf = s => (S.mmr_rieng || {})[s] ?? S.mmr;
+const laCross = () => (S.qt.ky_quy || 'cross') !== 'isolated';
+// Giá thanh lý kiểu Binance (one-way, bậc 1): LP = (K − side·qty·vào) / (qty·MMR − side·qty). null = ví đủ gánh.
+function giaTl(long, vao, qty, mmr, K) { if (!(qty > 0) || !(vao > 0)) return null; const lp = long ? (qty * vao - K) / (qty * (1 - mmr)) : (K + qty * vao) / (qty * (1 + mmr)); return lp > 0 ? lp : null; }
+// Cross: số dư ví − ký quỹ duy trì + lãi/lỗ giá (theo mark) của các lệnh đang mở khác
+function ganhCross(boQua) {
+  let k = S.tt.von_hien_tai;
+  mo().forEach(l => { if (l.id === boQua) return; const p = P[l.symbol] || {}, g = p.mark || p.c || l.gia_vao; k += (l.huong === 'long' ? g - l.gia_vao : l.gia_vao - g) * l.so_luong - g * l.so_luong * mmrOf(l.symbol); });
+  return k;
+}
+const tlLenh = l => giaTl(l.huong === 'long', l.gia_vao, l.so_luong, mmrOf(l.symbol), laCross() ? ganhCross(l.id) : l.gia_vao * l.so_luong / l.don_bay);
 const quyKl = (usdt, gia, s) => { if (!(usdt > 0) || !(gia > 0)) return null; const m = 10 ** qDec(s, gia), q = Math.round(usdt / gia * m) / m; return q > 0 ? q : null; };
 const gia = (s, x) => x ? so(x, pDec(s, x)) : '—';
 const ngan = s => s.replace(/USDT$|USDC$/, '');
@@ -649,6 +699,60 @@ async function napSan() {
 }
 
 // ── Lệnh mới: tính khối lượng + cổng kỷ luật (cùng câu chữ với máy chủ) ──
+// ───────── Biến động: ATR 14 (Wilder) từ nến đã đóng trên Binance ─────────
+const ATR = {}, TF_ATR = ['15m', '1h', '4h'];
+let tfAtr = TF_ATR.includes(localStorage.getItem('fx_atr')) ? localStorage.getItem('fx_atr') : '1h';
+function napAtr(s, tf = tfAtr) {
+  const k = s + '|' + tf, c = ATR[k];
+  if (!s || (c && (c.dang || Date.now() - c.t < (c.loi ? 2e4 : 6e4)))) return;
+  ATR[k] = {...c, dang: true};
+  fetch('https://fapi.binance.com/fapi/v1/klines?symbol=' + s + '&interval=' + tf + '&limit=100').then(r => r.json()).then(r => {
+    const n = Array.isArray(r) ? r.slice(0, -1) : [];   // bỏ cây nến chưa đóng
+    if (n.length < 20) throw new Error('thiếu nến');
+    let pc = +n[0][4]; const tr = [];
+    for (const x of n.slice(1)) { const h = +x[2], lo = +x[3]; tr.push(Math.max(h - lo, Math.abs(h - pc), Math.abs(lo - pc))); pc = +x[4]; }
+    let a = tr.slice(0, 14).reduce((x, y) => x + y, 0) / 14;
+    for (let i = 14; i < tr.length; i++) a = (a * 13 + tr[i]) / 14;
+    ATR[k] = {v: a, t: Date.now()};
+  }).catch(() => { ATR[k] = {v: c ? c.v : null, t: Date.now(), loi: true}; }).finally(hen);
+}
+const atrOf = (s, tf = tfAtr) => (ATR[s + '|' + tf] || {}).v ?? null;
+
+// ───────── Thống kê ─────────
+const dR = x => dau(Math.round(x * 100) / 100 || 0, 2) + 'R';
+const chuanSetup = x => String(x || '').trim().toLowerCase().replace(/\s+/g, ' ');
+function thongKe(a) {
+  const rs = a.filter(l => l.r != null).map(l => +l.r);
+  return {n: a.length, nR: rs.length, rs, tong: a.reduce((x, l) => x + l.pnl, 0), wr: a.length ? a.filter(l => l.pnl > 0).length / a.length : 0, er: rs.length ? rs.reduce((x, y) => x + y, 0) / rs.length : null};
+}
+// Lệnh vào trong 30 phút sau khi vừa đóng một lệnh thua (dấu hiệu "gỡ")
+let stRef = null, stSet = new Set();
+function sauThua(l) {
+  if (stRef !== S.lenh) {
+    stRef = S.lenh; stSet = new Set();
+    const d = S.lenh.filter(x => x.trang_thai === 'dong').sort((x, y) => new Date(x.dong_luc) - new Date(y.dong_luc));
+    S.lenh.forEach(x => { const m = new Date(x.mo_luc).getTime(); let tr = null; for (const y of d) { if (y.id === x.id) continue; if (new Date(y.dong_luc).getTime() <= m) tr = y; else break; }
+      if (tr && tr.pnl < 0 && m - new Date(tr.dong_luc).getTime() <= 30 * 6e4) stSet.add(x.id); });
+  }
+  return stSet.has(l.id);
+}
+const TCRIT = [12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.20, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.10, 2.09, 2.09, 2.08, 2.07, 2.07, 2.06, 2.06, 2.06, 2.05, 2.05, 2.05, 2.04];
+const tcrit = df => df <= 30 ? TCRIT[df - 1] : df <= 60 ? 2.00 : df <= 120 ? 1.98 : 1.96;
+function wilson(k, n, z = 1.96) { if (!n) return [0, 0]; const p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [Math.max(0, c - h), Math.min(1, c + h)]; }
+function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// Bootstrap: bốc ngẫu nhiên R từ chính lịch sử, 2.000 chuỗi × 100 lệnh, vốn nhân (1 + rủi ro × R)
+function monteCarlo(rs, rui, soLenh = 100, soDuong = 2000) {
+  const r = rng(rs.length * 7919 + Math.round(rs.reduce((a, b) => a + b, 0) * 1000)), cuoi = [], dd = [];
+  for (let i = 0; i < soDuong; i++) {
+    let v = 1, dinh = 1, m = 0;
+    for (let j = 0; j < soLenh && v > 0; j++) { v *= Math.max(0, 1 + rui * rs[Math.floor(r() * rs.length)]); if (v > dinh) dinh = v; else m = Math.max(m, 1 - v / dinh); }
+    cuoi.push(v); dd.push(m);
+  }
+  cuoi.sort((a, b) => a - b);
+  const q = p => cuoi[Math.min(cuoi.length - 1, Math.floor(p * cuoi.length))];
+  return {p5: q(.05), p50: q(.5), dd20: dd.filter(x => x >= .2).length / soDuong, dd50: dd.filter(x => x >= .5).length / soDuong, lo: cuoi.filter(x => x < 1).length / soDuong};
+}
+
 function docLenh() {
   const s = $('fSym').value, p = P[s] || {};
   const vao = num($('fVao').value) ?? p.c ?? null;
@@ -662,8 +766,8 @@ function kiem(d) {
   else {
     const rr0 = Math.abs(vao - sl) * qty + (vao + sl) * qty * f, mx = t.von_hien_tai * q.rui_ro_lenh / 100;
     if (rr0 > mx * 1.02 + 1e-9) v.push('Rủi ro ' + so(rr0) + ' USDT vượt mức ' + so(mx) + ' USDT (' + so(q.rui_ro_lenh) + '% vốn)');
-    const liq = long ? vao * (1 - 1 / lev + S.mmr) : vao * (1 + 1 / lev - S.mmr);
-    if (long ? sl <= liq : sl >= liq) v.push('Stop Loss nằm sau giá thanh lý ước tính');
+    const liq = giaTl(long, vao, qty, mmrOf(d.symbol), laCross() ? ganhCross(null) - vao * qty * f : vao * qty / lev);
+    if (liq != null && (long ? sl <= liq : sl >= liq)) v.push('Stop Loss nằm sau giá thanh lý ước tính');
   }
   if (lev > q.don_bay_max) v.push('Đòn bẩy ' + lev + 'x vượt giới hạn ' + q.don_bay_max + 'x');
   if (q.rr_min > 0) {
@@ -671,7 +775,8 @@ function kiem(d) {
     else if (long ? tp <= vao : tp >= vao) v.push('Take Profit nằm sai phía giá vào');
     else if (slDung) { const rr = Math.abs(tp - vao) / Math.abs(vao - sl); if (rr < q.rr_min - 1e-9) v.push('R:R ' + so2(rr) + ' thấp hơn tối thiểu ' + so(q.rr_min)); }
   }
-  if (vao * qty / lev > Math.max(0, t.von_hien_tai)) v.push('Ký quỹ vượt vốn hiện có');
+  const can = vao * qty / lev + vao * qty * f, kd = Math.max(0, t.von_hien_tai - (t.ky_quy_mo || 0));
+  if (can > kd + 1e-9) v.push('Ký quỹ ' + so(can) + ' USDT vượt số dư khả dụng ' + so(kd) + ' USDT');
   const thieu = q.checklist.filter(c => !d.checklist.includes(c));
   if (thieu.length) v.push('Checklist chưa đủ: ' + thieu.join('; '));
   if (!d.setup) v.push('Chưa ghi lý do / setup vào lệnh');
@@ -680,7 +785,7 @@ function kiem(d) {
 function tinhLenh() {
   const d = docLenh(), q = S.qt, f = q.phi_taker / 100, long = huong === 'long';
   $('fVao').placeholder = P[d.symbol] && P[d.symbol].c ? gia(d.symbol, P[d.symbol].c) : 'Chờ giá…';
-  if (!d.gia_vao) { $('kq').innerHTML = '<div class="big"><span class="k">Khối lượng đề xuất</span><span class="v">Đang chờ giá…</span></div>'; $('gate').innerHTML = ''; $('fTom').textContent = 'Đang chờ giá ' + d.symbol + '…'; return; }
+  if (!d.gia_vao) { $('kq').innerHTML = '<div class="big"><span class="k">Khối lượng đề xuất</span><span class="v">Đang chờ giá…</span></div>'; $('gate').innerHTML = ''; $('canh').innerHTML = ''; $('fTom').textContent = 'Đang chờ giá ' + d.symbol + '…'; return; }
   const vao = d.gia_vao, slDung = d.sl != null && (long ? d.sl < vao : d.sl > vao);
   const R = S.tt.von_hien_tai * d.rui / 100;
   const qd = qDec(d.symbol, vao), m = 10 ** qd;
@@ -690,7 +795,7 @@ function tinhLenh() {
   const rui = slDung ? Math.abs(vao - d.sl) * qty + (vao + d.sl) * qty * f : null;
   const laiTp = d.tp != null ? ((long ? d.tp - vao : vao - d.tp) * qty - (vao + d.tp) * qty * f) : null;
   const rr = d.tp != null && slDung ? Math.abs(d.tp - vao) / Math.abs(vao - d.sl) : null;
-  const liq = long ? vao * (1 - 1 / d.don_bay + S.mmr) : vao * (1 + 1 / d.don_bay - S.mmr);
+  const liq = giaTl(long, vao, qty, mmrOf(d.symbol), laCross() ? ganhCross(null) - vao * qty * f : kyQuy);
   const base = ngan(d.symbol);
   $('kq').innerHTML = [
     ['big', klTay ? 'Kích thước đã nhập' + (goiY ? ' · đề xuất ' + so(goiY * vao, 0) + ' USDT' : '') : 'Khối lượng đề xuất', qty ? so(qty, 8) + ' ' + esc(base) + ' <span class="mu" style="font-size:15px;font-weight:600">≈ ' + so(noti) + ' USDT</span>' : (slDung ? '—' : 'Nhập Stop Loss để tính')],
@@ -699,13 +804,54 @@ function tinhLenh() {
     ['', 'R:R', rr != null ? '1 : ' + so2(rr) : '—'],
     ['', 'Ký quỹ', so(kyQuy) + ' USDT'],
     ['', 'Cách SL', slDung ? so(Math.abs(vao - d.sl) / vao * 100, 2) + '%' : '—'],
-    ['', 'Thanh lý ≈', gia(d.symbol, liq)],
+    ['', 'Thanh lý ≈ (' + (laCross() ? 'cross' : 'isolated') + ')', liq ? gia(d.symbol, liq) + ' <span class="mu" style="font-size:12px">' + so(Math.abs(vao - liq) / vao * 100, 2) + '%</span>' : qty ? 'Không — ví đủ gánh' : '—'],
   ].map(([c, k, v]) => '<div class="' + c + '"><span class="k">' + k + '</span><span class="v num">' + v + '</span></div>').join('');
+  veAtr(d, liq);
+  const cb = canhBao(d, liq, qty);
+  $('canh').innerHTML = cb.length ? '<div class="cb"><div class="cb-t">Phân tích trước khi vào <span class="mu">· gợi ý, không chặn lệnh</span></div>' + cb.map(([m, t]) => '<div class="cb-i ' + m + '">' + t + '</div>').join('') + '</div>' : '';
   const v = kiem(d); lenhCho = {d, v};
   $('gate').innerHTML = v.length ? '<div class="gate bad"><b>Chưa đạt ' + v.length + ' quy tắc</b><ul>' + v.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="gate ok">Đạt mọi quy tắc — được vào lệnh</div>';
   const b = $('bVao'); b.textContent = v.length ? 'Ghi lệnh phá kỷ luật…' : 'Ghi lệnh vào'; b.className = 'btn' + (v.length ? ' red' : '');
   $('fTom').innerHTML = (qty ? so(qty, 8) + ' ' + esc(base) + ' · ' + so(noti, 0) + ' USDT' + (rui != null ? ' · mất <span class="dn">−' + so(rui) + '</span> nếu chạm SL' : '') : klTay ? 'Kích thước quá nhỏ hoặc chưa có giá vào' : 'Nhập Stop Loss để tính khối lượng')
     + '<br>' + (v.length ? '<b class="dn">Chưa đạt ' + v.length + ' quy tắc</b>' : '<b class="up">Đạt mọi quy tắc</b>');
+}
+function veAtr(d, liq) {
+  const s = d.symbol, vao = d.gia_vao, a = atrOf(s), c = ATR[s + '|' + tfAtr] || {}; napAtr(s);
+  $('atrTf').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tf === tfAtr));
+  const x = v => '<b>' + so(Math.abs(vao - v) / a, 1) + ' ATR</b>', ds = [];
+  if (a && d.sl != null) ds.push('SL cách ' + x(d.sl));
+  if (a && d.tp != null) ds.push('TP cách ' + x(d.tp));
+  if (a && liq) ds.push('<span class="' + (Math.abs(vao - liq) / a < 3 ? 'dn' : '') + '">thanh lý cách ' + so(Math.abs(vao - liq) / a, 1) + ' ATR</span>');
+  $('atrV').innerHTML = a ? 'Mỗi cây ' + tfAtr + ' giá dao động trung bình <b class="num">' + gia(s, a) + '</b> (' + so(a / vao * 100, 2) + '%)' + (ds.length ? '<br>' + ds.join(' · ') : '')
+    : '<span class="mu">' + (c.loi ? 'Không tải được nến từ Binance, thử lại sau.' : 'Đang tải nến ' + tfAtr + '…') + '</span>';
+}
+// Cảnh báo dựa trên số liệu: không chặn lệnh, giúp nhìn rõ rủi ro thật trước khi bấm
+function canhBao(d, liq, qty) {
+  const out = [], s = d.symbol, vao = d.gia_vao, long = d.huong === 'long', a = atrOf(s), tf = tfAtr, vi = S.tt.von_hien_tai;
+  const slDung = d.sl != null && (long ? d.sl < vao : d.sl > vao);
+  if (a && slDung && Math.abs(vao - d.sl) < a) out.push(['vang', 'SL chỉ cách ' + so(Math.abs(vao - d.sl) / a, 1) + ' ATR (' + tf + '): nằm trong dao động bình thường của một cây nến, dễ bị quét. Nới SL ra ≥ 1 ATR, khối lượng tự giảm để giữ nguyên rủi ro.']);
+  if (liq && qty) {
+    const mL = a ? Math.abs(vao - liq) / a : null, mat = Math.abs(vao - liq) * qty;
+    if (!slDung) out.push(['do', 'Không có SL: nếu giá về thanh lý ' + gia(s, liq) + ' (cách ' + so(Math.abs(vao - liq) / vao * 100, 2) + '%' + (mL != null ? ' ≈ ' + so(mL, 1) + ' ATR ' + tf : '') + ') bạn mất ≈ ' + so(mat) + ' USDT' + (vi > 0 ? ' = ' + so(mat / vi * 100, 0) + '% ví' : '') + '.']);
+    else if (mL != null && mL < 3) out.push(['do', 'Thanh lý chỉ cách ' + so(mL, 1) + ' ATR (' + tf + '): vài cây nến bình thường là chạm. Giảm khối lượng hoặc chuyển ví sang cross đủ tiền.']);
+  }
+  if (qty && vi > 0) {
+    const dbt = vao * qty / vi;
+    if (dbt > 10) out.push([dbt > 20 ? 'do' : 'vang', 'Đòn bẩy thực tế ' + so(dbt, 1) + 'x so với ví (giá trị lệnh ' + so(vao * qty, 0) + ' / ví ' + so(vi) + ' USDT): giá đi ngược ' + so(100 / dbt, 2) + '% là mất trọn số dư.']);
+  }
+  const p = P[s] || {};
+  if (p.fr != null && qty) { const tra = long ? p.fr : -p.fr; if (tra >= 0.0003) out.push(['vang', 'Funding ' + dau(p.fr * 100, 4) + '%/kỳ: ' + (long ? 'Long' : 'Short') + ' đang trả ≈ ' + so(vao * qty * tra, 3) + ' USDT mỗi kỳ cho lệnh này' + (p.ft ? ', kỳ tới sau ' + dem(p.ft - Date.now()) : '') + '.']); }
+  const dong = S.lenh.filter(l => l.trang_thai === 'dong').sort((x, y) => new Date(y.dong_luc) - new Date(x.dong_luc));
+  const cuoi = dong[0], phut = cuoi ? (Date.now() - new Date(cuoi.dong_luc)) / 6e4 : Infinity;
+  if (cuoi && cuoi.pnl < 0 && phut <= 30) {
+    const h = thongKe(dong.filter(sauThua));
+    out.push(['vang', 'Vừa thua ' + esc(ngan(cuoi.symbol)) + ' ' + dau(cuoi.pnl) + ' USDT cách đây ' + Math.max(1, Math.round(phut)) + ' phút.' + (h.n >= 3 ? ' Lịch sử của bạn: ' + h.n + ' lệnh vào trong 30 phút sau lệnh thua, thắng ' + so(h.wr * 100, 0) + '%' + (h.er != null ? ', kỳ vọng ' + dau(h.er, 2) + 'R' : '') + ', tổng ' + dau(h.tong) + ' USDT.' : ' Đợi hết 30 phút rồi xem lại setup.')]);
+  }
+  const ls = thongKe(dong.filter(l => l.symbol === s && l.huong === d.huong)), mau = h => (h.er ?? h.tong) < 0 ? 'vang' : 'xanh';
+  if (ls.n >= 3) out.push([mau(ls), 'Lịch sử ' + esc(ngan(s)) + ' ' + (long ? 'Long' : 'Short') + ': ' + ls.n + ' lệnh, thắng ' + so(ls.wr * 100, 0) + '%' + (ls.er != null ? ', kỳ vọng ' + dau(ls.er, 2) + 'R' : '') + ', tổng ' + dau(ls.tong) + ' USDT.']);
+  const st = chuanSetup(d.setup);
+  if (st) { const h = thongKe(dong.filter(l => chuanSetup(l.setup) === st)); if (h.n >= 2) out.push([mau(h), 'Setup “' + esc(d.setup.trim()) + '”: ' + h.n + ' lệnh, thắng ' + so(h.wr * 100, 0) + '%' + (h.er != null ? ', kỳ vọng ' + dau(h.er, 2) + 'R' : '') + ', tổng ' + dau(h.tong) + ' USDT.']); }
+  return out;
 }
 function veChecklist() {
   const giu = new Set([...$('ckl').querySelectorAll('input:checked')].map(i => i.value));
@@ -738,12 +884,13 @@ function veMo() {
   $('tbMo').innerHTML = ds.map(l => {
     const p = P[l.symbol] || {}, g = p.mark || p.c, u = upnl(l), r = u != null && l.rui_ro ? u / l.rui_ro : null;
     const cach = g && l.sl ? (l.huong === 'long' ? (g - l.sl) / g : (l.sl - g) / g) * 100 : null;
-    const klTxt = so(l.so_luong, 8) + ' ' + esc(ngan(l.symbol)) + ' · ' + so(l.so_luong * (g || l.gia_vao)) + ' USDT';
+    const liq = tlLenh(l), cTl = g && liq ? Math.abs(g - liq) / g * 100 : null, aT = atrOf(l.symbol), tlA = aT && liq && g ? Math.abs(g - liq) / aT : null; napAtr(l.symbol);
+    const klTxt = so(l.so_luong, 8) + ' ' + esc(ngan(l.symbol)) + ' · ' + so(l.so_luong * (g || l.gia_vao)) + ' USDT' + (liq ? ' · thanh lý ' + gia(l.symbol, liq) : '');
     return '<tr><td class="a-cap"><span class="sym">' + esc(ngan(l.symbol)) + '</span> <span class="tag ' + l.huong + '">' + (l.huong === 'long' ? 'Long' : 'Short') + ' ' + l.don_bay + 'x</span>' + ((l.vi_pham || []).length ? ' <span class="tag vp" title="' + esc(l.vi_pham.join('\n')) + '">⚠ ' + l.vi_pham.length + '</span>' : '') + '<span class="chi-the">' + klTxt + '</span></td>'
       + '<td class="r num a-vao" data-l="Vào">' + gia(l.symbol, l.gia_vao) + '</td><td class="r num a-sltp" data-l="SL / TP">' + (l.sl ? '<span class="dn">' + gia(l.symbol, l.sl) + '</span>' : '<b class="dn">Không SL</b>') + '<br>' + (l.tp ? '<span class="up">' + gia(l.symbol, l.tp) + '</span>' : '—') + '</td>'
       + '<td class="r num hide-s an-the">' + so(l.so_luong, 8) + '<span class="kl2d">' + so(l.so_luong * (g || l.gia_vao)) + ' USDT</span></td><td class="r num hide-s a-mark" data-l="Giá mark">' + gia(l.symbol, g) + '</td>'
       + '<td class="r num a-pnl"><b class="' + cls(u) + '">' + dau(u) + '</b>' + (r != null ? '<br><span class="mu">' + dau(r, 2) + 'R</span>' : '') + '</td>'
-      + '<td class="r num hide-s a-cach ' + (cach != null && cach < 0 ? 'dn' : '') + '" data-l="Cách SL">' + (cach != null ? so(cach, 2) + '%' : '—') + '</td>'
+      + '<td class="r num hide-s a-cach ' + (cach != null && cach < 0 ? 'dn' : '') + '" data-l="' + (l.sl ? 'Cách SL' : 'Cách thanh lý') + '">' + (l.sl ? (cach != null ? so(cach, 2) + '%' : '—') + (cTl != null ? '<br><span class="mu">TL ' + so(cTl, 2) + '%' + (tlA != null ? ' · ' + so(tlA, 1) + ' ATR' : '') + '</span>' : '') : cTl != null ? '<b class="dn">' + so(cTl, 2) + '%</b>' + (tlA != null ? '<br><span class="mu">' + so(tlA, 1) + ' ATR ' + tfAtr + '</span>' : '') : '—') + '</td>'
       + '<td class="r a-act" style="white-space:nowrap"><button class="btn" style="min-height:34px;padding:6px 12px" data-dong="' + l.id + '">Đóng lệnh</button> <button class="ghost sm hide-s" data-sua="' + l.id + '">Sửa</button></td></tr>';
   }).join('');
 }
@@ -785,8 +932,69 @@ function veTongKet() {
   const lm = new Map(); ds.forEach(l => (l.vi_pham || []).forEach(x => { const k1 = nhomLoi(x); lm.set(k1, (lm.get(k1) || 0) + 1); }));
   $('loi').innerHTML = lm.size ? [...lm].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k1, v]) => '<div class="rw" style="grid-template-columns:minmax(0,1fr) 4em"><span>' + esc(k1) + '</span><span class="num" style="text-align:right">' + v + ' lần</span></div>').join('') : '<span class="mu">Không có lỗi nào được ghi.</span>';
   veDuong(ds);
+  vePhanTich(ds, ten);
 }
-const NHOM = [[/^Rủi ro /, 'Rủi ro vượt mức'], [/^Đòn bẩy /, 'Đòn bẩy vượt giới hạn'], [/^R:R /, 'R:R thấp hơn tối thiểu'], [/^Checklist/, 'Checklist chưa đủ'], [/^Thua \d+ lệnh/, 'Vào lệnh trong giờ nghỉ'], [/^Đã đủ \d+ lệnh/, 'Vượt số lệnh mỗi ngày'], [/^Đang mở \d+ lệnh/, 'Vượt số lệnh mở cùng lúc'], [/^Đã chạm lỗ/, 'Vào lệnh sau khi chạm lỗ ngày'], [/^Đã đạt mục tiêu/, 'Vào lệnh sau khi đạt mục tiêu ngày']];
+const PT_NHOM = {
+  setup: ['Setup', l => [chuanSetup(l.setup), (l.setup || '').trim() || '(không ghi)']],
+  cap: ['Cặp', l => [l.symbol, ngan(l.symbol)]],
+  huong: ['Hướng', l => [l.huong, l.huong === 'long' ? 'Long' : 'Short']],
+  phien: ['Phiên', l => { const h = new Date(l.mo_luc).getHours(), k = h >= 7 && h < 15 ? 'Á 07–15h' : h >= 15 && h < 20 ? 'Âu 15–20h' : h >= 20 || h < 3 ? 'Mỹ 20–03h' : 'Khuya 03–07h'; return [k, k]; }],
+  bay: ['Đòn bẩy', l => { const x = l.don_bay, k = x <= 5 ? '≤ 5x' : x <= 10 ? '6–10x' : x <= 20 ? '11–20x' : x <= 50 ? '21–50x' : '> 50x'; return [k, k]; }],
+  giu: ['Thời gian giữ', l => { const m = (new Date(l.dong_luc) - new Date(l.mo_luc)) / 6e4, k = m < 15 ? '< 15 phút' : m < 60 ? '15–60 phút' : m < 240 ? '1–4 giờ' : m < 1440 ? '4–24 giờ' : '> 1 ngày'; return [k, k]; }],
+  thua: ['Sau lệnh thua', l => sauThua(l) ? ['g', 'Vào ≤ 30 phút sau lệnh thua'] : ['b', 'Bình thường']],
+  sl: ['Có SL', l => l.sl ? ['c', 'Có SL'] : ['k', 'Không SL']],
+  kl: ['Kỷ luật', l => (l.vi_pham || []).length ? ['p', 'Phá kỷ luật'] : ['d', 'Đúng kỷ luật']],
+};
+let ptK = PT_NHOM[localStorage.getItem('fx_pt')] ? localStorage.getItem('fx_pt') : 'setup';
+function vePhanTich(ds, ten) {
+  const t = thongKe(ds), rs = t.rs, n = rs.length, q = S.qt;
+  $('ptSub').textContent = ten + ' · R = lãi/lỗ ÷ rủi ro đã đặt lúc vào lệnh';
+  const sd = n > 1 ? Math.sqrt(rs.reduce((a, x) => a + (x - t.er) ** 2, 0) / (n - 1)) : null;
+  const se = sd != null ? sd / Math.sqrt(n) : null, lo = se != null ? t.er - tcrit(n - 1) * se : null, hi = se != null ? t.er + tcrit(n - 1) * se : null;
+  const sqn = sd ? t.er / sd * Math.sqrt(Math.min(n, 100)) : null;
+  const th = rs.filter(x => x > 0), tu = rs.filter(x => x <= 0);
+  const aw = th.length ? th.reduce((a, b) => a + b, 0) / th.length : null, al = tu.length ? -tu.reduce((a, b) => a + b, 0) / tu.length : null;
+  const b = aw && al ? aw / al : null, W = n ? th.length / n : null, be = b ? 1 / (1 + b) : null, kelly = b ? W - (1 - W) / b : null;
+  const [wl, wh] = wilson(ds.filter(l => l.pnl > 0).length, ds.length);
+  let chuoi = 0, dai = 0; ds.forEach(l => { chuoi = l.pnl < 0 ? chuoi + 1 : 0; dai = Math.max(dai, chuoi); });
+  const qL = 1 - t.wr, duKien = ds.length && t.wr > 0 && qL > 0 ? Math.max(1, Math.log(ds.length * t.wr) / -Math.log(qL)) : null;
+  const ci = lo != null ? ' (95%: ' + dau(lo, 2) + ' … ' + dau(hi, 2) + 'R, ' + n + ' lệnh)' : '';
+  let mau, ket;
+  if (n < 10) { mau = 'xam'; ket = '<b>Chưa đủ dữ liệu để kết luận.</b> Có ' + n + ' lệnh có SL (tính được R) — cần tối thiểu 30.' + (ds.length - n ? ' ' + (ds.length - n) + ' lệnh không có SL nên không đo được R: mọi lệnh nên có SL để biết mình có lợi thế hay không.' : ''); }
+  else if (lo > 0) { mau = 'xanh'; ket = '<b>Có lợi thế thống kê.</b> Kỳ vọng ' + dau(t.er, 2) + 'R mỗi lệnh' + ci + '. Giữ đúng hệ thống, tăng rủi ro chỉ khi khoảng tin cậy vẫn dương sau thêm lệnh.'; }
+  else if (hi < 0) { mau = 'do'; ket = '<b>Lợi thế âm, có ý nghĩa thống kê.</b> Kỳ vọng ' + dau(t.er, 2) + 'R mỗi lệnh' + ci + '. Thua lỗ này không phải do xui: cần đổi cách vào lệnh và giảm rủi ro mỗi lệnh trong lúc thử.'; }
+  else { const can = t.er > 0 && sd ? Math.ceil((1.96 * sd / t.er) ** 2) : null; mau = 'vang'; ket = '<b>Chưa phân biệt được với may rủi.</b> Kỳ vọng ' + dau(t.er, 2) + 'R' + ci + '.' + (can ? ' Nếu giữ hiệu suất này cần khoảng ' + can + ' lệnh để chắc chắn có lợi thế.' : ' Kỳ vọng đang ≤ 0.'); }
+  $('ptKet').className = 'pt-ket ' + mau; $('ptKet').innerHTML = ket;
+  $('ptKpi').innerHTML = [
+    ['Kỳ vọng mỗi lệnh', t.er != null ? '<span class="' + cls(t.er) + '">' + dau(t.er, 2) + 'R</span>' : '—', lo != null ? '95%: ' + dau(lo, 2) + ' … ' + dau(hi, 2) + 'R' : n + ' lệnh có R'],
+    ['Tỷ lệ thắng', ds.length ? so(t.wr * 100, 0) + '%' : '—', ds.length ? '95%: ' + so(wl * 100, 0) + '–' + so(wh * 100, 0) + '%' + (be != null ? ' · hòa vốn cần ' + so(be * 100, 0) + '%' : '') : ''],
+    ['Lãi TB / lỗ TB', aw != null && al != null ? so(aw, 2) + 'R / ' + so(al, 2) + 'R' : '—', b ? 'Mỗi lệnh thắng = ' + so(b, 2) + ' lệnh thua' : 'Cần có cả lệnh thắng và thua'],
+    ['SQN (chất lượng hệ thống)', sqn != null ? so(sqn, 2) : '—', sqn == null ? 'Cần ≥ 2 lệnh có R' : (n < 30 ? 'Ít mẫu · ' : '') + (sqn < 1.6 ? 'kém' : sqn < 2 ? 'trung bình' : sqn < 2.5 ? 'khá' : sqn < 3 ? 'tốt' : 'xuất sắc')],
+    ['Rủi ro tối ưu (Kelly ½)', kelly != null ? (kelly > 0 ? so(kelly * 50, 1) + '%' : '0%') : '—', 'Bạn dùng ' + so(q.rui_ro_lenh) + '%/lệnh' + (kelly == null ? '' : kelly <= 0 ? ' · chưa có lợi thế' : !(lo > 0) ? ' · lợi thế chưa chắc, chưa nên tăng' : '')],
+    ['Chuỗi thua dài nhất', ds.length ? dai + ' lệnh' : '—', duKien != null ? 'Với tỷ lệ thắng này, ~' + so(duKien, 0) + ' lệnh là bình thường' : ''],
+  ].map(([k1, v, s1]) => '<div><span class="k">' + k1 + '</span><span class="v num">' + v + '</span><span class="s">' + s1 + '</span></div>').join('');
+  if (n < 20) $('ptMc').innerHTML = '<span class="note">Cần ít nhất 20 lệnh có SL trong kỳ để mô phỏng (đang có ' + n + '). Chọn “Tất cả” ở Tổng kết để dùng toàn bộ lịch sử.</span>';
+  else {
+    const r0 = q.rui_ro_lenh / 100, pc = x => dau((x - 1) * 100, 0) + '%', ms = [r0 / 2, r0, r0 * 2].map(r => [r, monteCarlo(rs, r)]), cur = ms[1][1];
+    $('ptMc').innerHTML = '<div class="pt-r mc pt-h"><span>Rủi ro/lệnh</span><span>Trung vị</span><span>5% xấu</span><span>Sụt ≥20%</span><span>Sụt ≥50%</span></div>'
+      + ms.map(([r, m]) => '<div class="pt-r mc' + (r === r0 ? ' on' : '') + '"><span>' + so(r * 100, 2) + '%' + (r === r0 ? ' <i>đang dùng</i>' : '') + '</span><span class="num ' + cls(m.p50 - 1) + '">' + pc(m.p50) + '</span><span class="num ' + cls(m.p5 - 1) + '">' + pc(m.p5) + '</span><span class="num">' + so(m.dd20 * 100, 0) + '%</span><span class="num ' + (m.dd50 >= .05 ? 'dn' : '') + '">' + so(m.dd50 * 100, 0) + '%</span></div>').join('')
+      + '<div class="pt-y">Ở mức ' + so(r0 * 100, 2) + '%/lệnh: <b>' + so(cur.lo * 100, 0) + '%</b> khả năng sau 100 lệnh vốn thấp hơn hiện tại, <b>' + so(cur.dd20 * 100, 0) + '%</b> khả năng có lúc sụt từ đỉnh ≥ 20%.'
+      + ' Cách tính: 2.000 chuỗi 100 lệnh, mỗi lệnh bốc ngẫu nhiên một kết quả R từ chính ' + n + ' lệnh của bạn — là phân bố kết quả nếu hiệu suất giữ như kỳ này, không phải dự báo giá.</div>';
+  }
+  $('ptTabs').innerHTML = Object.entries(PT_NHOM).map(([k1, [lb]]) => '<button type="button" data-pt="' + k1 + '"' + (k1 === ptK ? ' class="on"' : '') + '>' + lb + '</button>').join('');
+  const m = new Map();
+  ds.forEach(l => { const [k1, lb] = PT_NHOM[ptK][1](l); if (!m.has(k1)) m.set(k1, {lb, a: []}); m.get(k1).a.push(l); });
+  const rows = [...m.values()].map(x => ({lb: x.lb, ...thongKe(x.a)})).sort((x, y) => y.tong - x.tong);
+  $('ptNhom').innerHTML = rows.length ? '<div class="pt-r pt-h"><span>Nhóm</span><span>Lệnh</span><span>Thắng</span><span>Kỳ vọng</span><span>USDT</span></div>'
+    + rows.map(r => '<div class="pt-r' + (r.n < 5 ? ' it' : '') + '"><span>' + esc(r.lb) + (r.n < 5 ? ' <i>ít mẫu</i>' : '') + '</span><span class="num">' + r.n + '</span><span class="num">' + so(r.wr * 100, 0) + '%</span><span class="num ' + cls(r.er) + '">' + (r.er != null ? dR(r.er) : '—') + '</span><span class="num ' + cls(r.tong) + '">' + dau(r.tong) + '</span></div>').join('')
+    : '<span class="note">Chưa có lệnh đóng trong kỳ.</span>';
+  const du = rows.filter(r => r.n >= 5), diem = r => r.er ?? r.tong / r.n;
+  if (du.length >= 2) {
+    du.sort((x, y) => diem(y) - diem(x)); const tot = du[0], xau = du[du.length - 1], f = r => esc(r.lb) + ' (' + (r.er != null ? dR(r.er) : dau(r.tong / r.n) + ' USDT/lệnh') + ', ' + r.n + ' lệnh)';
+    $('ptY').innerHTML = 'Mạnh nhất: <b>' + f(tot) + '</b>. Yếu nhất: <b>' + f(xau) + '</b>.' + (diem(xau) < 0 ? ' Bỏ hoặc giảm rủi ro nhóm yếu nhất là cách tăng lợi nhuận nhanh nhất.' : '');
+  } else $('ptY').textContent = rows.length ? 'Cần ≥ 5 lệnh mỗi nhóm (ít nhất 2 nhóm) để so sánh có ý nghĩa.' : '';
+}
+const NHOM = [[/^Rủi ro /, 'Rủi ro vượt mức'], [/^Đòn bẩy /, 'Đòn bẩy vượt giới hạn'], [/^R:R /, 'R:R thấp hơn tối thiểu'], [/^Checklist/, 'Checklist chưa đủ'], [/^Thua \d+ lệnh/, 'Vào lệnh trong giờ nghỉ'], [/^Đã đủ \d+ lệnh/, 'Vượt số lệnh mỗi ngày'], [/^Đang mở \d+ lệnh/, 'Vượt số lệnh mở cùng lúc'], [/^Đã chạm lỗ/, 'Vào lệnh sau khi chạm lỗ ngày'], [/^Đã đạt mục tiêu/, 'Vào lệnh sau khi đạt mục tiêu ngày'], [/^Ký quỹ /, 'Ký quỹ vượt số dư khả dụng']];
 const nhomLoi = x => (NHOM.find(([r]) => r.test(x)) || [0, x])[1];
 function nice(a, b, n) { const st = (b - a) / n, p = 10 ** Math.floor(Math.log10(st)), e = st / p, s = (e >= 5 ? 10 : e >= 2 ? 5 : e >= 1 ? 2 : 1) * p; const out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) out.push(+v.toFixed(10)); return out; }
 function veDuong(ds) {
@@ -1123,6 +1331,14 @@ $('fSua').addEventListener('submit', async e => {
   try { if (l) await api('PUT', '/lenh/' + l.id, body); else await api('POST', '/lenh', {...body, lich_su: true}); $('dSua').close(); toast(l ? 'Đã lưu' : 'Đã ghi lệnh cũ'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
 });
 $('bNhapCu').addEventListener('click', () => moSua(null));
+$('atr').addEventListener('click', e => {
+  const t = e.target.closest('[data-tf]');
+  if (t) { tfAtr = t.dataset.tf; try { localStorage.setItem('fx_atr', tfAtr); } catch (er) {} tinhLenh(); veMo(); return; }
+  const b = e.target.closest('[data-slatr]'); if (!b) return;
+  const d = docLenh(), a = atrOf(d.symbol); if (!a || !d.gia_vao) return toast('Chưa có số liệu biến động', true);
+  const k = +b.dataset.slatr; $('fSl').value = (d.huong === 'long' ? d.gia_vao - k * a : d.gia_vao + k * a).toFixed(pDec(d.symbol, d.gia_vao)); tinhLenh();
+});
+$('ptTabs').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (!b) return; ptK = b.dataset.pt; try { localStorage.setItem('fx_pt', ptK); } catch (er) {} veTongKet(); });
 ['sKl', 'sVao', 'sSym', 'sLev'].forEach(i => $(i).addEventListener('input', xemSuaKl));
 $('bTruoc').addEventListener('click', () => {
   $('tNgay').value = ngayKey(new Date(lui(new Date()).getTime() - 864e5)); $('tTien').value = ''; $('tDan').value = ''; $('tNote').value = '';
@@ -1164,7 +1380,7 @@ $('qtVi').addEventListener('input', () => xemVon(true));
 $('fQt').von.addEventListener('input', () => { $('qtVi').value = ''; xemVon(false); });
 $('fQt').addEventListener('submit', async e => {
   if (e.submitter && e.submitter.value !== 'ok') return; e.preventDefault();
-  const b = {watchlist: S.qt.watchlist}; for (const el of $('fQt').elements) if (el.name) b[el.name] = el.name === 'checklist' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : num(el.value);
+  const b = {watchlist: S.qt.watchlist}; for (const el of $('fQt').elements) if (el.name) b[el.name] = el.name === 'checklist' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : el.name === 'ky_quy' ? el.value : num(el.value);
   try { await api('POST', '/quy-tac', b); $('dQt').close(); toast(S.cho ? 'Đã lưu. Phần nới lỏng áp dụng từ 00:00 ngày mai' : 'Đã lưu quy tắc'); } catch (er) { if (er.message !== 'auth') toast(loiTxt(er), true); }
 });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ky = b.dataset.k; $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); veTongKet(); });
