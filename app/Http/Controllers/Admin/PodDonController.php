@@ -200,14 +200,15 @@ class PodDonController extends Controller
     }
 
     /**
-     * POST don/{don}/thong-tin — sửa nơi giao / mã đơn sàn / ghi chú khi đơn chưa giao, chưa huỷ.
+     * POST don/{don}/thong-tin — sửa nơi giao / mã đơn sàn / ghi chú (đơn đã giao: thêm mã vận đơn) ở mọi trạng thái trừ Đã huỷ.
      * Tuỳ chọn: áp nơi giao mới cho mọi đơn chưa giao khác của seller đang ghi CÙNG nơi giao cũ (vd 12 đơn "chờ địa chỉ"),
      * và lưu vào sổ nơi giao của seller.
      */
     public function thongTin(Request $request, PodDon $don)
     {
-        if (in_array($don->trang_thai, ['da_giao', 'da_huy'], true)) return back()->withErrors(['thong_tin' => 'Đơn đã giao hoặc đã huỷ, không sửa được.']);
+        if (!$don->suaDuoc()) return back()->withErrors(['thong_tin' => 'Đơn đã huỷ, không sửa được.']);
         $v = $request->validate(self::LUAT_NOI_GIAO + [
+            'ma_van_don' => 'nullable|string|max:60',
             'ma_don_san' => 'nullable|string|max:60',
             'ghi_chu'    => 'nullable|string|max:1000',
             'ap_cung'    => 'nullable|boolean',
@@ -221,7 +222,8 @@ class PodDonController extends Controller
         $giong = fn ($d) => trim((string) (($d->noi_giao['ten'] ?? ''))) === trim((string) ($cu['ten'] ?? '')) && trim((string) ($d->noi_giao['dia_chi'] ?? '')) === trim((string) ($cu['dia_chi'] ?? ''));
         $n = 0;
         DB::transaction(function () use ($don, $v, $moi, $s, $giong, $request, &$n) {
-            $don->update(['noi_giao' => $moi, 'ma_don_san' => trim((string) ($v['ma_don_san'] ?? '')) ?: null, 'ghi_chu' => trim((string) ($v['ghi_chu'] ?? '')) ?: null]);
+            $don->update(['noi_giao' => $moi, 'ma_don_san' => trim((string) ($v['ma_don_san'] ?? '')) ?: null, 'ghi_chu' => trim((string) ($v['ghi_chu'] ?? '')) ?: null]
+                + ($don->trang_thai === 'da_giao' && $request->has('ma_van_don') ? ['ma_van_don' => trim((string) ($v['ma_van_don'] ?? '')) ?: null] : []));
             if ($request->boolean('ap_cung')) {
                 foreach (PodDon::where('seller_id', $s->id)->whereKeyNot($don->id)->whereIn('trang_thai', ['cho_nap', 'cho_in', 'dang_in'])->get()->filter($giong) as $d) {
                     $d->update(['noi_giao' => $moi]);
@@ -390,10 +392,10 @@ class PodDonController extends Controller
         return view('admin.pod.don-tem', ['don' => $don, 'quayLai' => url()->previous(route('admin.pod.don.index'))]);
     }
 
-    /** GET don/{don}/sua — sửa dòng đơn (SL, phân loại, màu, chữ, mẫu ngoài; thêm / bớt dòng) khi đơn còn Chờ nạp tiền / Chờ in. */
+    /** GET don/{don}/sua — sửa dòng đơn (SL, phân loại, màu, chữ, mẫu ngoài; thêm / bớt dòng) ở mọi trạng thái trừ Đã huỷ. */
     public function sua(PodDon $don)
     {
-        if (!$don->suaDuoc()) return redirect()->route('admin.pod.don.show', $don)->withErrors(['dong' => 'Đơn đang "' . $don->tenTrangThai() . '": chỉ sửa được đơn Chờ nạp tiền hoặc Chờ in.']);
+        if (!$don->suaDuoc()) return redirect()->route('admin.pod.don.show', $don)->withErrors(['dong' => 'Đơn đã huỷ, không sửa được.']);
         $don->load(['dong', 'seller']);
         $s = $don->seller;
         [$mau, $bt] = $this->mauCuaSeller($s);

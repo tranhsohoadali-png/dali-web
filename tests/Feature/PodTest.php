@@ -948,12 +948,30 @@ class PodTest extends TestCase
             ->assertSessionHas('ok', fn ($m) => str_contains($m, 'đã đủ tiền, vào hàng đợi in'));
         $this->assertSame(['cho_in', 5000, 560], [$dn->fresh()->trang_thai, (int) $dn->fresh()->tong_tien, $this->b->soDu()]);
 
-        // đơn đang in: không sửa được
+        // đơn đang in / đã giao: VẪN sửa được, trạng thái giữ nguyên, chênh lệch hoàn ví; đơn đã giao sửa được cả mã vận đơn
         PodSo::chuyenTrangThai($dn->fresh(), 'dang_in', null, 'Admin');
-        $admin->get("/admin/3d/pod/don/{$dn->id}/sua")->assertRedirect(route('admin.pod.don.show', $dn))->assertSessionHasErrors('dong');
-        $admin->get("/admin/3d/pod/don/{$dn->id}")->assertDontSee('Sửa sản phẩm trong đơn');
-        $admin->post("/admin/3d/pod/don/{$dn->id}/sua", ['ngoai' => [['ten' => 'X', 'gia' => '1', 'so_luong' => 1]]])->assertSessionHasErrors('dong');
-        $this->assertSame(5000, (int) $dn->fresh()->tong_tien);
+        $admin->get("/admin/3d/pod/don/{$dn->id}")->assertSee('Sửa sản phẩm trong đơn');
+        $admin->get("/admin/3d/pod/don/{$dn->id}/sua")->assertOk()->assertSee('Trạng thái giữ nguyên');
+        PodSo::chuyenTrangThai($dn->fresh(), 'da_giao', 'VN7', 'Admin');
+        $giaoLuc = $dn->fresh()->giao_luc;
+        $xn = $dn->dong()->first();
+        $admin->get("/admin/3d/pod/don/{$dn->id}")->assertSee('Sửa sản phẩm trong đơn')->assertSee('name="ma_van_don"', false);
+        $admin->post("/admin/3d/pod/don/{$dn->id}/sua", ['ngoai' => [['id' => $xn->id, 'ten' => 'Mẫu riêng', 'gia' => '3.000', 'so_luong' => 1]]])
+            ->assertSessionHas('ok', fn ($m) => str_contains($m, '5.000đ → 3.000đ') && str_contains($m, 'Hoàn vào ví seller 2.000đ'));
+        $this->assertSame(['da_giao', 3000, 2560, $xn->id], [$dn->fresh()->trang_thai, (int) $dn->fresh()->tong_tien, $this->b->soDu(), $dn->dong()->first()->id]);
+        $this->assertEquals($giaoLuc, $dn->fresh()->giao_luc);
+        $admin->post("/admin/3d/pod/don/{$dn->id}/thong-tin", ['noi_giao_id' => 'moi', 'ng_ten' => 'Kho Mỹ', 'ng_dia_chi' => 'CA', 'ma_don_san' => 'ETSY-8', 'ma_van_don' => 'VN8'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['da_giao', 'VN8', 'ETSY-8', 'Kho Mỹ'], [$dn->fresh()->trang_thai, $dn->fresh()->ma_van_don, $dn->fresh()->ma_don_san, $dn->fresh()->noi_giao['ten']]);
+
+        // đơn đã huỷ: không sửa được gì
+        $dh = PodSo::datDon($this->b, [['bien_the_id' => $this->bt($this->chung), 'so_luong' => 1]], null, null, null, null);
+        PodSo::huyDon($dh, 'admin');
+        $admin->get("/admin/3d/pod/don/{$dh->id}/sua")->assertRedirect(route('admin.pod.don.show', $dh))->assertSessionHasErrors('dong');
+        $admin->get("/admin/3d/pod/don/{$dh->id}")->assertDontSee('Sửa sản phẩm trong đơn')->assertDontSee('Lưu thông tin giao');
+        $admin->post("/admin/3d/pod/don/{$dh->id}/sua", ['ngoai' => [['ten' => 'X', 'gia' => '1', 'so_luong' => 1]]])->assertSessionHasErrors('dong');
+        $admin->post("/admin/3d/pod/don/{$dh->id}/thong-tin", ['noi_giao_id' => 'moi', 'ng_ten' => 'X', 'ng_dia_chi' => 'Y'])->assertSessionHasErrors('thong_tin');
+        $this->assertSame(['da_huy', 24440], [$dh->fresh()->trang_thai, (int) $dh->fresh()->tong_tien]);
         $this->flushSession();
         $this->get("/admin/3d/pod/don/{$don->id}/sua")->assertRedirect();
     }
@@ -1049,7 +1067,9 @@ class PodTest extends TestCase
         $this->assertSame(['12 Lê Lợi, Q1', '12 Lê Lợi, Q1', 'CHỜ ĐỊA CHỈ'], [$d->fresh()->noi_giao['dia_chi'], $ds[0]->fresh()->noi_giao['dia_chi'], $ds[2]->fresh()->noi_giao['dia_chi']]);
         $this->assertSame('12 Lê Lợi, Q1', $g->fresh()->noi_giao['dia_chi']);   // đơn gộp cùng nơi giao cũ cũng được áp
         $this->assertTrue(PodNoiGiao::where('seller_id', $this->a->id)->where('dia_chi', '12 Lê Lợi, Q1')->exists());
-        $admin->post("/admin/3d/pod/don/{$ds[2]->id}/thong-tin", ['noi_giao_id' => 'moi', 'ng_ten' => 'X', 'ng_dia_chi' => 'Y'])->assertSessionHasErrors('thong_tin');
+        // đơn đã giao vẫn sửa được thông tin giao của chính nó (12-10); "áp cho đơn khác" chỉ chạm đơn chưa giao
+        $admin->post("/admin/3d/pod/don/{$ds[2]->id}/thong-tin", ['noi_giao_id' => 'moi', 'ng_ten' => 'X', 'ng_dia_chi' => 'Y', 'ap_cung' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame(['Y', 'da_giao', '12 Lê Lợi, Q1'], [$ds[2]->fresh()->noi_giao['dia_chi'], $ds[2]->fresh()->trang_thai, $d->fresh()->noi_giao['dia_chi']]);
     }
 
     public function test_admin_tai_file_in_tu_khop_phan_loai_mot_file_hoac_zip(): void

@@ -46,7 +46,7 @@
     @endforeach
     <tr><td colspan="5" class="num"><b>Tổng</b></td><td class="num"><b>{{ number_format($don->tong_tien, 0, ',', '.') }}đ</b></td></tr>
   </table>
-  @if($don->suaDuoc())<div class="pad acts"><a class="btn-sm" href="{{ route('admin.pod.don.sua', $don) }}">Sửa sản phẩm trong đơn</a><span class="muted">SL, phân loại, màu, chữ, mẫu ngoài; thêm / bớt dòng — chênh lệch tự trừ / hoàn ví.</span></div>@endif
+  @if($don->suaDuoc())<div class="pad acts"><a class="btn-sm" href="{{ route('admin.pod.don.sua', $don) }}">Sửa sản phẩm trong đơn</a><span class="muted">SL, phân loại, màu, chữ, mẫu ngoài; thêm / bớt dòng — chênh lệch tự trừ / hoàn ví{{ in_array($don->trang_thai, ['dang_in', 'da_giao'], true) ? '; trạng thái "' . $don->tenTrangThai() . '" giữ nguyên' : '' }}.</span></div>@endif
 </div>
 @if(in_array($don->trang_thai, ['cho_nap', 'cho_in', 'dang_in'], true))
 <div class="card"><div class="pad acts" style="align-items:flex-end">
@@ -65,15 +65,18 @@
     <button class="btn-sm btn-del">Huỷ đơn</button>
   </form>
 </div></div>
+@endif
+@if($don->suaDuoc())
 <div class="card">
-  <details @if($errors->has('thong_tin')) open @endif><summary class="pad" style="cursor:pointer;font-weight:800;color:var(--gd)">Sửa nơi giao · mã đơn sàn · ghi chú</summary>
+  <details @if($errors->has('thong_tin')) open @endif><summary class="pad" style="cursor:pointer;font-weight:800;color:var(--gd)">Sửa nơi giao · mã đơn sàn{{ $don->trang_thai === 'da_giao' ? ' · mã vận đơn' : '' }} · ghi chú</summary>
   <form method="POST" action="{{ route('admin.pod.don.thongtin', $don) }}" class="pad grid" style="align-items:start;padding-top:0">
     @csrf
     @include('admin.pod._noi_giao', ['noiGiao' => $noiGiaoSeller, 'chonSan' => 'moi', 'ngCu' => (array) $don->noi_giao])
     <label class="f"><span>Mã đơn sàn</span><input name="ma_don_san" value="{{ old('ma_don_san', $don->ma_don_san) }}" maxlength="60"></label>
+    @if($don->trang_thai === 'da_giao')<label class="f"><span>Mã vận đơn</span><input name="ma_van_don" value="{{ old('ma_van_don', $don->ma_van_don) }}" maxlength="60"></label>@endif
     <label class="f rong"><span>Ghi chú</span><textarea name="ghi_chu" rows="2" maxlength="1000">{{ old('ghi_chu', $don->ghi_chu) }}</textarea></label>
     <div class="f rong">
-      @if($soCung > 0)<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="ap_cung" value="1" style="width:auto" checked> Áp nơi giao mới cho cả {{ $soCung }} đơn chưa giao khác của seller {{ $don->noi_giao ? 'đang ghi cùng nơi giao "' . ($don->noi_giao['ten'] ?? '') . '"' : 'cũng chưa có địa chỉ' }}</label>@endif
+      @if($soCung > 0)<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="ap_cung" value="1" style="width:auto" @checked($don->trang_thai !== 'da_giao')> Áp nơi giao mới cho cả {{ $soCung }} đơn chưa giao khác của seller {{ $don->noi_giao ? 'đang ghi cùng nơi giao "' . ($don->noi_giao['ten'] ?? '') . '"' : 'cũng chưa có địa chỉ' }}</label>@endif
       <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" name="luu_so" value="1" style="width:auto"> Lưu vào sổ nơi giao của seller (seller chọn được ở cổng)</label>
     </div>
     <div><button class="btn">Lưu thông tin giao</button></div>
