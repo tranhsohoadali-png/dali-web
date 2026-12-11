@@ -69,7 +69,7 @@ class FuturesController extends Controller
 
     public function taoLenh(Request $req): JsonResponse
     {
-        $req->merge(['symbol' => strtoupper(trim((string) $req->input('symbol')))]);
+        $req->merge(['symbol' => FuturesLenh::chuanCap($req->input('symbol'))]);
         $lichSu = $req->boolean('lich_su');
         $d = $req->validate($this->luatLenh() + [
             'checklist'      => 'nullable|array',
@@ -128,7 +128,7 @@ class FuturesController extends Controller
     /** Sửa lỗi nhập liệu. Vi phạm lúc vào giữ nguyên (chỉ được khai thêm). */
     public function suaLenh(Request $req, FuturesLenh $lenh): JsonResponse
     {
-        $req->merge(['symbol' => strtoupper(trim((string) $req->input('symbol')))]);
+        $req->merge(['symbol' => FuturesLenh::chuanCap($req->input('symbol'))]);
         $d = $req->validate($this->luatLenh() + [
             'gia_ra'         => [Rule::requiredIf($lenh->trang_thai === 'dong'), 'nullable', 'numeric', 'gt:0'],
             'phi'            => 'nullable|numeric|min:0',

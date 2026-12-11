@@ -7,6 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 class FuturesLenh extends Model
 {
     protected $table = 'futures_lenh';
+
+    /**
+     * Tên cặp chuẩn USDⓈ-M: "xau", "XAU/USDT", "XAUUSD", "btc usdt" → XAUUSDT, BTCUSDT.
+     * Tránh một tài sản bị tách thành nhiều cặp trong thống kê vì gõ tay khác nhau.
+     */
+    public static function chuanCap(?string $s): string
+    {
+        $s = preg_replace('/PERP$/', '', preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $s))));
+        if ($s === '' || preg_match('/(USDT|USDC)$/', $s)) return $s;
+        return str_ends_with($s, 'USD') ? $s . 'T' : $s . 'USDT';
+    }
     protected $guarded = [];
 
     protected $casts = [
