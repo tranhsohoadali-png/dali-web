@@ -339,5 +339,9 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
         Route::post('nap-rut',         'napRut')->name('nap-rut.luu');
         Route::delete('nap-rut/{napRut}', 'xoaNapRut')->name('nap-rut.xoa');
         Route::post('ai-cham',         'aiCham')->name('ai-cham')->middleware('throttle:12,1');
+        Route::post('binance',         'bnKetNoi')->name('bn.ket-noi')->middleware('throttle:10,1');
+        Route::post('binance/dong-bo', 'bnDongBo')->name('bn.dong-bo')->middleware('throttle:20,1');
+        Route::delete('binance',       'bnNgat')->name('bn.ngat');
+        Route::get('binance/ip',       'bnIp')->name('bn.ip');
     });
 });

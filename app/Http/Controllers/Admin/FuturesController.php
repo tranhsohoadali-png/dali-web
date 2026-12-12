@@ -5,7 +5,9 @@ use App\Http\Controllers\Controller;
 use App\Models\FuturesLenh;
 use App\Models\FuturesNapRut;
 use App\Models\FuturesPnlTruoc;
+use App\Services\BinanceLoi;
 use App\Services\FuturesAiCham;
+use App\Services\FuturesDongBo;
 use App\Services\FuturesKyLuat;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -20,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 class FuturesController extends Controller
 {
-    public function __construct(private FuturesKyLuat $kl) {}
+    public function __construct(private FuturesKyLuat $kl, private FuturesDongBo $dongBo) {}
 
     public function index()
     {
@@ -164,6 +166,8 @@ class FuturesController extends Controller
 
     public function xoaLenh(FuturesLenh $lenh): JsonResponse
     {
+        // Lệnh lấy từ Binance: nhớ mã để lần đồng bộ sau không thêm lại
+        if ($lenh->bn_ma) $this->dongBo->boQua($lenh->bn_ma);
         $lenh->delete();
         return response()->json($this->goi());
     }
@@ -321,6 +325,61 @@ class FuturesController extends Controller
         return response()->json($kq, $kq['ok'] ? 200 : 422);
     }
 
+    // ─── Đồng bộ Binance (khóa API chỉ đọc) ───
+
+    /** Lưu khóa (kiểm chỉ có quyền đọc) rồi chạy XEM TRƯỚC — chưa ghi lệnh nào cho tới khi bấm Áp dụng. */
+    public function bnKetNoi(Request $req): JsonResponse
+    {
+        $d = $req->validate([
+            'api_key'    => ['required', 'string', 'regex:/^\s*[A-Za-z0-9]{16,128}\s*$/'],
+            'api_secret' => ['required', 'string', 'regex:/^\s*[A-Za-z0-9]{16,128}\s*$/'],
+            'tu'         => 'required|date',
+        ], [
+            'api_key.regex'    => 'API Key chỉ gồm chữ và số — chép đủ cả chuỗi. Khi tạo khóa chọn loại "Do hệ thống tạo" (System generated).',
+            'api_secret.regex' => 'Secret Key chỉ gồm chữ và số — chép đủ cả chuỗi. Khi tạo khóa chọn loại "Do hệ thống tạo" (System generated).',
+        ]);
+        $tu = $this->gio($d['tu'])->startOfDay();
+        $min = now()->subDays(89)->startOfDay();
+        if ($tu < $min) $tu = $min;
+        if ($tu > now()) $tu = now()->startOfDay();
+        try {
+            $canh = $this->dongBo->ketNoi(trim($d['api_key']), trim($d['api_secret']), $tu);
+        } catch (BinanceLoi $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        try {
+            $xem = $this->dongBo->chay(false);
+        } catch (BinanceLoi $e) {
+            return response()->json($this->goi() + ['canh_bao_khoa' => $canh, 'loi_dong_bo' => $e->getMessage()]);
+        }
+        return response()->json($this->goi() + ['canh_bao_khoa' => $canh, 'dong_bo' => $xem + ['ap_dung' => false]]);
+    }
+
+    /** ap_dung=0: xem trước; mặc định ghi luôn (sau khi đã xác nhận lần đầu). */
+    public function bnDongBo(Request $req): JsonResponse
+    {
+        $apDung = $req->boolean('ap_dung', true);
+        try {
+            $kq = $this->dongBo->chay($apDung);
+        } catch (BinanceLoi $e) {
+            return response()->json(['message' => $e->getMessage(), 'bn' => $this->dongBo->trangThai()], 422);
+        }
+        return response()->json($this->goi() + ['dong_bo' => $kq + ['ap_dung' => $apDung]]);
+    }
+
+    /** Xóa khóa khỏi máy chủ. Lệnh đã lấy về vẫn giữ. */
+    public function bnNgat(): JsonResponse
+    {
+        $this->dongBo->ngat();
+        return response()->json($this->goi());
+    }
+
+    /** IP công khai của máy chủ, để thêm vào danh sách IP tin cậy của khóa. */
+    public function bnIp(): JsonResponse
+    {
+        return response()->json(['ip' => FuturesDongBo::ipMayChu()]);
+    }
+
     // ───────────────────────────────────────────────
 
     private function luatLenh(): array
@@ -414,6 +473,7 @@ class FuturesController extends Controller
             'mmr_rieng'    => FuturesKyLuat::MMR_RIENG,
             'nap_rut'      => FuturesNapRut::orderByDesc('luc')->orderByDesc('id')->get(['id', 'loai', 'so_tien', 'luc', 'ghi_chu']),
             'ai'           => FuturesAiCham::coKhoa(),
+            'bn'           => $this->dongBo->trangThai(),
         ];
     }
 }

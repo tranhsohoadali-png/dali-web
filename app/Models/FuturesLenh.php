@@ -35,6 +35,7 @@ class FuturesLenh extends Model
         'vi_pham'  => 'array',
         'mo_luc'   => 'datetime',
         'dong_luc' => 'datetime',
+        'bn_luc'   => 'datetime',
     ];
 
     /** Giờ gửi cho trình duyệt: ISO có múi giờ, để JS đọc đúng giờ Việt Nam. */

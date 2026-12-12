@@ -258,6 +258,12 @@ dialog form{display:grid;gap:12px;padding:18px 20px}
 @media(max-width:820px){.cnt{padding:14px 12px 60px}.kpis,.kpis.pt3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.meters{grid-template-columns:repeat(2,minmax(0,1fr))}.mt-v{font-size:18px}.kq{grid-template-columns:repeat(2,minmax(0,1fr))}td,th{padding:7px 6px}.hide-s{display:none}.st-b{font-size:20px}}
 @media(max-width:360px){.fg{grid-template-columns:minmax(0,1fr)}}
+.bnb{display:grid;gap:10px}.bnb ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;color:var(--ink2)}.bnb ol b{color:var(--ink)}
+.bn-tk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bn-tk>div{background:#F6FAF2;border-radius:10px;padding:8px 10px;font-size:12px;color:var(--ink3)}.bn-tk b{display:block;font-size:20px;color:var(--ink)}
+.bn-ds{display:grid;max-height:36vh;overflow:auto;border-top:1px solid var(--line)}.bn-ds>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}.bn-ds .mu{font-size:12px;grid-column:1/-1}
+.bn-h{font-size:13px;font-weight:800;margin-top:2px}details.bn-kt>summary{cursor:pointer;padding:4px 0}details.bn-kt[open]>summary{margin-bottom:6px}.bn-loi{background:#FDE7EA;color:#8A1C2B;border-radius:10px;padding:10px 12px;font-size:13px}.bn-ok{background:#E7F6EE;color:#075F3D;border-radius:10px;padding:10px 12px;font-size:13px}
+.bn-tt{display:grid;gap:4px;font-size:14px}.bn-tt .mu{font-size:12px}.bn-ip{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.bn-ip code{font-weight:800;color:var(--ink);background:#F3F4F1;padding:2px 6px;border-radius:6px}
+#bBn.loi{color:var(--dn);border-color:var(--dn)}.bn-chay{font-size:13px;color:var(--ink2)}.bn-chay[hidden]{display:none}
 /* ── Điện thoại (≤820px): thanh trên đổi màu theo trạng thái, 5 tab dưới đáy, lệnh dạng thẻ, hộp thoại trượt từ dưới ── */
 .mst,.bnav,.l-ngan{display:none}
 @media(max-width:820px){.dnav{display:none}}
@@ -538,6 +544,7 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
           <select id="nTT" aria-label="Trạng thái"><option value="">Tất cả</option><option value="mo">Đang mở</option><option value="dong">Đã đóng</option></select>
           <select id="nVP" aria-label="Kỷ luật"><option value="">Mọi lệnh</option><option value="1">Phá kỷ luật</option><option value="0">Đúng kỷ luật</option></select>
           <button class="ghost" type="button" id="bNhapCu">+ Ghi lệnh cũ</button>
+          <button class="ghost" type="button" id="bBn">Kết nối Binance</button>
           <button class="ghost" type="button" id="bCsv">Xuất CSV</button>
         </div></div>
       <div class="scroll"><table class="nk fit the" id="tNk">
@@ -571,6 +578,7 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
 
 <dialog id="dSua"><form method="dialog" id="fSua">
   <div class="dh"><div class="dt" id="dSuaT">Sửa lệnh</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
+  <p class="note" id="sBnNote" hidden></p>
   <div class="fg">
     <label class="f">Cặp<select id="sSym" required></select><input id="sSymK" class="sym-k" hidden maxlength="25" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Ví dụ ADA, PEPE — tự thêm USDT" aria-label="Tên cặp khác"></label>
     <label class="f">Hướng<select id="sHuong"><option value="long">Long</option><option value="short">Short</option></select></label>
@@ -687,6 +695,13 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
   <div class="foot"><button class="btn" value="ok" id="pnlOk">Dùng số Binance</button><button class="ghost" value="cancel" formnovalidate>Đóng</button></div>
 </form></dialog>
 
+<dialog id="dBn"><form method="dialog" id="fBn" autocomplete="off">
+  <div class="dh"><div class="dt" id="bnT">Đồng bộ Binance</div><button class="x" type="button" data-close aria-label="Đóng">✕</button></div>
+  <div class="bnb" id="bnNoi"></div>
+  <p class="bn-chay" id="bnChay" hidden></p>
+  <div class="foot" id="bnFoot"></div>
+</form></dialog>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -747,6 +762,7 @@ const ngayGd = d => ngayKey(lui(d));
 const thangKey = d => ngayGd(d).slice(0, 7);
 const dem = ms => { if (ms <= 0) return '0:00'; const s = Math.floor(ms / 1000), ng = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (ng ? ng + ' ngày ' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') : h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
 
+let bnKq = null, bnDang = false, bnIp = null;
 let suaKl0 = '', dongMd = '', huong = 'long', klTay = false, ky = '30', nkSo = 40, lenhCho = null, dongId = null, suaId = null;
 
 function toast(t, loi) { const e = $('toast'); e.textContent = t; e.className = 'toast on' + (loi ? ' loi' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => e.className = 'toast', 3200); }
@@ -792,7 +808,7 @@ function vePanel() {
     : '<b>' + (dx.mau === 'xanh' ? 'Được giao dịch' : dx.nhan) + '</b><span>Hôm nay <i class="' + cls(pn) + '">' + dau(pn) + '</i>' + (ms.length ? ' · đang mở <i class="' + cls(u) + '">' + (co ? dau(u) : '…') + '</i>' : '') + ' · ' + t.lenh_hom_nay + '/' + q.lenh_ngay + ' lệnh</span>');
   thuoc($('bdMo'), 'hidden', !ms.length); chu($('bdMo'), String(ms.length)); thuoc($('dnMo'), 'hidden', !ms.length); chu($('dnMo'), String(ms.length)); thuoc($('bdKhoa'), 'hidden', !k.length);
   if (hienPanel) ghi($('meters'), [
-    ['Vốn hiện tại', '<span class="num">' + so(t.von_hien_tai) + '</span>', 'Gốc ' + so(t.von_goc) + ' · đã chốt <span class="' + cls(t.tong_pnl) + '">' + dau(t.tong_pnl) + '</span>' + (t.phi_mo >= .005 ? ' · phí mở −' + so(t.phi_mo) : '') + (Math.abs(t.funding_mo || 0) >= .005 ? ' · funding ' + dau(t.funding_mo) : '') + '<br><button type="button" class="lk" data-nap>Nạp / rút vốn ›</button><br><button type="button" class="lk" data-khop>Khớp với số dư Binance ›</button>', ''],
+    ['Vốn hiện tại', '<span class="num">' + so(t.von_hien_tai) + '</span>', 'Gốc ' + so(t.von_goc) + ' · đã chốt <span class="' + cls(t.tong_pnl) + '">' + dau(t.tong_pnl) + '</span>' + (t.phi_mo >= .005 ? ' · phí mở −' + so(t.phi_mo) : '') + (Math.abs(t.funding_mo || 0) >= .005 ? ' · funding ' + dau(t.funding_mo) : '') + (S.bn && S.bn.co && S.bn.so_du != null ? '<br>Ví Binance ' + so(S.bn.so_du) + (Math.abs(S.bn.so_du - t.von_hien_tai) >= .01 ? ' · lệch ' + dau(S.bn.so_du - t.von_hien_tai) : ' ✓') : '') + '<br><button type="button" class="lk" data-nap>Nạp / rút vốn ›</button><br><button type="button" class="lk" data-khop>Khớp với số dư Binance ›</button>', ''],
     ['Lãi/lỗ hôm nay', '<span class="num ' + cls(pn) + '">' + dau(pn) + '</span>', 'Hạn mức lỗ −' + so(t.gioi_han_lo) + (t.muc_tieu ? ' · mục tiêu +' + so(t.muc_tieu) : ''), bar(dung), 'ngay'],
     ['Lệnh hôm nay', '<span class="num">' + t.lenh_hom_nay + ' / ' + q.lenh_ngay + '</span>', 'Đếm cả lệnh phá kỷ luật', bar(t.lenh_hom_nay / q.lenh_ngay)],
     ['Thua liên tiếp', '<span class="num">' + t.chuoi_thua + ' / ' + q.thua_lien_tiep + '</span>', nghi && new Date(nghi.den) > now ? 'Nghỉ còn ' + dem(new Date(nghi.den) - now) : 'Chạm thì nghỉ ' + q.nghi_phut + ' phút', bar(t.chuoi_thua / q.thua_lien_tiep)],
@@ -1962,7 +1978,7 @@ function veNhatKy() {
   let truoc = '';
   $('tbNk').innerHTML = ds.slice(0, nkSo).map(l => {
     const v = l.vi_pham || [], k = ngayLenh(l), d = new Date(l.mo_luc), dau0 = k !== truoc ? dongNgay(k, ds) : ''; truoc = k;
-    return dau0 + '<tr><td class="num a-luc" data-l="Mở lúc">' + (ngayKey(d) === k ? hm(d) : hhmm(d)) + '</td><td class="a-cap"><span class="sym">' + esc(ngan(l.symbol)) + '</span> <span class="tag ' + l.huong + '">' + (l.huong === 'long' ? 'L' : 'S') + ' ' + l.don_bay + 'x</span></td>'
+    return dau0 + '<tr><td class="num a-luc" data-l="Mở lúc">' + (ngayKey(d) === k ? hm(d) : hhmm(d)) + '</td><td class="a-cap"><span class="sym">' + esc(ngan(l.symbol)) + '</span> <span class="tag ' + l.huong + '">' + (l.huong === 'long' ? 'L' : 'S') + ' ' + l.don_bay + 'x</span>' + (l.nguon === 'binance' ? ' <span class="nguon bn" title="Vào thẳng trên Binance, app tự lấy về">Sàn</span>' : l.bn_ma ? ' <span class="nguon" title="Số liệu đã khớp với Binance">✓ BN</span>' : '') + '</td>'
       + '<td class="r num a-gia" data-l="Vào → Ra">' + gia(l.symbol, l.gia_vao) + ' → ' + (l.gia_ra ? gia(l.symbol, l.gia_ra) : '<span class="mu">đang mở</span>') + '</td><td class="r num an-the">' + so(l.so_luong, 8) + '<span class="kl2d">' + so(l.so_luong * l.gia_vao, 0) + ' USDT</span></td>'
       + '<td class="r num a-pnl"><b class="' + cls(l.pnl) + '">' + (l.pnl != null ? dau(l.pnl) : '—') + '</b></td><td class="r num a-r ' + cls(l.r) + '" data-l="R">' + (l.r != null ? dau(l.r, 2) : '—') + '</td>'
       + '<td class="a-vp">' + (v.length ? '<span class="tag vp" title="' + esc(v.join('\n')) + '">⚠ ' + v.length + ' lỗi</span>' : '<span class="tag okk">Đúng</span>') + '</td>'
@@ -2179,7 +2195,7 @@ document.addEventListener('click', e => {
   const sm = e.target.closest('details.gp>summary'); if (!sm) return;
   const d = sm.parentElement; setTimeout(() => { GP[(DT.matches ? 'm_' : 'd_') + d.dataset.gp] = d.open; try { localStorage.setItem('fx_gp', JSON.stringify(GP)); } catch (x) {} });
 });
-function veTatCa() { S.lenh.forEach(l => l.symbol = chuanCap(l.symbol)); veSetupGy(); dungBangGia(); veChecklist(); vePanel(); veMo(); tinhLenh(); veTongKet(); veDaiHan(); veNhatKy(); if ($('dLai').open) veLai(); if ($('dPnl').open) vePnl(); }
+function veTatCa() { S.lenh.forEach(l => l.symbol = chuanCap(l.symbol)); veSetupGy(); dungBangGia(); veChecklist(); vePanel(); veMo(); tinhLenh(); veTongKet(); veDaiHan(); veNhatKy(); veBnNut(); if ($('dLai').open) veLai(); if ($('dPnl').open) vePnl(); }
 
 // ── Hộp thoại đóng / sửa ──
 function giaNay(s) { const p = P[s]; return p ? (p.c || p.mark) : null; }
@@ -2236,6 +2252,8 @@ const capSua = () => chuanCap($('sSym').value === '*' ? $('sSymK').value : $('sS
 function moSua(id) {
   const l = id ? S.lenh.find(x => x.id === id) : null; suaId = id || null;
   $('dSuaT').textContent = l ? 'Sửa lệnh ' + l.symbol : 'Ghi lệnh cũ (đã đóng)';
+  $('sBnNote').hidden = !(l && l.bn_ma);
+  if (l && l.bn_ma) $('sBnNote').textContent = (l.nguon === 'binance' ? 'Lệnh này app lấy từ Binance (vào thẳng trên sàn).' : 'Lệnh đã khớp với Binance.') + ' Lần đồng bộ sau, giá, khối lượng, lãi/lỗ sẽ theo lại số trên sàn; setup, ghi chú, SL/TP bạn ghi được giữ.';
   const dong = !l || l.trang_thai === 'dong';
   document.querySelectorAll('.sDong').forEach(e => e.style.display = dong ? '' : 'none');
   $('sRa').required = dong;
@@ -2567,7 +2585,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-clos
 function moQt(khop) {
   const f = $('fQt'), q = {...S.qt, ...(S.cho ? S.cho.gia_tri : {})};
   for (const el of f.elements) if (el.name) el.value = el.name === 'checklist' ? q.checklist.join('\n') : q[el.name];
-  $('qtVi').value = ''; xemVon(false); $('dQt').showModal();
+  const vi0 = khop && S.bn && S.bn.co && S.bn.so_du != null ? String(S.bn.so_du) : '';
+  $('qtVi').value = vi0; xemVon(!!vi0); $('dQt').showModal();
   if (khop) $('qtVi').focus();
 }
 // Vốn hiện tại = vốn gốc + lãi/lỗ đã chốt − phí mở của lệnh đang mở. Nhập số dư ví -> tính ngược vốn gốc.
@@ -2645,6 +2664,128 @@ $('bCsv').addEventListener('click', () => {
 });
 const roVon = new ResizeObserver(() => veDuong(locKy(ky))); roVon.observe($('svgVon'));
 const roDh = new ResizeObserver(() => { veThang(); veKh(); }); roDh.observe($('svgThang')); roDh.observe($('svgKh'));
+
+// ── Đồng bộ Binance (khóa chỉ đọc): kết nối → xem trước → áp dụng; sau đó tự đồng bộ ~5 phút/lần khi trang mở ──
+const BN_TU = [['0', 'Hôm nay'], ['7', '7 ngày qua'], ['30', '30 ngày qua'], ['89', '3 tháng qua (tối đa)']];
+const ngayStr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function veBnNut() {
+  const b = S.bn || {}, e = $('bBn');
+  e.classList.toggle('loi', !!(b.co && (b.loi || b.hong)));
+  chu(e, !b.co ? 'Kết nối Binance' : b.hong || b.loi ? '⚠ Binance' : bnDang ? '⟳ Đang đồng bộ…' : !b.xac_nhan ? 'Binance: chờ duyệt' : '⟳ Binance' + (b.luc ? ' ' + hm(b.luc) : ''));
+}
+const bnDong = (x, phu) => '<div><span><b>' + esc(ngan(x.symbol)) + '</b> <span class="tag ' + x.huong + '">' + (x.huong === 'long' ? 'Long' : 'Short') + '</span>' + (x.trang_thai === 'mo' ? ' <span class="mu">đang mở</span>' : '') + '</span>'
+  + '<b class="num ' + cls(x.pnl) + '">' + (x.pnl != null ? dau(x.pnl) : '') + '</b><span class="mu">' + hhmm(new Date(x.mo_luc)) + (x.dong_luc ? ' → ' + hhmm(new Date(x.dong_luc)) : '') + ' · ' + so(x.so_luong, 8) + ' @ ' + gia(x.symbol, x.gia_vao) + (x.gia_ra ? ' → ' + gia(x.symbol, x.gia_ra) : '') + (phu ? '<br>' + phu : '') + '</span></div>';
+function veKqBn(k, xem) {
+  const h = [];
+  h.push('<div class="bn-tk"><div><b>' + k.them.length + '</b>' + (xem ? 'sẽ thêm' : 'đã thêm') + ' (vào thẳng trên sàn)</div><div><b>' + k.cap_nhat.length + '</b>' + (xem ? 'sẽ cập nhật' : 'đã cập nhật') + ' theo số Binance</div><div><b>' + k.giu + '</b>đã khớp, không đổi</div></div>');
+  if (k.them.length) h.push('<div class="bn-h">Lệnh vào thẳng trên Binance</div><div class="bn-ds">' + k.them.map(x => bnDong(x, (x.vi_pham || []).length ? '⚠ ' + esc(x.vi_pham.join(' · ')) : '')).join('') + '</div>');
+  if (k.cap_nhat.length) h.push('<div class="bn-h">Lệnh trong app chỉnh theo Binance</div><div class="bn-ds">' + k.cap_nhat.map(x => bnDong(x, esc((x.thay || []).join(' · ')))).join('') + '</div>');
+  if (k.khong_thay.length) h.push('<details class="bn-kt"' + (k.khong_thay.length <= 3 ? ' open' : '') + '><summary class="bn-h">Có trong app nhưng không thấy trên Binance (' + k.khong_thay.length + ') — xem lại, xóa nếu ghi nhầm</summary><div class="bn-ds">' + k.khong_thay.map(x => bnDong(x, esc(x.ly))).join('') + '</div></details>');
+  (k.canh_bao || []).forEach(c => h.push('<p class="note">⚠ ' + esc(c) + '</p>'));
+  return h.join('');
+}
+function veBn(che) {
+  const b = S.bn || {};
+  che = che || (!b.co || b.hong ? 'form' : !b.xac_nhan ? (bnKq && !bnKq.ap_dung ? 'xem' : 'cho') : 'tt');
+  const noi = $('bnNoi'), foot = $('bnFoot'); let h = '', f = '';
+  if (che === 'form') {
+    $('bnT').textContent = 'Kết nối Binance (chỉ đọc)';
+    h = (b.hong ? '<div class="bn-loi">Khóa đã lưu không đọc được nữa — nhập lại khóa.</div>' : '')
+      + '<ol><li>Trên Binance vào <b>Tài khoản › Quản lý API › Tạo API</b>, chọn loại <b>Do hệ thống tạo</b>.</li>'
+      + '<li>Chỉ để <b>Enable Reading</b> (cho phép đọc). <b>Không</b> bật Futures, Spot, Rút tiền — app sẽ từ chối khóa có các quyền đó.</li>'
+      + '<li>Nên chọn <b>Chỉ IP tin cậy</b> và thêm IP máy chủ của web: <span class="bn-ip"><code id="bnIp">' + (bnIp ? esc(bnIp) : 'đang lấy…') + '</code><button type="button" class="ghost sm" data-bn="ip">Chép</button></span></li>'
+      + '<li>Dán API Key và Secret Key vào đây.</li></ol>'
+      + '<div class="fg"><label class="f full">API Key<input id="bnKey" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="140"></label>'
+      + '<label class="f full">Secret Key<input id="bnSec" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="140"></label>'
+      + '<label class="f full">Lấy lệnh từ<select id="bnTu">' + BN_TU.map(([v, t]) => '<option value="' + v + '"' + (v === '30' ? ' selected' : '') + '>' + t + '</option>').join('') + '</select><span class="klq">Binance chỉ giữ lịch sử khớp lệnh 3 tháng. Lệnh ghi tay trùng sẽ được ghép, không tạo thêm.</span></label></div>'
+      + '<p class="note">Secret Key được mã hóa trên máy chủ và không hiển thị lại. Lần đầu app chỉ <b>xem trước</b> — bạn duyệt rồi mới ghi vào nhật ký.</p>';
+    f = '<button class="btn" type="button" data-bn="noi">Kết nối & xem trước</button>' + (b.co ? '<button class="ghost" type="button" data-bn="tt">Quay lại</button>' : '<button class="ghost" type="button" data-close>Hủy</button>');
+    if (bnIp == null) { bnIp = ''; api('GET', '/binance/ip').then(j => { bnIp = j.ip || 'không lấy được'; const e = $('bnIp'); if (e) e.textContent = bnIp; }).catch(() => { bnIp = null; }); }
+  } else if (che === 'xem' || che === 'cho') {
+    $('bnT').textContent = 'Xem trước đồng bộ Binance';
+    h = che === 'cho' ? '<p class="note">Đã kết nối khóa …' + esc(b.duoi || '') + '. Bấm “Xem trước” để xem app sẽ thêm/sửa những lệnh nào trước khi ghi.</p>'
+      : '<p class="note">Chưa ghi gì. Kiểm tra danh sách rồi bấm <b>Áp dụng</b>. Lệnh ghép được giữ setup, ghi chú, SL kế hoạch; giá, khối lượng, phí, funding, lãi/lỗ theo Binance.</p>'
+        + veKqBn(bnKq, true) + (bnKq.so_du != null ? '<p class="note">Số dư ví Futures trên Binance: <b>' + so(bnKq.so_du) + ' USDT</b>.</p>' : '');
+    f = (che === 'xem' ? '<button class="btn" type="button" data-bn="ap">Áp dụng</button>' : '<button class="btn" type="button" data-bn="xem">Xem trước</button>')
+      + '<button class="ghost" type="button" data-close>Để sau</button><button class="ghost" type="button" data-bn="ngat">Ngắt kết nối</button>';
+  } else {
+    $('bnT').textContent = 'Đồng bộ Binance';
+    const lech = b.so_du != null ? b.so_du - S.tt.von_hien_tai : null;
+    h = (b.loi ? '<div class="bn-loi">Lần đồng bộ gần nhất lỗi' + (b.loi_luc ? ' (' + hhmm(new Date(b.loi_luc)) + ')' : '') + ': ' + esc(b.loi) + '</div>' : '')
+      + '<div class="bn-tt"><div>Khóa …' + esc(b.duoi || '') + ' · lấy lệnh từ ' + (b.tu ? new Date(b.tu).toLocaleDateString('vi-VN') : '—') + (b.han_ip ? ' · có giới hạn IP' : ' · <span class="dn">chưa giới hạn IP</span>') + '</div>'
+      + '<div class="mu">Đồng bộ lúc ' + (b.luc ? hhmm(new Date(b.luc)) : '—') + ' · tự đồng bộ khoảng 5 phút/lần khi trang đang mở</div>'
+      + (b.so_du != null ? '<div>Ví Futures trên Binance <b>' + so(b.so_du) + ' USDT</b> · app tính <b>' + so(S.tt.von_hien_tai) + '</b>' + (Math.abs(lech) >= .01 ? ' · lệch <b class="' + cls(lech) + '">' + dau(lech) + '</b> <button type="button" class="ghost sm" data-bn="khop">Khớp vốn</button>' : ' ✓') + '</div>' : '') + '</div>'
+      + (bnKq && bnKq.ap_dung ? veKqBn(bnKq, false) : b.tom_tat ? '<p class="note">Lần gần nhất: thêm ' + b.tom_tat.them + ', cập nhật ' + b.tom_tat.cap_nhat + (b.tom_tat.khong_thay ? ', ' + b.tom_tat.khong_thay + ' lệnh trong app không thấy trên sàn' : '') + '.</p>' : '');
+    f = '<button class="btn" type="button" data-bn="chay">Đồng bộ ngay</button><button class="ghost" type="button" data-bn="form">Kết nối lại</button><button class="ghost" type="button" data-bn="ngat">Ngắt kết nối</button>';
+  }
+  noi.innerHTML = h; foot.innerHTML = f; $('dBn')._che = che;
+}
+function bnBan(on, txt) {
+  $('dBn')._ban = on; $('bnChay').hidden = !on; $('bnChay').textContent = txt || '';
+  $('bnFoot').querySelectorAll('button').forEach(x => x.disabled = on);
+}
+function bnBao(k) {
+  const n = k.them.length, c = k.cap_nhat.length;
+  return n || c ? 'Binance: ' + [n ? 'thêm ' + n + ' lệnh' : '', c ? 'cập nhật ' + c + ' lệnh' : ''].filter(Boolean).join(', ') : 'Binance: số liệu đã khớp';
+}
+async function bnGoi(m, path, body, txt) {
+  bnBan(true, txt); bnDang = true; veBnNut();
+  try { return await api(m, path, body); }
+  catch (er) {
+    if (er.j && er.j.bn) { S.bn = er.j.bn; }
+    if (er.message !== 'auth') { $('bnNoi').querySelectorAll('.bn-loi.tam').forEach(x => x.remove()); $('bnNoi').insertAdjacentHTML('afterbegin', '<div class="bn-loi tam" role="alert">' + esc(loiTxt(er)) + '</div>'); }
+    return null;
+  } finally { bnDang = false; bnBan(false); veBnNut(); }
+}
+$('bBn').addEventListener('click', () => { veBn(); $('dBn').showModal(); });
+$('bnFoot').addEventListener('click', bnBam);
+$('bnNoi').addEventListener('click', bnBam);
+async function bnBam(e) {
+  const b = e.target.closest('[data-bn]'); if (!b || $('dBn')._ban) return;
+  const v = b.dataset.bn;
+  if (v === 'form' || v === 'tt') return veBn(v);
+  if (v === 'ip') { if (bnIp) navigator.clipboard?.writeText(bnIp).then(() => toast('Đã chép IP ' + bnIp)); return; }
+  if (v === 'khop') { $('dBn').close(); return moQt(true); }
+  if (v === 'noi') {
+    const key = $('bnKey').value.trim(), sec = $('bnSec').value.trim();
+    if (!key || !sec) return toast('Dán đủ API Key và Secret Key', true);
+    const tu = new Date(Date.now() - (+$('bnTu').value) * 864e5);
+    const j = await bnGoi('POST', '/binance', {api_key: key, api_secret: sec, tu: ngayStr(tu)}, 'Đang kiểm khóa và đọc lịch sử lệnh trên Binance… lần đầu có thể mất 10–40 giây.');
+    if (!j) return;
+    bnKq = j.dong_bo || null;
+    if (j.loi_dong_bo) { veBn('cho'); $('bnNoi').insertAdjacentHTML('afterbegin', '<div class="bn-loi">' + esc(j.loi_dong_bo) + '</div>'); }
+    else veBn('xem');
+    (j.canh_bao_khoa || []).forEach(c => $('bnNoi').insertAdjacentHTML('afterbegin', '<div class="bn-loi">' + esc(c) + '</div>'));
+    return;
+  }
+  if (v === 'xem') { const j = await bnGoi('POST', '/binance/dong-bo', {ap_dung: false}, 'Đang đọc lịch sử lệnh trên Binance…'); if (j) { bnKq = j.dong_bo; veBn('xem'); } return; }
+  if (v === 'ap' || v === 'chay') {
+    const j = await bnGoi('POST', '/binance/dong-bo', {ap_dung: true}, v === 'ap' ? 'Đang ghi vào nhật ký…' : 'Đang đồng bộ…');
+    if (j) { bnKq = j.dong_bo; veBn('tt'); toast(bnBao(bnKq)); }
+    return;
+  }
+  if (v === 'ngat') {
+    if (!confirm('Ngắt kết nối Binance? Khóa bị xóa khỏi máy chủ; các lệnh đã lấy về vẫn giữ trong nhật ký.')) return;
+    const j = await bnGoi('DELETE', '/binance', null, 'Đang ngắt…');
+    if (j) { bnKq = null; veBn('form'); toast('Đã ngắt kết nối Binance'); }
+  }
+}
+async function bnTuDong() {
+  const b = S.bn;
+  if (!b || !b.co || !b.xac_nhan || b.hong || bnDang || document.hidden || ($('dBn').open && $('dBn')._ban)) return;
+  if (b.luc && Date.now() - new Date(b.luc).getTime() < 270000) return;
+  if (b.loi_luc && Date.now() - new Date(b.loi_luc).getTime() < 270000) return;
+  bnDang = true; veBnNut();
+  try {
+    const j = await api('POST', '/binance/dong-bo', {});
+    bnKq = j.dong_bo;
+    if (bnKq.them.length || bnKq.cap_nhat.length) toast(bnBao(bnKq));
+  } catch (er) { if (er.j && er.j.bn) S.bn = er.j.bn; }
+  finally { bnDang = false; veBnNut(); if ($('dBn').open && !$('dBn')._ban && $('dBn')._che === 'tt') veBn('tt'); }
+}
+setTimeout(bnTuDong, 1500);
+setInterval(bnTuDong, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) bnTuDong(); });
 
 // Mỗi giây: đếm ngược khóa/funding. Mỗi phút: lấy lại trạng thái từ máy chủ (qua ngày, hết giờ nghỉ…).
 setInterval(() => {

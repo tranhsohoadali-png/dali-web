@@ -47,4 +47,10 @@ return [
         'khoa' => env('THAYTEN_KHOA'),
     ],
 
+    // Binance USDⓈ-M Futures (đồng bộ nhật ký Futures bằng khóa chỉ đọc)
+    'binance' => [
+        'fapi' => env('BINANCE_FAPI_URL', 'https://fapi.binance.com'),
+        'sapi' => env('BINANCE_SAPI_URL', 'https://api.binance.com'),
+    ],
+
 ];
