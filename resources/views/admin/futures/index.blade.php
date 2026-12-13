@@ -161,6 +161,21 @@ label.f{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--ink2)}
 .vv-t b{font-size:13.5px}.vv-t small{color:var(--ink3);margin-left:6px}.vv-tag{display:inline-block;background:#4F6BED;color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}.vv-so{color:var(--ink2);font-variant-numeric:tabular-nums}.vv-so b{color:var(--ink)}.vv-so b.up{color:var(--up)}.vv-so b.dn{color:var(--dn)}
 .ai-vao{background:#fff;border:1px solid #4F6BED;border-radius:11px;padding:9px 11px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:13px;line-height:1.45}.ai-vao>button{grid-column:2;grid-row:1/span 2;align-self:center}.ai-vao b{font-size:14px}
 .mp-dt{border-top:1px solid var(--line);padding:8px 0}.mp-dt summary{cursor:pointer;font-weight:800;font-size:14px;padding:4px 0;list-style:none}.mp-dt summary::-webkit-details-marker{display:none}.mp-dt summary::after{content:' ▾';color:var(--ink3)}.mp-dt[open] summary::after{content:' ▴'}.mp-dt .kq{margin:8px 0 4px}
+.lq-tom{display:flex;align-items:center;gap:10px;width:100%;padding:10px 16px;border:0;border-bottom:1px solid var(--line);background:#FBF9FF;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer;text-align:left}.lq-tom b{font-weight:800;color:var(--ink);margin-right:auto}.lq-tom:hover{background:#F3EEFF}
+#mpLq{padding:12px 16px 16px;display:grid;gap:12px}.lq-c1,.lq-c2{display:grid;gap:10px;align-content:start;min-width:0}.lq-cho{font-size:13px;color:var(--ink3);padding:2px 0 4px}
+@media(min-width:900px){#mpLq{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 26px}.lq-ft{grid-column:1/-1}}
+.lq-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lq-k>div{background:#fff;padding:9px 11px;display:grid;gap:2px;align-content:start;min-width:0}.lq-k .k{font-size:11.5px;color:var(--ink3)}.lq-k .v{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.lq-k .s{font-size:11.5px;color:var(--ink3);line-height:1.4}
+.lq-bar{display:block;height:5px;border-radius:3px;background:var(--dn);overflow:hidden;margin:3px 0 4px}.lq-bar i{display:block;height:100%;background:var(--up)}.lq-sp{display:block;width:100%;height:22px;margin-top:4px}
+.lq-doc{list-style:none;margin:0;padding:0;display:grid;gap:6px}.lq-doc li{font-size:12.5px;line-height:1.45;padding-left:15px;position:relative}.lq-doc li::before{content:'';position:absolute;left:2px;top:.5em;width:6px;height:6px;border-radius:50%;background:var(--ink3)}.lq-doc li.vang::before{background:#F59E0B}
+.lq-t{font-weight:800;font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}.lq-t small{text-transform:none;letter-spacing:0;font-weight:600;margin-left:4px}
+.lq-v{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lq-vh{font-size:12px;font-weight:800;margin-bottom:4px}.lq-vh.tr,.lq-tr{color:#6D28D9}.lq-vh.du,.lq-du{color:#C2410C}
+.lq-r{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;font-size:12.5px;padding:5px 7px;border-radius:8px;overflow:hidden;font-variant-numeric:tabular-nums;margin-bottom:2px}
+.lq-r>span{position:relative;z-index:1}.lq-r>i{position:absolute;left:0;top:0;bottom:0;border-radius:8px}.lq-r.tr>i{background:rgba(124,58,237,.13)}.lq-r.du>i{background:rgba(234,88,12,.14)}
+.lq-0{font-size:12.5px}.lq-cg{font-size:12.5px;color:var(--ink2);line-height:1.5}
+.lq-ds{display:grid;gap:3px}.lq-ds>div{display:grid;grid-template-columns:3.4em 3.4em minmax(0,1fr) auto;gap:8px;font-size:12.5px;font-variant-numeric:tabular-nums}
+#mpLqBtn.on{background:#F3EEFF;border-color:#C4B5FD;color:#5B21B6}
+@media(max-width:560px){.lq-v{grid-template-columns:1fr}}
 @media(max-width:560px){.mp-key{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-key .v{font-size:18px}}
 @media(max-width:1100px){.g-sim>#cSimGia{order:-1;position:static}}
 .qd ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.qd li{font-size:13px;line-height:1.45;padding-left:16px;position:relative}
@@ -479,10 +494,16 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
       <section class="card" id="cSimGia" data-v="sim">
         <div class="ch"><div><div class="ct" id="mpCt">Giá trực tiếp</div><div class="cs" id="mpCs">Binance USDⓈ-M</div></div><div class="tabs sm" id="mpTf"><button type="button" data-tf="5m">5m</button><button type="button" data-tf="15m">15m</button><button type="button" data-tf="1h">1h</button><button type="button" data-tf="4h">4h</button><button type="button" data-tf="1d">1D</button></div></div>
         <div class="mp-cv"><canvas id="mpCv" role="img" aria-label="Biểu đồ nến trực tiếp với giá vào, SL, TP và thanh lý"></canvas><div class="mp-ng" id="mpNgoai"></div>
-          <div class="mp-cham"><span class="k">Chạm biểu đồ để đặt</span><div class="tabs sm" id="mpCham"><button type="button" data-c="sl" class="on">SL</button><button type="button" data-c="tp">TP</button><button type="button" data-c="vao">Giá vào</button></div></div></div>
+          <div class="mp-cham"><span class="k">Chạm biểu đồ để đặt</span><div class="tabs sm" id="mpCham"><button type="button" data-c="sl" class="on">SL</button><button type="button" data-c="tp">TP</button><button type="button" data-c="vao">Giá vào</button></div><button type="button" class="ghost sm" id="mpLqBtn" aria-pressed="true" title="Hiện/ẩn vùng thanh lý ước tính trên biểu đồ">Vùng thanh lý</button></div></div>
+        <button type="button" class="lq-tom" id="lqTomBtn"><span>Long/Short &amp; thanh lý</span><b id="lqTom">đang tải…</b><span class="mu">Chi tiết ↓</span></button>
         <div class="mp-gia" id="mpGia"></div>
       </section>
     </div>
+
+    <section class="card" id="cLq" data-v="sim">
+      <div class="ch"><div><div class="ct">Long/Short &amp; vùng thanh lý</div><div class="cs" id="lqCs">Binance USDⓈ-M · dữ liệu công khai</div></div></div>
+      <div id="mpLq"></div>
+    </section>
 
     <section class="card" id="cTk" data-v="tk">
       <div class="ch"><div class="ct">Tổng kết lợi nhuận</div>
@@ -970,6 +991,160 @@ function napAtr(s, tf = tfAtr) {
 }
 const atrOf = (s, tf = tfAtr) => (ATR[s + '|' + tf] || {}).v ?? null;
 
+// ───────── Long/Short + vùng thanh lý: dữ liệu công khai của Binance, tải thẳng từ trình duyệt (không cần khóa, không qua máy chủ) ─────────
+// Tỷ lệ Long/Short (tài khoản toàn thị trường, vị thế top trader), mua/bán chủ động, Open Interest: số thật của Binance (giữ 30 ngày).
+// Vùng thanh lý là ƯỚC TÍNH: mỗi giờ OI tăng là có thêm hợp đồng mới, mỗi hợp đồng có 1 bên Long + 1 bên Short mở quanh giá trung bình giờ đó;
+// chia theo đòn bẩy giả định, giá thanh lý ≈ giá vào × (1 ∓ 1/đòn bẩy ± ký quỹ duy trì). Cụm bị bỏ khi giá đã chạm qua (đã cháy),
+// co lại theo tỷ lệ khi OI giảm (lệnh được đóng). Cùng cách các trang bản đồ thanh lý dựng mô hình — cho biết thanh khoản dồn ở đâu, không phải số thật.
+const LQ = {}, LQ_DB = [[10, .3], [25, .3], [50, .25], [100, .15]], FDATA = 'https://fapi.binance.com/futures/data/';
+let lqVe = localStorage.getItem('fx_lqv') !== '0', lqTam = {k: ''};
+const layDs = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => Array.isArray(j) ? j : Promise.reject('dl'));
+const gon = x => !isFinite(x) ? '—' : x >= 1e9 ? so(x / 1e9, 2) + ' tỷ' : x >= 1e6 ? so(x / 1e6, x >= 1e8 ? 0 : 1) + ' tr' : x >= 1e3 ? so(x / 1e3, 0) + ' nghìn' : so(x, 0);
+function napLq(s) {
+  const c = LQ[s]; if (!s || (c && (c.dang || Date.now() - c.t < (c.loi ? 6e4 : 3e5)))) return;
+  LQ[s] = {...c, dang: true};
+  const q = '?symbol=' + s + '&period=';
+  Promise.allSettled([layDs(FDATA + 'globalLongShortAccountRatio' + q + '15m&limit=192'), layDs(FDATA + 'topLongShortPositionRatio' + q + '15m&limit=192'),
+    layDs(FDATA + 'takerlongshortRatio' + q + '15m&limit=8'), layDs(FDATA + 'openInterestHist' + q + '1h&limit=500'), layDs('https://fapi.binance.com/fapi/v1/klines?symbol=' + s + '&interval=1h&limit=500')])
+    .then(r => {
+      const [ga, tp, tk, oi, kl] = r.map(x => x.status === 'fulfilled' && x.value.length ? x.value : null);
+      LQ[s] = {t: Date.now(), ga, tp, tk, oi, kl, mh: oi && kl && oi.length > 24 ? moHinhTl(s, oi, kl) : null, loi: !ga && !tp && !oi};
+    }).catch(() => { LQ[s] = {...(c || {}), dang: false, t: Date.now(), loi: !(c && c.t && !c.loi)}; }).finally(() => { if (simHien()) veSim(); });
+}
+function moHinhTl(s, oi, kl) {
+  const m = mmrOf(s), H = 36e5, by = new Map(oi.map(x => [Math.round(+x.timestamp / H) * H, +x.sumOpenInterest])), cum = [];
+  for (const x of kl) {
+    const t = +x[0], h = +x[2], lo = +x[3], c = +x[4];
+    for (const z of cum) if (z.q && (z.l ? lo <= z.p : h >= z.p)) z.q = 0;   // giá đã quét qua → cụm đã cháy
+    const o0 = by.get(t), o1 = by.get(t + H); if (!(o0 > 0) || o1 == null) continue;
+    if (o1 > o0) { const p = (h + lo + c) / 3, dq = o1 - o0; for (const [L, w] of LQ_DB) cum.push({p: p * (1 - 1 / L + m), q: dq * w, l: 1}, {p: p * (1 + 1 / L - m), q: dq * w, l: 0}); }
+    else if (o1 < o0) { const f = o1 / o0; for (const z of cum) z.q *= f; }
+  }
+  return cum.filter(z => z.q > 0).map(z => ({p: z.p, u: z.q * z.p, l: z.l}));
+}
+// Tóm tắt quanh giá g: tỷ lệ L/S, OI, cụm thanh lý lớn nhất mỗi phía (gom ô 0,25% giá, ghép ô kề nhau), tổng thanh lý trong ±1/2/5%
+function tomLq(s, g) {
+  const d = LQ[s]; if (!d || !d.t || d.loi || !g) return null;
+  const key = s + '|' + d.t + '|' + Math.round(Math.log(g) * 2000);
+  if (lqTam.k === key) return lqTam.v;
+  const cuoi = a => a[a.length - 1], lui = (a, n) => a.length > n ? a[a.length - 1 - n] : null, r = {t: d.t};
+  const ls = a => { const y = lui(a, 96); return {long: +cuoi(a).longAccount, ls: +cuoi(a).longShortRatio, ls24: y ? +y.longShortRatio : null, sp: a.slice(-96).map(z => +z.longShortRatio)}; };
+  if (d.ga) r.ga = ls(d.ga); if (d.tp) r.tp = ls(d.tp);
+  if (d.tk) { const a = d.tk.slice(-4), mua = a.reduce((x, z) => x + +z.buyVol, 0), ban = a.reduce((x, z) => x + +z.sellVol, 0); r.tk = ban > 0 ? mua / ban : null; }
+  if (d.oi) { const x = cuoi(d.oi), pc = b => b && +b.sumOpenInterest > 0 ? (+x.sumOpenInterest / +b.sumOpenInterest - 1) * 100 : null; r.oi = {u: +x.sumOpenInterestValue, d4: pc(lui(d.oi, 4)), d24: pc(lui(d.oi, 24)), sp: d.oi.slice(-48).map(z => +z.sumOpenInterestValue)}; }
+  if (d.kl && d.kl.length > 25) { const k0 = d.kl[d.kl.length - 25]; r.g24 = (g / +k0[4] - 1) * 100; }
+  if (d.mh) {
+    const b = g * .0025, o = new Map();
+    for (const z of d.mh) {
+      if (Math.abs(z.p / g - 1) > .15 || (z.l ? z.p >= g : z.p <= g)) continue;
+      const i = Math.floor(z.p / b), k = z.l + ':' + i; let x = o.get(k); if (!x) o.set(k, x = {l: z.l, i, u: 0, pu: 0}); x.u += z.u; x.pu += z.p * z.u;
+    }
+    const o2 = [...o.values()];
+    const dinh = l => {
+      const a = o2.filter(x => x.l === l), chon = [];
+      for (const x of a.slice().sort((p, q) => q.u - p.u)) {
+        if (chon.length >= 6) break; if (chon.some(c => Math.abs(c.i - x.i) <= 2)) continue;
+        const ke = a.filter(y => Math.abs(y.i - x.i) <= 1 && y.u >= x.u * .4), u = ke.reduce((t, y) => t + y.u, 0);
+        chon.push({v: ke.reduce((t, y) => t + y.pu, 0) / u, u, lo: Math.min(...ke.map(y => y.i)) * b, hi: (Math.max(...ke.map(y => y.i)) + 1) * b, i: x.i});
+      }
+      return chon;
+    };
+    // Tối đa 6 cụm mỗi phía (lớn trước); bảng hiện 3 cụm lớn nhất. maxU5 = cụm lớn nhất trong ±5% — mốc so sánh khi xét SL / TP / điểm vào
+    r.tren = dinh(0); r.duoi = dinh(1); const all = [...r.tren, ...r.duoi]; r.maxU = Math.max(0, ...r.tren.slice(0, 3).map(c => c.u), ...r.duoi.slice(0, 3).map(c => c.u)); r.maxU5 = Math.max(0, ...all.filter(c => Math.abs(c.v / g - 1) <= .05).map(c => c.u));
+    const tong = (l, pc) => o2.filter(x => x.l === l && Math.abs(x.pu / x.u / g - 1) <= pc).reduce((t, x) => t + x.u, 0);
+    r.cong = [1, 2, 5].map(pc => [pc, tong(0, pc / 100), tong(1, pc / 100)]);
+  }
+  lqTam = {k: key, v: r}; return r;
+}
+// Đọc nhanh: đám đông vs top trader, OI vs giá 24h, funding, cụm thanh lý phía nào lớn hơn trong ±2%
+function docLq(r, s) {
+  const o = [], pc = x => so(x * 100, 0) + '%', fr = (P[s] || {}).fr;
+  if (r.ga) {
+    const lp = r.ga.long;
+    o.push(lp >= .6 ? ['vang', 'Đám đông nghiêng <b>Long</b>: ' + pc(lp) + ' tài khoản đang Long.'] : lp <= .4 ? ['vang', 'Đám đông nghiêng <b>Short</b>: ' + pc(1 - lp) + ' tài khoản đang Short.'] : ['', 'Tài khoản Long/Short khá cân bằng (' + pc(lp) + ' Long).']);
+    if (r.tp) {
+      const tl = r.tp.ls;
+      o.push(lp >= .55 && tl < 1 ? ['vang', 'Top trader lại nghiêng Short (tỷ lệ vị thế ' + so2(tl) + ') — ngược đám đông: Long nhỏ lẻ dễ bị quét.']
+        : lp <= .45 && tl > 1 ? ['vang', 'Top trader lại nghiêng Long (tỷ lệ vị thế ' + so2(tl) + ') — ngược đám đông: Short nhỏ lẻ dễ bị quét.']
+        : ['', 'Top trader cùng hướng đám đông (tỷ lệ vị thế ' + so2(tl) + ').']);
+    }
+  }
+  if (r.oi && r.oi.d24 != null && r.g24 != null) {
+    const a = r.oi.d24, gg = r.g24, A = dau(a, 1) + '%', G = dau(gg, 1) + '%';
+    o.push(a > 2 && gg > 0 ? ['', 'OI ' + A + ' cùng giá ' + G + ' trong 24h: tiền mới vào phe Long — xu hướng có lực, nhưng bên dưới tích thêm nhiều Long đòn bẩy.']
+      : a > 2 ? ['vang', 'OI ' + A + ' khi giá ' + G + ' trong 24h: Short mới mở mạnh — giá bật lên dễ kích hoạt thanh lý Short dây chuyền.']
+      : a < -2 && gg > 0 ? ['', 'OI ' + A + ' khi giá ' + G + ' trong 24h: chủ yếu Short đóng / cắt lỗ — lực tăng yếu hơn tiền mới vào.']
+      : a < -2 ? ['', 'OI ' + A + ' khi giá ' + G + ' trong 24h: Long đóng / bị thanh lý — áp lực bán có thể sắp cạn.']
+      : ['', 'OI gần như đi ngang 24h (' + A + ', giá ' + G + ').']);
+  }
+  if (fr != null && Math.abs(fr) >= 5e-4) o.push(['vang', 'Funding ' + dau(fr * 100, 4) + '%/kỳ: phe ' + (fr > 0 ? 'Long' : 'Short') + ' trả phí cao — thị trường đang nóng phía ' + (fr > 0 ? 'Long' : 'Short') + '.']);
+  if (r.cong) {
+    const [, tr, du] = r.cong[1], lon = Math.max(tr, du), nho = Math.min(tr, du);
+    if (lon > 0 && (nho === 0 || lon / nho >= 1.5)) o.push(['', 'Trong ±2%: thanh lý ' + (tr > du ? 'Short phía trên' : 'Long phía dưới') + ' ≈ ' + gon(lon) + ' USDT' + (nho > 0 ? ', gấp ' + so(lon / nho, 1) + ' lần phía ' + (tr > du ? 'dưới' : 'trên') : '') + ' — giá dễ bị hút ' + (tr > du ? 'lên' : 'xuống') + ' quét trước.']);
+  }
+  return o;
+}
+const spark = (a, mau) => {
+  if (!a || a.length < 2) return ''; const lo = Math.min(...a), sp = Math.max(...a) - lo || 1;
+  return '<svg class="lq-sp" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="' + mau + '" stroke-width="1.5" vector-effect="non-scaling-stroke" points="' + a.map((v, i) => (i / (a.length - 1) * 100).toFixed(1) + ',' + (21 - (v - lo) / sp * 20).toFixed(1)).join(' ') + '"/></svg>';
+};
+function veLq(s, g) {
+  const d = LQ[s], el = $('mpLq'), r = d && d.t && !d.loi ? tomLq(s, g) : null;
+  chu($('lqTom'), !d || !d.t ? 'đang tải…' : d.loi ? 'chưa tải được' : !r ? 'chờ giá…' : [r.ga ? 'Long ' + so(r.ga.long * 100, 0) + '%' : '', r.oi && r.oi.d24 != null ? 'OI ' + dau(r.oi.d24, 1) + '% 24h' : ''].filter(Boolean).join(' · '));
+  chu($('lqCs'), ngan(s) + ' · Binance USDⓈ-M' + (d && d.t && !d.loi ? ' · cập nhật ' + hm(d.t) + ', 5 phút/lần' : ''));
+  if (!d || !d.t) return veGiu(el, '<div class="lq-cho">Đang tải tỷ lệ Long/Short và Open Interest từ Binance…</div>');
+  if (d.loi) return veGiu(el, '<div class="lq-cho">Không tải được dữ liệu Long/Short từ Binance — app tự thử lại sau 1 phút.</div>');
+  if (!r) return veGiu(el, '<div class="lq-cho">Đang chờ giá ' + esc(ngan(s)) + '…</div>');
+  const ls = x => x ? '<span class="up">' + so(x.long * 100, 0) + '%</span> / <span class="dn">' + so((1 - x.long) * 100, 0) + '%</span>' : '—';
+  const lsS = x => x ? '<span class="lq-bar"><i style="width:' + (x.long * 100).toFixed(1) + '%"></i></span>tỷ lệ ' + so2(x.ls) + (x.ls24 != null ? ' · 24h trước ' + so2(x.ls24) : '') : 'chưa có số';
+  const o = [
+    ['Tài khoản Long / Short', ls(r.ga), lsS(r.ga), r.ga && spark(r.ga.sp, '#4F6BED')],
+    ['Top trader · vị thế', ls(r.tp), lsS(r.tp), r.tp && spark(r.tp.sp, '#4F6BED')],
+    ['Mua / bán chủ động 1h', r.tk != null ? '<span class="' + (r.tk >= 1 ? 'up' : 'dn') + '">' + so2(r.tk) + '</span>' : '—', r.tk != null ? (r.tk >= 1.05 ? 'phe mua chủ động lấn át' : r.tk <= .95 ? 'phe bán chủ động lấn át' : 'mua bán cân bằng') : 'chưa có số', ''],
+    ['Open Interest', r.oi ? gon(r.oi.u) : '—', r.oi ? 'USDT' + (r.oi.d24 != null ? ' · <span class="' + cls(r.oi.d24) + '">' + dau(r.oi.d24, 1) + '%</span> 24h' : '') + (r.oi.d4 != null ? ' · <span class="' + cls(r.oi.d4) + '">' + dau(r.oi.d4, 1) + '%</span> 4h' : '') : 'chưa có số', r.oi && spark(r.oi.sp, '#56634C')],
+  ];
+  // Mỗi phía: tối đa 4 cụm gần giá nhất trong số cụm ≥ 30% cụm lớn nhất phía đó
+  const gan = a => { const m = Math.max(0, ...(a || []).map(c => c.u)); return (a || []).filter(c => c.u >= .3 * m).sort((x, y) => Math.abs(x.v - g) - Math.abs(y.v - g)).slice(0, 4); };
+  const vT = gan(r.tren), vD = gan(r.duoi), mU = Math.max(1, ...vT.map(c => c.u), ...vD.map(c => c.u));
+  const doc = docLq(r, s), dz = (c, l) => '<div class="lq-r ' + (l ? 'du' : 'tr') + '"><span class="num">' + gia(s, c.v) + '</span><span class="num mu">' + dau((c.v / g - 1) * 100, 1) + '%</span><span class="num">≈ ' + gon(c.u) + '</span><i style="width:' + Math.max(4, c.u / mU * 100).toFixed(0) + '%"></i></div>';
+  const cot = (a, l, ten) => '<div><div class="lq-vh ' + (l ? 'du' : 'tr') + '">' + ten + '</div>' + (a.length ? a.map(c => dz(c, l)).join('') : '<div class="mu lq-0">Chưa có cụm đáng kể trong ±15%</div>') + '</div>';
+  const L = LIQ[s], gio = Date.now() - 36e5, ds = L ? L.ds.filter(x => x.t >= gio) : [], tong = l => ds.filter(x => x.l === l).reduce((a, x) => a + x.u, 0);
+  veGiu(el, '<div class="lq-c1"><div class="lq-k">' + o.map(([a, b, c2, sp]) => '<div><span class="k">' + a + '</span><span class="v num">' + b + '</span><span class="s">' + c2 + '</span>' + (sp || '') + '</div>').join('') + '</div>'
+    + (doc.length ? '<ul class="lq-doc">' + doc.map(([m, t]) => '<li class="' + m + '"><span>' + t + '</span></li>').join('') + '</ul>' : '') + '</div><div class="lq-c2">'
+    + (r.cong ? '<div class="lq-t">Vùng thanh lý ước tính</div><div class="lq-v">' + cot(vT, 0, '↑ Trên giá · Short bị thanh lý') + cot(vD, 1, '↓ Dưới giá · Long bị thanh lý') + '</div>'
+      + '<div class="lq-cg">Tổng theo khoảng giá: ' + r.cong.map(([pc, tr, du]) => '±' + pc + '% <b class="lq-tr">↑ ' + gon(tr) + '</b> / <b class="lq-du">↓ ' + gon(du) + '</b>').join(' · ') + ' USDT</div>'
+      : '<div class="mu lq-0">Chưa đủ lịch sử Open Interest để ước tính vùng thanh lý.</div>')
+    + '<div class="lq-t">Thanh lý thật trên Binance <small>' + (liqSym === s && liqCo ? '● trực tiếp' : 'đang kết nối…') + '</small></div>'
+    + (ds.length ? '<div class="lq-cg">' + (L.tu > gio ? 'Từ ' + hm(L.tu) : '1 giờ qua') + ': <b class="lq-du">Long ' + gon(tong(1)) + '</b> · <b class="lq-tr">Short ' + gon(tong(0)) + '</b> USDT bị thanh lý (' + ds.length + ' lệnh)</div><div class="lq-ds">'
+        + ds.slice(-5).reverse().map(x => '<div><span class="mu">' + hm(x.t) + '</span><b class="' + (x.l ? 'lq-du' : 'lq-tr') + '">' + (x.l ? 'Long' : 'Short') + '</b><span class="num">' + gia(s, x.p) + '</span><span class="num">≈ ' + gon(x.u) + '</span></div>').join('') + '</div>'
+      : '<div class="mu lq-0">Chưa có lệnh thanh lý ' + esc(ngan(s)) + ' nào' + (L ? ' từ ' + hm(L.tu) : '') + '.</div>') + '</div>'
+    + '<div class="ai-ft lq-ft">Long/Short, mua/bán chủ động, OI: số của Binance, cập nhật ' + hm(d.t) + ' (5 phút/lần). Vùng thanh lý là <b>ước tính</b>: Open Interest tăng trong ~3 tuần × đòn bẩy giả định 10/25/50/100x, bỏ các cụm giá đã quét qua — cho biết thanh khoản dồn ở đâu, không phải số thật. Thanh lý thật: mỗi giây Binance chỉ gửi lệnh lớn nhất nên tổng thấp hơn thực tế.</div>');
+}
+// Thanh lý thật: luồng công khai <cặp>@forceOrder của cặp đang xem (SELL = Long bị thanh lý, BUY = Short bị thanh lý)
+const LIQ = {}, LIQ_URL = ['wss://fstream.binance.com/ws/', 'wss://fstream.binance.com/market/ws/'];
+let liqWs = null, liqSym = '', liqCo = false, liqLan = 0, liqHen = null;
+function moLiq(s) {
+  if (liqSym === s && (liqWs || liqHen)) return;
+  clearTimeout(liqHen); liqHen = null; if (liqWs) { const o = liqWs; liqWs = null; o.close(); }
+  liqSym = s; liqCo = false; if (!s) return;
+  LIQ[s] = LIQ[s] || {ds: [], tu: Date.now()};
+  let w; try { w = new WebSocket(LIQ_URL[liqLan % LIQ_URL.length] + s.toLowerCase() + '@forceOrder'); } catch (e) { return; }
+  liqWs = w;
+  w.onopen = () => { if (liqWs === w) { liqCo = true; hen(); } };
+  w.onmessage = e => {
+    try {
+      const m = JSON.parse(e.data), x = m.data || m, o = x.o; if (x.e !== 'forceOrder' || !o || o.s !== s) return;
+      const q = +o.z || +o.q, p = +o.ap || +o.p; if (!(q > 0 && p > 0)) return;
+      const L = LIQ[s]; L.ds.push({t: +o.T || Date.now(), l: o.S === 'SELL' ? 1 : 0, p, u: q * p}); if (L.ds.length > 300) L.ds.shift(); hen();
+    } catch (x) {}
+  };
+  w.onerror = () => w.close();
+  w.onclose = () => {
+    if (liqWs !== w) return; const daCo = liqCo; liqWs = null; liqCo = false; if (!daCo) liqLan++;
+    liqHen = setTimeout(() => { liqHen = null; if (liqSym === s) { liqSym = ''; moLiq(s); } }, daCo ? 3000 : 15000);
+  };
+}
+
 // ───────── Mô phỏng lệnh demo + biểu đồ nến trực tiếp ─────────
 const TF_SIM = {'5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5}, KL = {};
 let mpH = 'long', mpTf = TF_SIM[localStorage.getItem('fx_mptf')] ? localStorage.getItem('fx_mptf') : '15m', mpCham = 'sl', mpTruc = null, mpDong = {};
@@ -1076,6 +1251,9 @@ function vungVao(d) {
     const sl = Math.abs(e - sau(m)) < rMin ? e - sg * rMin : sau(m);
     tao({kieu: 'hoi', ten: soHoi++ ? 'Chờ hồi sâu' : (long ? 'Chờ hồi về vùng đỡ' : 'Chờ hồi lên vùng cản'), mo: 'Limit ở mép ' + vDo + ' ' + ten(m)}, e, sl);
   });
+  // 4) Chờ quét thanh lý: Limit giữa cụm thanh lý ước tính phía sau (giá quét cụm thường để lại râu nến dài rồi đảo chiều), SL sau cụm 0,6 ATR
+  const lq = tomLq(s, g), cq = lq && lq.maxU5 > 0 ? ((long ? lq.duoi : lq.tren) || []).filter(c => c.u >= .35 * lq.maxU5 && sg * (g - c.v) >= .5 * aC && sg * (g - c.v) <= 5 * aC).sort((a, b) => b.u - a.u)[0] : null;
+  if (cq && !pa.some(o => Math.abs(o.e - cq.v) < .3 * aC)) { const sl0 = long ? cq.lo - .6 * aC : cq.hi + .6 * aC; tao({kieu: 'hoi', ten: 'Chờ quét thanh lý', mo: 'Limit giữa vùng thanh lý ' + (long ? 'Long' : 'Short') + ' ước tính ' + gia(s, cq.lo) + '–' + gia(s, cq.hi) + ' (≈ ' + gon(cq.u) + ' USDT)'}, cq.v, Math.abs(cq.v - sl0) < rMin ? cq.v - sg * rMin : sl0); }
   // Vị trí giá trong biên 30 nến: Long ở trên 70% / Short dưới 30% là đuổi giá → ưu tiên phương án chờ hồi nếu có
   const c30 = n.slice(-31, -1), lo30 = Math.min(...c30.map(x => x[3])), hi30 = Math.max(...c30.map(x => x[2])), vt = hi30 > lo30 ? (g - lo30) / (hi30 - lo30) : .5;
   const cao = long ? vt > .7 : vt < .3, uu = a => { if (!cao) return a; const h = a.filter(o => o.kieu === 'hoi'); return h.length ? h : a; };
@@ -1106,7 +1284,7 @@ function veVv(vv, d) {
   veGiu(el, '<div class="vv-h"><b>' + (t ? 'Điểm vào hợp lý nhất: ' + (t.kieu === 'ngay' ? 'vào ngay ' : 'Limit ') + gia(s, t.e) : vv.wr != null ? 'Chưa có điểm vào ' + (long ? 'Long' : 'Short') + ' có kỳ vọng dương' : 'Chưa có điểm vào đạt R:R ≥ ' + so(Math.max(S.qt.rr_min || 0, 1.5), 1)) + '</b><span>'
     + (t ? 'Vì ' + vv.vi + '. ' + t.mo + '; ' + t.tpMo + '.' : vv.vi ? 'Lý do: ' + vv.vi + '. Nên chờ cấu trúc rõ hơn hoặc đổi hướng.' : 'Các vùng đỡ / cản gần quá sát hoặc quá xa so với ATR.') + '</span></div>'
     + '<div class="vv-bien">' + bien + '</div><div class="vv-ds">' + vv.pa.map(dong).join('') + '</div>'
-    + '<div class="ai-ft">Kỳ vọng = khả năng khớp × (tỷ lệ thắng × lãi − tỷ lệ thua × rủi ro ' + so(ruiDeXuat()) + ' USDT), giả định tỷ lệ thắng như lịch sử của bạn. Vùng đỡ/cản lấy từ đỉnh/đáy nến ' + mpTf + '.</div>');
+    + '<div class="ai-ft">Kỳ vọng = khả năng khớp × (tỷ lệ thắng × lãi − tỷ lệ thua × rủi ro ' + so(ruiDeXuat()) + ' USDT), giả định tỷ lệ thắng như lịch sử của bạn. Vùng đỡ/cản lấy từ đỉnh/đáy nến ' + mpTf + '.' + (vv.pa.some(o => o.ten === 'Chờ quét thanh lý') ? ' Vùng thanh lý là ước tính từ Open Interest.' : '') + '</div>');
 }
 // Điền giá vào / SL / TP và chọn ký quỹ + đòn bẩy theo rủi ro đề xuất (dùng chung cho Tự lập lệnh, Điểm vào gợi ý, AI)
 function datLenh(vao, sl, tp, laThiTruong) {
@@ -1126,14 +1304,14 @@ function dungVv(i) {
 let mpGoiY = '', mpApp = null, mpChiSo = null;
 function veSim() {
   const d = docSim(), s = d.s; if (!s) return;
-  napKl(s, mpTf); napAtr(s, '1h');
+  napKl(s, mpTf); napAtr(s, '1h'); napLq(s); moLiq(s);
   const k = tinhSim(d), von = S.tt.von_hien_tai, long = d.h === 'long', p = d.p, base = ngan(s), dx = quyetDinh(), n = (KL[s + '|' + mpTf] || {}).n, aC = n ? atrNen(n) : null;
   thuoc($('mpVao'), 'placeholder', d.gNay ? gia(s, d.gNay) : 'Chờ giá…');
   thuoc($('mpKl'), 'placeholder', d.sl != null ? 'Trống = rủi ro ' + so(dx.f > 0 ? dx.r : S.qt.rui_ro_lenh, 2) + '%' : 'Ví dụ 50');
   thuoc($('mpBn'), 'href', 'https://www.binance.com/vi/futures/' + encodeURIComponent(s));
   chu($('mpCt'), base + ' ' + (d.gNay ? gia(s, d.gNay) : '…'));
   ghi($('mpCs'), (p.pct != null ? '<span class="' + cls(p.pct) + '">' + dau(p.pct, 2) + '% 24h</span>' : 'Binance USDⓈ-M') + (p.fr != null ? ' · funding ' + so(p.fr * 100, 4) + '% · còn ' + dem(p.ft - Date.now()) : '') + (aC ? ' · ATR ' + mpTf + ' ' + so(aC / (d.gNay || aC) * 100, 2) + '%' : ''));
-  mpVv = vungVao(d); veGiaSim(); veBieuDo(d, k); capDemo(); veVv(mpVv, d);
+  mpVv = vungVao(d); veGiaSim(); veBieuDo(d, k); capDemo(); veVv(mpVv, d); veLq(s, d.gNay);
   if (!k || k.thieu) {
     ghi($('mpKey'), '<div class="rong"><span class="k">Phiếu lệnh</span><span class="v" style="font-size:16px">' + (!k ? 'Đang chờ giá…' : 'Nhập ký quỹ hoặc Stop Loss — hoặc bấm “Tự lập lệnh”') + '</span></div>');
     veGiu($('mpDg'), mpGoiY ? '<div class="dg-gy">' + mpGoiY + '</div>' : ''); ['mpXs', 'mpKq', 'mpKb', 'mpGate'].forEach(i => $(i).innerHTML = ''); mpApp = mpChiSo = null; veAiCu(); return;
@@ -1161,6 +1339,28 @@ function veSim() {
     else if (x > 5) add('vang', 6, 'SL cách ' + so(x, 1) + ' ATR ' + mpTf + ': rất xa, TP sẽ lâu — cân nhắc khung thời gian lớn hơn.');
     else add('xanh', 0, 'SL cách ' + so(x, 1) + ' ATR ' + mpTf + ' — ngoài vùng nhiễu.');
   }
+  // ── Thanh khoản: SL sát cụm thanh lý ước tính dễ bị quét; TP ở cụm thanh lý phía trước là chỗ giá hay bị hút tới; đám đông lệch một phía ──
+  const lq = tomLq(s, d.gNay || vao), lqTr = long ? 'Long' : 'Short', lqNg = long ? 'Short' : 'Long';
+  if (lq && lq.maxU5 > 0 && aC) {
+    const sau = (long ? lq.duoi : lq.tren) || [], truoc = (long ? lq.tren : lq.duoi) || [];
+    if (k.slDung) {
+      const sat = sau.filter(c => c.u >= .35 * lq.maxU5 && d.sl >= c.lo - .5 * aC && d.sl <= c.hi + .5 * aC).sort((a, b) => b.u - a.u)[0];
+      const qua = sau.find(c => c.u >= .35 * lq.maxU5 && (long ? d.sl < c.lo - .5 * aC && c.hi < vao : d.sl > c.hi + .5 * aC && c.lo > vao));
+      if (sat) {
+        const lon = sau.filter(c => c.u >= .35 * lq.maxU5), trong = x => lon.find(c => x >= c.lo - .5 * aC && x <= c.hi + .5 * aC);
+        let g2 = long ? sat.lo - .6 * aC : sat.hi + .6 * aC, c2; for (let i = 0; i < 6 && (c2 = trong(g2)); i++) g2 = long ? c2.lo - .6 * aC : c2.hi + .6 * aC;
+        const duoc = !trong(g2) && Math.abs(vao - g2) <= 5 * aC;
+        add('vang', 8, 'SL ' + gia(s, d.sl) + ' nằm sát vùng thanh lý ' + lqTr + ' ước tính ' + gia(s, sat.lo) + '–' + gia(s, sat.hi) + ' (≈ ' + gon(sat.u) + ' USDT): giá hay bị hút về quét vùng này rồi mới đảo chiều' + (duoc ? '.' : ' — các cụm nối liền nhau, dời SL ra ngoài sẽ quá xa: cân nhắc giảm khối lượng hoặc chờ giá quét xong.'), duoc ? ['slq:' + +g2.toPrecision(8), 'SL ' + gia(s, g2)] : null);
+      }
+      else if (qua) ly.push({mau: 'xanh', tru: 0, lq: 1, txt: 'SL đặt sau vùng thanh lý ' + lqTr + ' ước tính ' + gia(s, qua.v) + ' (≈ ' + gon(qua.u) + ' USDT): đợt quét thanh khoản khó chạm tới SL.'});
+    }
+    if (k.tpDung) { const c = truoc.find(c => c.u >= .25 * lq.maxU5 && (long ? d.tp >= c.lo - .6 * aC && d.tp <= c.hi + .2 * aC : d.tp <= c.hi + .6 * aC && d.tp >= c.lo - .2 * aC)); if (c) ly.push({mau: 'xanh', tru: 0, lq: 1, txt: 'TP ở vùng thanh lý ' + lqNg + ' ước tính ' + gia(s, c.v) + ' (≈ ' + gon(c.u) + ' USDT): giá hay bị hút tới đây — điểm chốt hợp lý.'}); }
+  }
+  if (lq && lq.ga && lq.tp) {
+    const lp = lq.ga.long;
+    if (long && lp >= .65 && lq.tp.ls < 1) add('vang', 5, 'Đám đông đang Long ' + so(lp * 100, 0) + '% tài khoản trong khi top trader nghiêng Short (tỷ lệ vị thế ' + so2(lq.tp.ls) + '): vào Long cùng đám đông dễ bị quét.');
+    else if (!long && lp <= .35 && lq.tp.ls > 1) add('vang', 5, 'Đám đông đang Short ' + so((1 - lp) * 100, 0) + '% tài khoản trong khi top trader nghiêng Long (tỷ lệ vị thế ' + so2(lq.tp.ls) + '): vào Short cùng đám đông dễ bị quét.');
+  }
   const rrMin = Math.max(S.qt.rr_min || 0, 1.5), rrDat = Math.max(2, S.qt.rr_min || 0);
   if (k.slDung) {
     if (!k.tpDung) add('vang', 12, d.tp != null ? 'TP nằm sai phía giá vào.' : 'Chưa có TP: chưa biết lệnh có đáng vào không.', ['tp:' + rrDat, 'Đặt TP ' + so(rrDat, 1) + 'R']);
@@ -1177,7 +1377,7 @@ function veSim() {
     if (wrH < can) add('vang', 15, 'Lịch sử ' + nguon + ' thắng ' + so(wrH * 100, 0) + '% — thấp hơn ' + so(can * 100, 0) + '% cần để hòa với R:R này: kỳ vọng ' + dau(ev(wrH)) + ' USDT/lệnh.');
     else add('xanh', 0, 'Lịch sử ' + nguon + ' thắng ' + so(wrH * 100, 0) + '% ≥ ' + so(can * 100, 0) + '% cần: kỳ vọng ' + dau(ev(wrH)) + ' USDT/lệnh.');
   }
-  const xau = ly.filter(x => x.mau !== 'xanh').sort((a, b) => b.tru - a.tru), tot = ly.filter(x => x.mau === 'xanh').slice(0, 3);
+  const xau = ly.filter(x => x.mau !== 'xanh').sort((a, b) => b.tru - a.tru), xanh = ly.filter(x => x.mau === 'xanh'), tot = [...xanh.filter(x => !x.lq).slice(0, 3), ...xanh.filter(x => x.lq).slice(0, 1)];
   // Có lỗi nặng thì điểm không quá 49; lỗi vừa (trừ ≥ 15) thì chưa được gọi là "lệnh tốt"
   const coDo = xau.some(x => x.mau === 'do'), diem = Math.max(0, Math.min(coDo ? 49 : 100, 100 - xau.reduce((a, x) => a + x.tru, 0))), vua = xau.some(x => x.tru >= 15);
   const [mau, nhan] = dx.f === 0 ? ['do', 'Đang khóa giao dịch'] : diem >= 85 && !vua ? ['xanh', 'Lệnh tốt'] : diem >= 55 ? ['vang', 'Cần chỉnh trước khi vào'] : ['do', 'Không nên vào lệnh này'];
@@ -1254,7 +1454,15 @@ function aiPhieu() {
     don_bay: d.lev, so_luong: k.qty, sl: d.sl, tp: d.tp, chi_so: mpChiSo, app: mpApp || {}, nen: {khung: mpTf, ohlc: n.slice(-80).map(x => x.map(v => +(+v).toPrecision(8)))},
     phuong_an: mpVv ? mpVv.pa.map(o => ({ten: o.ten, kieu: o.kieu, gia_vao: t7(o.e), sl: t7(o.sl), tp: t7(o.tp), rr: t7(o.rr), kha_nang_khop_24h: t7(o.pF), ky_vong_usdt: t7(o.ev), de_xuat: o === mpVv.tot, mo_ta: o.mo + '; ' + o.tpMo})) : [],
     muc_gia: mpVv ? {duoi_gia: [...mpVv.ht, ...mpVv.kc].filter(m => m.v < d.gNay).sort((a, b) => b.v - a.v).slice(0, 5).map(m => [t7(m.v), m.cham]), tren_gia: [...mpVv.ht, ...mpVv.kc].filter(m => m.v > d.gNay).sort((a, b) => a.v - b.v).slice(0, 5).map(m => [t7(m.v), m.cham]),
-      vi_tri_bien_30_nen_pct: t7(mpVv.vt * 100), day_30_nen: t7(mpVv.lo30), dinh_30_nen: t7(mpVv.hi30)} : null};
+      vi_tri_bien_30_nen_pct: t7(mpVv.vt * 100), day_30_nen: t7(mpVv.lo30), dinh_30_nen: t7(mpVv.hi30)} : null, thanh_khoan: lqAi(d.s, d.gNay)};
+}
+function lqAi(s, g) {
+  const r = tomLq(s, g); if (!r) return null;
+  const L = LIQ[s], gio = Date.now() - 36e5, ds = L ? L.ds.filter(x => x.t >= gio) : [], tong = l => t7(ds.filter(x => x.l === l).reduce((a, x) => a + x.u, 0));
+  return {long_pct_tai_khoan: r.ga ? t7(r.ga.long * 100) : null, ty_le_ls_tai_khoan: r.ga ? t7(r.ga.ls) : null, ty_le_ls_tai_khoan_24h_truoc: r.ga ? t7(r.ga.ls24) : null,
+    ty_le_ls_top_trader_vi_the: r.tp ? t7(r.tp.ls) : null, mua_ban_chu_dong_1h: t7(r.tk), oi_usdt: r.oi ? t7(r.oi.u) : null, oi_doi_4h_pct: r.oi ? t7(r.oi.d4) : null, oi_doi_24h_pct: r.oi ? t7(r.oi.d24) : null, gia_doi_24h_pct: t7(r.g24),
+    vung_thanh_ly_tren: (r.tren || []).slice(0, 5).map(c => [t7(c.v), t7(c.u)]), vung_thanh_ly_duoi: (r.duoi || []).slice(0, 5).map(c => [t7(c.v), t7(c.u)]),
+    thanh_ly_that_long_usdt: L ? tong(1) : null, thanh_ly_that_short_usdt: L ? tong(0) : null, thanh_ly_that_so_phut: L ? Math.round((Date.now() - Math.max(L.tu, gio)) / 6e4) : null};
 }
 function veAi() {
   const el = $('mpAi');
@@ -1300,6 +1508,7 @@ function suaSim(ma) {
   const d = docSim(), s = d.s, vao = d.vao, long = d.h === 'long', n = (KL[s + '|' + mpTf] || {}).n, aC = n ? atrNen(n) : null, [m, v] = ma.split(':');
   if (!vao) return;
   if (m === 'sl' && aC) { const g = long ? vao - +v * aC : vao + +v * aC; $('mpSl').value = fmtG(s, g); if (d.kl > 0) { const q = qtyRui(vao, g, s); if (q) $('mpKl').value = fmtU(q * vao / d.lev); } }
+  else if (m === 'slq' && +v > 0) { $('mpSl').value = fmtG(s, +v); if (d.kl > 0) { const q = qtyRui(vao, +v, s); if (q) $('mpKl').value = fmtU(q * vao / d.lev); } }
   else if (m === 'tp' && d.sl != null) { const r = Math.abs(vao - d.sl) * +v; $('mpTp').value = fmtG(s, long ? vao + r : vao - r); }
   else if (m === 'kyrui' && d.sl != null) { const q = qtyRui(vao, d.sl, s); if (q) $('mpKl').value = fmtU(q * vao / d.lev); }
   else if (m === 'lev') { const k = tinhSim(d); $('mpLev').value = v; if (d.kl > 0 && k && !k.thieu) $('mpKl').value = fmtU(k.noti / +v); }
@@ -1349,12 +1558,26 @@ function veBieuDo(d, k) {
   // Lưới + trục giá
   const st = buocGia((hi - lo) / 5); c.lineWidth = 1;
   for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) { const yy = Math.round(y(v)) + .5; c.strokeStyle = '#EEF2EA'; c.beginPath(); c.moveTo(0, yy); c.lineTo(X, yy); c.stroke(); c.fillStyle = '#8A9680'; c.fillText(gia(s, v), X + 6, yy); }
+  // Vùng thanh lý ước tính: cột ngang sát trục giá — cam = Long bị thanh lý (dưới giá), tím = Short bị thanh lý (trên giá)
+  const gL = (P[s] || {}).c || d.gNay, mh = lqVe && gL && LQ[s] && LQ[s].mh, lqNhan = [], nhanY = [];
+  if (mh) {
+    const hg = 4, nh = Math.max(1, Math.ceil(ph / hg)), cot = [new Float64Array(nh), new Float64Array(nh)], W = Math.min(150, X * .32), hang = v => Math.min(nh - 1, Math.max(0, Math.floor((y(v) - pt) / hg)));
+    for (const z of mh) { if (z.p < lo || z.p > hi || (z.l ? z.p >= gL : z.p <= gL)) continue; cot[z.l][hang(z.p)] += z.u; }
+    const mx = Math.max(0, ...cot[0], ...cot[1]);
+    if (mx > 0) {
+      [0, 1].forEach(l => { c.fillStyle = l ? 'rgba(234,88,12,.30)' : 'rgba(124,58,237,.26)'; cot[l].forEach((u, i) => { if (u > 0) { const b = Math.max(1, u / mx * W); c.fillRect(X - b, pt + i * hg, b, hg - 1); } }); });
+      const r = tomLq(s, gL);
+      if (r) [[r.tren, 0], [r.duoi, 1]].forEach(([a, l]) => { const cm = (a || []).filter(x => x.v >= lo && x.v <= hi)[0]; if (!cm) return; const lb = '≈ ' + gon(cm.u); lqNhan.push([lb, Math.max(4, X - cot[l][hang(cm.v)] / mx * W - c.measureText(lb).width - 6), y(cm.v), l]); });
+    }
+  }
   // Vùng đỡ / cản gần nhất và điểm vào đề xuất
   if (mpVv && mpVv.long === long) {
     const ve = [...mpVv.ht.slice(0, 2), ...mpVv.kc.slice(0, 1)].map(m => [m, m.v < (d.gNay || 0) ? 'Đỡ' : 'Cản']);
-    ve.forEach(([m, lb]) => { if (m.hi < lo || m.lo > hi) return; const y1 = y(Math.min(hi, m.hi + .1 * mpVv.aC)), y2 = y(Math.max(lo, m.lo - .1 * mpVv.aC)); c.fillStyle = lb === 'Đỡ' ? '#4F6BED14' : '#B4530914'; c.fillRect(0, y1, X, Math.max(2, y2 - y1)); c.fillStyle = lb === 'Đỡ' ? '#4F6BED' : '#B45309'; c.fillText(lb + ' ' + gia(s, m.v), X - c.measureText(lb + ' ' + gia(s, m.v)).width - 6, (y1 + y2) / 2); });
+    ve.forEach(([m, lb]) => { if (m.hi < lo || m.lo > hi) return; const y1 = y(Math.min(hi, m.hi + .1 * mpVv.aC)), y2 = y(Math.max(lo, m.lo - .1 * mpVv.aC)); c.fillStyle = lb === 'Đỡ' ? '#4F6BED14' : '#B4530914'; c.fillRect(0, y1, X, Math.max(2, y2 - y1)); c.fillStyle = lb === 'Đỡ' ? '#4F6BED' : '#B45309'; c.fillText(lb + ' ' + gia(s, m.v), X - c.measureText(lb + ' ' + gia(s, m.v)).width - 6, (y1 + y2) / 2); nhanY.push((y1 + y2) / 2); });
     const t = mpVv.tot; if (t && t.kieu === 'hoi' && t.e >= lo && t.e <= hi && Math.abs(t.e - (d.vao || 0)) > mpVv.aC * .05) { const yy = Math.round(y(t.e)) + .5; c.setLineDash([6, 4]); c.strokeStyle = '#4F6BED'; c.beginPath(); c.moveTo(0, yy); c.lineTo(X, yy); c.stroke(); c.setLineDash([]); }
   }
+  // Nhãn cụm thanh lý: né nhãn đỡ/cản để khỏi đè chữ
+  lqNhan.forEach(([lb, x, yy, l]) => { for (let i = 0; i < 4 && nhanY.some(t => Math.abs(t - yy) < 13); i++) yy += l ? 13 : -13; c.fillStyle = l ? '#C2410C' : '#6D28D9'; c.fillText(lb, x, Math.min(pt + ph - 6, Math.max(pt + 6, yy))); });
   // Vùng lỗ / lãi
   if (d.vao && d.sl != null) { c.fillStyle = '#E0344A12'; c.fillRect(0, Math.min(y(d.vao), y(d.sl)), X, Math.abs(y(d.vao) - y(d.sl))); }
   if (d.vao && d.tp != null) { c.fillStyle = '#0A9B6312'; c.fillRect(0, Math.min(y(d.vao), y(d.tp)), X, Math.abs(y(d.vao) - y(d.tp))); }
@@ -2515,6 +2738,10 @@ $('fSim').addEventListener('submit', e => e.preventDefault());
 $('mpSym').addEventListener('change', () => { try { localStorage.setItem('fx_mpsym', $('mpSym').value); } catch (e) {} ['mpVao', 'mpSl', 'mpTp'].forEach(i => $(i).value = ''); mpGoiY = ''; veSim(); });
 $('mpHuong').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; mpH = b.dataset.h; $('mpHuong').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); veSim(); });
 $('mpLevQ').addEventListener('click', e => { const b = e.target.closest('[data-lev]'); if (!b) return; $('mpLev').value = b.dataset.lev; veSim(); });
+const veLqNut = () => { const b = $('mpLqBtn'); b.classList.toggle('on', lqVe); b.setAttribute('aria-pressed', String(lqVe)); };
+$('mpLqBtn').addEventListener('click', () => { lqVe = !lqVe; try { localStorage.setItem('fx_lqv', lqVe ? '1' : '0'); } catch (e) {} veLqNut(); veSim(); });
+$('lqTomBtn').addEventListener('click', () => scrollTo({top: $('cLq').getBoundingClientRect().top + scrollY - (DT.matches ? 8 : 74), behavior: 'smooth'}));
+veLqNut();
 $('mpLayGia').addEventListener('click', () => { const s = $('mpSym').value, g = giaNay(s); if (g) { $('mpVao').value = g.toFixed(pDec(s, g)); veSim(); } else toast('Chưa có giá ' + s, true); });
 $('mpTf').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; mpTf = b.dataset.tf; try { localStorage.setItem('fx_mptf', mpTf); } catch (er) {} $('mpTf').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); veSim(); });
 $('mpCham').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; mpCham = b.dataset.c; $('mpCham').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });

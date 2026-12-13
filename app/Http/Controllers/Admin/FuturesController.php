@@ -247,6 +247,10 @@ class FuturesController extends Controller
     }
 
     /** AI (Claude) nhận định lệnh đang mô phỏng. Lỗi từ AI trả 422 kèm câu giải thích. */
+    /** Các số Long/Short, OI, thanh lý thật trình duyệt gửi kèm khi nhờ AI chấm lệnh. */
+    private const TK_SO = ['long_pct_tai_khoan', 'ty_le_ls_tai_khoan', 'ty_le_ls_tai_khoan_24h_truoc', 'ty_le_ls_top_trader_vi_the', 'mua_ban_chu_dong_1h',
+        'oi_usdt', 'oi_doi_4h_pct', 'oi_doi_24h_pct', 'gia_doi_24h_pct', 'thanh_ly_that_long_usdt', 'thanh_ly_that_short_usdt', 'thanh_ly_that_so_phut'];
+
     public function aiCham(Request $req, FuturesAiCham $ai): JsonResponse
     {
         $d = $req->validate([
@@ -292,7 +296,15 @@ class FuturesController extends Controller
             'muc_gia.vi_tri_bien_30_nen_pct' => 'nullable|numeric',
             'muc_gia.day_30_nen'             => 'nullable|numeric',
             'muc_gia.dinh_30_nen'            => 'nullable|numeric',
-        ]);
+            // Long/Short, OI (số Binance) + vùng thanh lý ước tính [giá, USDT] do trình duyệt tính
+            'thanh_khoan'                        => 'nullable|array|max:30',
+            'thanh_khoan.vung_thanh_ly_tren'     => 'sometimes|array|max:5',
+            'thanh_khoan.vung_thanh_ly_duoi'     => 'sometimes|array|max:5',
+            'thanh_khoan.vung_thanh_ly_tren.*'   => 'array|size:2',
+            'thanh_khoan.vung_thanh_ly_duoi.*'   => 'array|size:2',
+            'thanh_khoan.vung_thanh_ly_tren.*.*' => 'numeric',
+            'thanh_khoan.vung_thanh_ly_duoi.*.*' => 'numeric',
+        ] + array_fill_keys(array_map(fn ($k) => 'thanh_khoan.' . $k, self::TK_SO), 'nullable|numeric'));
         // Chỉ số tự do từ trình duyệt: giữ khóa gọn + giá trị đơn (số, đúng/sai, chữ ngắn)
         $chiSo = [];
         foreach ((array) ($d['chi_so'] ?? []) as $k => $v) {
@@ -321,6 +333,13 @@ class FuturesController extends Controller
                 'day_30_nen' => $d['muc_gia']['day_30_nen'] ?? null, 'dinh_30_nen' => $d['muc_gia']['dinh_30_nen'] ?? null,
             ],
         ];
+        if (!empty($d['thanh_khoan'])) {
+            $tk = ['ghi_chu' => 'long_pct/ty_le_ls_*/mua_ban_chu_dong_1h/oi_*: số thật của Binance. vung_thanh_ly_tren/duoi: ƯỚC TÍNH từ Open Interest tăng × đòn bẩy giả định 10/25/50/100x, dạng [giá, USDT] — trên giá là Short sẽ bị thanh lý, dưới giá là Long sẽ bị thanh lý. thanh_ly_that_*: lệnh thanh lý thật trong thanh_ly_that_so_phut phút qua (Binance chỉ gửi lệnh lớn nhất mỗi giây nên thấp hơn thực tế).'];
+            foreach (self::TK_SO as $k) if (array_key_exists($k, $d['thanh_khoan'])) $tk[$k] = $d['thanh_khoan'][$k] === null ? null : (float) $d['thanh_khoan'][$k];
+            $tk['vung_thanh_ly_tren'] = array_values($d['thanh_khoan']['vung_thanh_ly_tren'] ?? []);
+            $tk['vung_thanh_ly_duoi'] = array_values($d['thanh_khoan']['vung_thanh_ly_duoi'] ?? []);
+            $phieu['thanh_khoan'] = $tk;
+        }
         $kq = $ai->cham($phieu);
         return response()->json($kq, $kq['ok'] ? 200 : 422);
     }

@@ -163,4 +163,33 @@ class FuturesAiTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors(['phuong_an.0.kieu', 'muc_gia.duoi_gia.0']);
         $this->assertCount(0, $this->daGui);
     }
+
+    public function test_thanh_khoan_long_short_va_vung_thanh_ly_gui_cho_ai(): void
+    {
+        $this->coKhoa();
+        $this->giaLap($this->traLoi([
+            'diem' => 70, 'ket_luan' => 'chinh', 'tom_tat' => 'SL sát cụm thanh lý ước tính.', 'cau_truc' => 'Đi ngang.',
+            'diem_manh' => [], 'rui_ro' => [], 'nen_lam' => [], 'dieu_kien_huy' => '',
+            'diem_vao' => ['kieu' => 'thi_truong', 'gia_vao' => 50000, 'sl' => 49300, 'tp' => 51100, 'ly_do' => 'x'],
+        ]));
+        $tk = ['long_pct_tai_khoan' => 66.5, 'ty_le_ls_top_trader_vi_the' => 0.88, 'oi_doi_24h_pct' => 3.2, 'mua_ban_chu_dong_1h' => null,
+            'Bad-Key' => 1, 'chu' => 'bỏ', 'mang' => [1], 'vung_thanh_ly_tren' => [[51200, 12500000]], 'vung_thanh_ly_duoi' => [[49500, 8000000], [48800, 3000000]]];
+        $this->admin()->postJson('/admin/futures/ai-cham', $this->phieu(['thanh_khoan' => $tk]))->assertOk();
+        $b = json_decode((string) $this->daGui[0]['request']->getBody(), true);
+        $noi = json_decode(substr($b['messages'][0]['content'], strpos($b['messages'][0]['content'], '{')), true);
+        $t = $noi['phieu_lenh']['thanh_khoan'];
+        $this->assertSame(66.5, $t['long_pct_tai_khoan']);
+        $this->assertSame(0.88, $t['ty_le_ls_top_trader_vi_the']);
+        $this->assertArrayHasKey('mua_ban_chu_dong_1h', $t);
+        $this->assertArrayNotHasKey('Bad-Key', $t);
+        $this->assertArrayNotHasKey('chu', $t);
+        $this->assertArrayNotHasKey('mang', $t);
+        $this->assertSame([[51200, 12500000]], $t['vung_thanh_ly_tren']);
+        $this->assertCount(2, $t['vung_thanh_ly_duoi']);
+        $this->assertStringContainsString('ƯỚC TÍNH', $t['ghi_chu']);
+        $this->assertStringContainsString('vùng thanh lý', $b['system'][0]['text'] ?? json_encode($b['system'], JSON_UNESCAPED_UNICODE));
+        // Không gửi thì không có khóa thanh_khoan; sai dạng thì 422
+        $this->admin()->postJson('/admin/futures/ai-cham', $this->phieu(['thanh_khoan' => ['vung_thanh_ly_tren' => [[1]]]]))
+            ->assertStatus(422)->assertJsonValidationErrors(['thanh_khoan.vung_thanh_ly_tren.0']);
+    }
 }
