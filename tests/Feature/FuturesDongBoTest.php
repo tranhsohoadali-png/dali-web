@@ -292,4 +292,71 @@ class FuturesDongBoTest extends TestCase
         $this->assertEqualsWithDelta(-0.3, $short->funding, 1e-9);
         $this->assertSame(2, FuturesLenh::count());
     }
+    public function test_nhap_lich_su_vi_the_chep_tu_binance(): void
+    {
+        $vn = fn ($t) => Carbon::parse($t, 'Asia/Ho_Chi_Minh');
+        // Ghi tay đúng giờ (lệch 23 giây) và ghi tay sai giờ 4 tiếng: đều là lệnh đã có, không nhập lại
+        $eth = FuturesLenh::create(['symbol' => 'ETHUSDT', 'huong' => 'long', 'trang_thai' => 'dong', 'gia_vao' => 1468, 'so_luong' => 5.4, 'don_bay' => 25,
+            'gia_ra' => 1452.5, 'phi' => 8, 'funding' => 0, 'pnl' => -97, 'setup' => 'Bắt đáy', 'vi_pham' => [], 'mo_luc' => $vn('2026-12-13 06:00:00'), 'dong_luc' => $vn('2026-12-13 06:18:00')]);
+        $bnb = FuturesLenh::create(['symbol' => 'BNBUSDT', 'huong' => 'long', 'trang_thai' => 'dong', 'gia_vao' => 441.5, 'so_luong' => 25, 'don_bay' => 50,
+            'gia_ra' => 450.5, 'phi' => 11, 'funding' => 0, 'pnl' => 230, 'vi_pham' => [], 'mo_luc' => $vn('2026-12-11 20:00:00'), 'dong_luc' => $vn('2026-12-13 06:10:00')]);
+        $truoc = FuturesLenh::orderBy('id')->get()->toArray();
+        $k = ['symbol', 'huong', 'don_bay', 'gia_vao', 'gia_ra', 'so_luong', 'pnl', 'mo_luc', 'dong_luc'];
+        $ds = array_map(fn ($r) => array_combine($k, $r), [
+            ['BTCUSDT', 'long', 150, 47934.29, 47450.10, 0.220, -116.95, '2026-12-13 20:38:47', '2026-12-13 23:39:10'],
+            ['ETHUSDT', 'long', 25, 1468.61, 1452.10, 5.418, -97.36, '2026-12-13 05:59:37', '2026-12-13 06:18:08'],
+            ['BNBUSDT', 'long', 50, 441.014, 450.660, 25.76, 237.01, '2026-12-11 15:36:27', '2026-12-13 06:10:04'],
+            ['ETHUSDT', 'short', 50, 1480.01, 1475.92, 1.569, 4.09, '2026-12-13 17:24:38', '2026-12-13 17:30:29'],
+            ['BTCUSDT', 'long', 150, 47934.29, 47450.10, 0.220, -116.95, '2026-12-13 20:38:47', '2026-12-13 23:39:10'], // ảnh chụp chồng nhau
+            ['SOLUSDT', 'long', 5, 100, 101, 1, 1.2, '2026-12-12 09:00:00', '2026-12-12 10:00:00'], // lãi ròng > chênh giá: phần dư là funding
+        ]);
+        $kq = app(FuturesDongBo::class)->nhapLichSu($ds);
+        $this->assertCount(3, $kq['them']);
+        $this->assertEqualsCanonicalizing([$eth->id, $bnb->id, $kq['them'][0]['id']], array_column($kq['trung'], 'id'));
+        $this->assertSame($truoc, FuturesLenh::whereIn('id', [$eth->id, $bnb->id])->orderBy('id')->get()->toArray(), 'lệnh có sẵn không bị sửa');
+
+        $btc = FuturesLenh::where('symbol', 'BTCUSDT')->sole();
+        $this->assertSame(['binance', null, 'dong', 'long', 150], [$btc->nguon, $btc->bn_ma, $btc->trang_thai, $btc->huong, $btc->don_bay]);
+        $this->assertEqualsWithDelta(-116.95, $btc->pnl, 1e-9);
+        $this->assertEqualsWithDelta((47450.10 - 47934.29) * 0.22 + 116.95, $btc->phi, 1e-6, 'phí = chênh giá − lãi lỗ ròng');
+        $this->assertEqualsWithDelta(0, $btc->funding, 1e-9);
+        $this->assertNull($btc->r);
+        $this->assertSame('2026-12-13 20:38:47', $btc->mo_luc->setTimezone('Asia/Ho_Chi_Minh')->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-13 23:39:10', $btc->dong_luc->setTimezone('Asia/Ho_Chi_Minh')->format('Y-m-d H:i:s'));
+        $this->assertContains(FuturesDongBo::NGOAI_APP, $btc->vi_pham);
+        $this->assertContains('Đòn bẩy 150x vượt giới hạn 10x', $btc->vi_pham);
+
+        $short = FuturesLenh::where('symbol', 'ETHUSDT')->where('huong', 'short')->sole();
+        $this->assertEqualsWithDelta(4.09, $short->pnl, 1e-9);
+        $this->assertEqualsWithDelta((1480.01 - 1475.92) * 1.569 - 4.09, $short->phi, 1e-6);
+        $sol = FuturesLenh::where('symbol', 'SOLUSDT')->sole();
+        $this->assertSame([0.0, 0.2], [round($sol->phi, 6), round($sol->funding, 6)]);
+        $this->assertEqualsWithDelta(1.2, $sol->pnl, 1e-9);
+        $this->assertNotContains('Đòn bẩy 5x vượt giới hạn 10x', $sol->vi_pham);
+
+        // Chạy lại: không thêm gì
+        $this->assertCount(0, app(FuturesDongBo::class)->nhapLichSu($ds)['them']);
+        $this->assertSame(5, FuturesLenh::count());
+
+        // Dòng sai thì dừng cả lô, không ghi nửa chừng
+        $sai = $ds[3]; $sai['mo_luc'] = '2026-12-10 08:00:00'; $sai['gia_ra'] = 0;
+        try { app(FuturesDongBo::class)->nhapLichSu([array_merge($ds[5], ['mo_luc' => '2026-12-01 01:00:00', 'dong_luc' => '2026-12-01 02:00:00']), $sai]); $this->fail('phải báo lỗi'); }
+        catch (\InvalidArgumentException $e) { $this->assertStringContainsString('không hợp lệ', $e->getMessage()); }
+        $this->assertSame(5, FuturesLenh::count());
+    }
+
+    public function test_dong_bo_ghep_vao_lenh_nhap_tu_lich_su_khong_tao_trung(): void
+    {
+        $T1 = $this->now - 20 * 86400000;
+        $gio = fn ($ms) => Carbon::createFromTimestampMs($ms)->setTimezone('Asia/Ho_Chi_Minh')->format('Y-m-d H:i:s');
+        $kq = app(FuturesDongBo::class)->nhapLichSu([['symbol' => 'BTCUSDT', 'huong' => 'long', 'don_bay' => 20, 'gia_vao' => 50000, 'gia_ra' => 51000,
+            'so_luong' => 0.01, 'pnl' => 9.395, 'mo_luc' => $gio($T1), 'dong_luc' => $gio($T1 + 7200000)]]);
+        $id = $kq['them'][0]['id'];
+        $this->ketNoi()->assertOk();
+        $this->admin()->postJson('/admin/futures/binance/dong-bo', ['ap_dung' => true])->assertOk();
+        $l = FuturesLenh::findOrFail($id);
+        $this->assertSame('BTCUSDT:BOTH:101', $l->bn_ma, 'đồng bộ ghép chu kỳ vào lệnh đã nhập');
+        $this->assertEqualsWithDelta(9.395, $l->pnl, 1e-6);
+        $this->assertSame(1, FuturesLenh::where('symbol', 'BTCUSDT')->where('huong', 'long')->where('gia_vao', 50000)->count());
+    }
 }

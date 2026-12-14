@@ -571,6 +571,67 @@ class FuturesDongBo
         $l->vi_pham = array_values(array_unique($viPham));
     }
 
+    /**
+     * Nhập vị thế đã đóng chép từ trang "Lịch sử vị thế" của Binance (khi chưa kết nối khóa API).
+     * Mỗi dòng: symbol, huong, don_bay, gia_vao, gia_ra, so_luong, pnl (= "Lãi lỗ ghi nhận": ròng, đã trừ phí
+     * và funding), mo_luc, dong_luc (giờ Việt Nam). Ghi như lệnh đồng bộ vào thẳng trên sàn (nguon = binance,
+     * vi phạm "không qua app" + khóa/đòn bẩy lúc vào) nhưng để trống bn_ma: khi kết nối khóa API sau này,
+     * lần đồng bộ ghép đúng chu kỳ vào các lệnh này (timKhop) thay vì tạo trùng.
+     * Bỏ qua dòng đã có trong nhật ký: cùng cặp/hướng, giờ mở lệch ≤ 5 phút và giá vào lệch ≤ 0,3%,
+     * hoặc lệnh ghi tay mà lần đồng bộ cũng sẽ coi là lệnh này. Lệnh có sẵn không bị sửa.
+     */
+    public function nhapLichSu(array $ds): array
+    {
+        $qt = $this->kl->quyTac()['qt'];
+        $tz = config('app.timezone');
+        return DB::transaction(function () use ($ds, $qt, $tz) {
+            $tatCa = FuturesLenh::orderBy('mo_luc')->get();
+            $tuDo = $tatCa->whereNull('bn_ma')->keyBy('id');
+            $moi = $trung = [];
+            foreach ($ds as $r) {
+                $sym = FuturesLenh::chuanCap($r['symbol'] ?? '');
+                $huong = ($r['huong'] ?? '') === 'short' ? 'short' : 'long';
+                $vao = (float) ($r['gia_vao'] ?? 0); $ra = (float) ($r['gia_ra'] ?? 0); $q = (float) ($r['so_luong'] ?? 0);
+                $mo = Carbon::parse($r['mo_luc'], $tz);
+                $dong = Carbon::parse($r['dong_luc'], $tz);
+                if ($sym === '' || $vao <= 0 || $ra <= 0 || $q <= 0 || $dong < $mo || !is_numeric($r['pnl'] ?? null)) {
+                    throw new \InvalidArgumentException('Dòng lịch sử Binance không hợp lệ: ' . json_encode($r));
+                }
+                $ck = ['symbol' => $sym, 'mo_cua' => false, 'mo' => $mo->getTimestampMs(), 'dong' => $dong->getTimestampMs(),
+                    'vVao' => $vao * $q, 'qVao' => $q, 'vRa' => $ra * $q, 'qRa' => $q];
+                $da = $tatCa->first(fn ($l) => $l->symbol === $sym && $l->huong === $huong
+                        && abs($l->mo_luc->getTimestampMs() - $ck['mo']) <= 300000 && abs($l->gia_vao - $vao) / $vao <= 0.003)
+                    ?? $this->timKhop($ck, $huong, $tuDo);
+                if ($da) {
+                    $tuDo->forget($da->id);
+                    $trung[] = self::tomLenh($da);
+                    continue;
+                }
+                $thuc = (float) $r['pnl'];
+                $gia = ($huong === 'long' ? $ra - $vao : $vao - $ra) * $q;
+                // Quy ước của app: chênh giá − phí + funding = lãi/lỗ ròng. Binance chỉ cho số ròng: phần chênh là phí (+ funding)
+                $phi = $gia - $thuc;
+                $fund = 0.0;
+                if ($phi < 0) { $fund = -$phi; $phi = 0.0; }
+                $l = new FuturesLenh([
+                    'symbol' => $sym, 'huong' => $huong, 'nguon' => 'binance', 'trang_thai' => 'dong',
+                    'gia_vao' => $vao, 'so_luong' => $q, 'don_bay' => max(1, (int) ($r['don_bay'] ?? 1)), 'gia_ra' => $ra,
+                    'phi' => round($phi, 6), 'funding' => round($fund, 6), 'pnl' => round($thuc, 6), 'r' => null, 'rui_ro' => null,
+                    'mo_luc' => $mo, 'dong_luc' => $dong, 'vi_pham' => [],
+                ]);
+                $l->save();
+                $tatCa->push($l);
+                $moi[] = $l;
+            }
+            // Vi phạm lúc vào tính sau khi đã có đủ các lệnh: số lệnh đang mở, khóa sau chuỗi thua… đúng theo thời gian
+            foreach ($moi as $l) {
+                $l->vi_pham = array_values(array_unique(array_merge([self::NGOAI_APP], $this->viPhamLucVao($qt, $l->mo_luc, $l->don_bay))));
+                $l->save();
+            }
+            return ['them' => array_map(fn ($l) => self::tomLenh($l), $moi), 'trung' => $trung];
+        });
+    }
+
     /** Lệnh vào thẳng trên sàn: các khóa của app đang có hiệu lực lúc đó + giới hạn đòn bẩy/số lệnh mở. */
     private function viPhamLucVao(array $qt, Carbon $luc, int $lev): array
     {

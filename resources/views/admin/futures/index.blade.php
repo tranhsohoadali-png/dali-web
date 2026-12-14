@@ -432,7 +432,7 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
             <div class="f"><span style="font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:4px;display:block">Hướng</span>
               <div class="seg" id="fHuong"><button type="button" data-h="long" class="on">Long</button><button type="button" data-h="short">Short</button></div></div>
             <label class="f">Giá vào · trống = thị trường<div class="inl"><input type="text" id="fVao" enterkeyhint="next" inputmode="decimal"><button class="ghost" type="button" id="bLayGia" title="Điền giá hiện tại">Giá</button></div></label>
-            <label class="f">Đòn bẩy (x)<input id="fLev" enterkeyhint="next" type="number" min="1" max="125" value="5" inputmode="numeric"></label>
+            <label class="f">Đòn bẩy (x)<input id="fLev" enterkeyhint="next" type="number" min="1" max="150" value="5" inputmode="numeric"></label>
             <label class="f">Stop Loss<input type="text" id="fSl" enterkeyhint="next" inputmode="decimal"></label>
             <label class="f">Take Profit<input type="text" id="fTp" enterkeyhint="next" inputmode="decimal"></label>
             <label class="f">Rủi ro (% vốn)<input type="text" id="fRui" enterkeyhint="next" inputmode="decimal"></label>
@@ -471,7 +471,7 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
             <label class="f">Cặp<select id="mpSym"></select></label>
             <div class="f"><span class="lb">Hướng</span><div class="seg" id="mpHuong"><button type="button" data-h="long" class="on">Long</button><button type="button" data-h="short">Short</button></div></div>
             <label class="f">Giá vào · trống = thị trường<div class="inl"><input type="text" id="mpVao" inputmode="decimal" enterkeyhint="next"><button class="ghost" type="button" id="mpLayGia" title="Điền giá hiện tại">Giá</button></div></label>
-            <label class="f">Đòn bẩy (x)<input id="mpLev" type="number" min="1" max="125" value="10" inputmode="numeric" enterkeyhint="next"></label>
+            <label class="f">Đòn bẩy (x)<input id="mpLev" type="number" min="1" max="150" value="10" inputmode="numeric" enterkeyhint="next"></label>
             <label class="f">Ký quỹ / margin (USDT)<input type="text" id="mpKl" inputmode="decimal" enterkeyhint="next"></label>
             <div class="f"><span class="lb">Đòn bẩy nhanh</span><div class="tabs sm" id="mpLevQ"><button type="button" data-lev="5">5x</button><button type="button" data-lev="10">10x</button><button type="button" data-lev="20">20x</button><button type="button" data-lev="50">50x</button></div></div>
             <label class="f">Stop Loss<input type="text" id="mpSl" inputmode="decimal" enterkeyhint="next"></label>
@@ -607,7 +607,7 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
     <label class="f" style="align-self:start">Ký quỹ / margin (USDT)<input inputmode="decimal" type="text" id="sKl" required placeholder="Margin trên Binance"><span class="klq" id="sKlQ"></span></label>
     <label class="f">Stop Loss<input inputmode="decimal" type="text" id="sSl"></label>
     <label class="f">Take Profit<input inputmode="decimal" type="text" id="sTp"></label>
-    <label class="f">Đòn bẩy<input inputmode="numeric" id="sLev" type="number" min="1" max="125" required></label>
+    <label class="f">Đòn bẩy<input inputmode="numeric" id="sLev" type="number" min="1" max="150" required></label>
     <label class="f">Mở lúc<input id="sMo" type="datetime-local"></label>
     <label class="f sDong">Giá ra<input inputmode="decimal" type="text" id="sRa"></label>
     <label class="f sDong">Đóng lúc<input id="sDongLuc" type="datetime-local"></label>
@@ -642,7 +642,7 @@ td.a-pnl[data-lai]{cursor:pointer}td.a-pnl .fd{display:block;font-size:11px;colo
     <label class="f">Giờ chốt ngày (7 = giống Binance)<input inputmode="numeric" name="gio_chot" type="number" min="0" max="23" required></label>
     <label class="f">Số lệnh tối đa mỗi ngày<input inputmode="numeric" name="lenh_ngay" type="number" min="1" max="200" required></label>
     <label class="f">Số lệnh mở cùng lúc<input inputmode="numeric" name="lenh_mo_max" type="number" min="1" max="50" required></label>
-    <label class="f">Đòn bẩy tối đa (x)<input inputmode="numeric" name="don_bay_max" type="number" min="1" max="125" required></label>
+    <label class="f">Đòn bẩy tối đa (x)<input inputmode="numeric" name="don_bay_max" type="number" min="1" max="150" required></label>
     <label class="f">R:R tối thiểu (0 = không bắt TP)<input inputmode="decimal" type="text" name="rr_min" required></label>
     <label class="f">Thua liên tiếp thì nghỉ (lệnh)<input inputmode="numeric" name="thua_lien_tiep" type="number" min="1" max="20" required></label>
     <label class="f">Thời gian nghỉ (phút)<input inputmode="numeric" name="nghi_phut" type="number" min="0" max="1440" required></label>
@@ -1172,7 +1172,7 @@ function nenSong(s, tf) {
 function liqCua(long, vao, qty, lev, s, cross) { return giaTl(long, vao, qty, mmrOf(s), cross ? ganhCross(null) - vao * qty * S.qt.phi_taker / 100 : vao * qty / lev); }
 function docSim() {
   const s = $('mpSym').value, p = P[s] || {}, vaoTay = num($('mpVao').value);
-  return {s, p, h: mpH, gNay: p.c || null, vaoTay, vao: vaoTay ?? p.c ?? null, lev: Math.min(125, Math.max(1, Math.round(num($('mpLev').value) || 1))), kl: num($('mpKl').value), sl: num($('mpSl').value), tp: num($('mpTp').value)};
+  return {s, p, h: mpH, gNay: p.c || null, vaoTay, vao: vaoTay ?? p.c ?? null, lev: Math.min(150, Math.max(1, Math.round(num($('mpLev').value) || 1))), kl: num($('mpKl').value), sl: num($('mpSl').value), tp: num($('mpTp').value)};
 }
 function tinhSim(d) {
   if (!d.vao) return null;
